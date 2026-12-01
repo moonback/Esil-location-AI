@@ -20,6 +20,7 @@ export default async function AdminEricPage() {
     getEricSettings(db),
     db.from("eric_sessions").select("id, admin_id, page_path, started_at, duration_seconds, tools_used, estimated_cost_eur, end_reason").order("started_at", { ascending: false }).limit(20),
     db.from("eric_sessions").select("started_at, ended_at, max_minutes, estimated_cost_eur").gte("started_at", monthStartUtc()),
+    getProductEmbeddingStats(),
   ]);
 
   if (!settings) {
