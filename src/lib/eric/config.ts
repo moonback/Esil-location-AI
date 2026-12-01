@@ -8,9 +8,21 @@ export const ERIC_TOOLS = {
     description: "Recherche sémantique et textuelle dans le catalogue. Comprend les usages, synonymes, catégories et caractéristiques, puis retourne les produits les plus pertinents.",
     parametersJsonSchema: { type: "object", properties: { requete: { type: "string" } }, required: ["requete"] },
   }),
+  lister_produits: defineTool("Lister tout le catalogue", {
+    name: "lister_produits",
+    description: "Liste exhaustive des produits, par pages de 50 avec le total. Filtre facultatif par slug de catégorie (sous-catégories incluses). Utilise-le pour « quels produits avez-vous », un inventaire, un comptage ou tout le matériel d'une catégorie.",
+    parametersJsonSchema: {
+      type: "object",
+      properties: {
+        categorie: { type: "string", description: "Slug de catégorie retourné par lister_categories." },
+        inclure_inactifs: { type: "boolean", description: "Inclure les produits masqués du site (par défaut : oui)." },
+        page: { type: "integer", description: "Numéro de page, à partir de 1." },
+      },
+    },
+  }),
   fiche_produit: defineTool("Lire une fiche produit", {
     name: "fiche_produit",
-    description: "Détail d'un produit par son slug.",
+    description: "Détail d'un produit par son slug, qu'il soit publié ou masqué.",
     parametersJsonSchema: { type: "object", properties: { slug: { type: "string" } }, required: ["slug"] },
   }),
   lister_categories: defineTool("Lister les catégories du site", {
@@ -92,7 +104,7 @@ export const ERIC_TOOLS = {
 
 export type EricToolName = keyof typeof ERIC_TOOLS;
 export const ERIC_TOOL_GROUPS = {
-  catalogue: { label: "Catalogue et stock", tools: ["chercher_produit","fiche_produit","lister_categories","naviguer_site","disponibilite","historique_stock"] },
+  catalogue: { label: "Catalogue et stock", tools: ["chercher_produit","lister_produits","fiche_produit","lister_categories","naviguer_site","disponibilite","historique_stock"] },
   commercial: { label: "Commercial", tools: ["rechercher_demande","rechercher_devis","preparer_devis_brouillon"] },
   locations: { label: "Locations et planning", tools: ["rechercher_location","planning_locations","proposer_confirmation_location"] },
   administration: { label: "Administration et pilotage", tools: ["resume_tableau_de_bord","resume_activite"] },

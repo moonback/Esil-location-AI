@@ -8,7 +8,8 @@ import { publicEnv } from "@/lib/env";
 import { cn } from "@/lib/utils";
 import { isLongTail, parseKeywordSet, plainText, SEO_LIMITS, type SeoFinding } from "@/lib/seo/audit";
 import { createClient } from "@/lib/supabase/server";
-import { OpenRouterModelSettings, type OpenRouterModelOption } from "@/components/admin/openrouter-model-settings";
+import { OpenRouterModelSettings } from "@/components/admin/openrouter-model-settings";
+import { getOpenRouterModels } from "@/lib/openrouter-models";
 
 export const metadata = { title: "SEO intelligent" };
 
@@ -84,28 +85,6 @@ function SerpPreview({ title, description, path }: { title: string; description:
   );
 }
 
-type ModelCatalog = { models: OpenRouterModelOption[]; freeIds: Set<string> };
-
-async function getOpenRouterModels(): Promise<ModelCatalog> {
-  try {
-    const response = await fetch("https://openrouter.ai/api/v1/models", {
-      headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(6000),
-      next: { revalidate: 3600 },
-    });
-    if (!response.ok) return { models: [], freeIds: new Set() };
-    const payload = await response.json() as { data?: { id?: string; name?: string; pricing?: Record<string, unknown> }[] };
-    const all = (payload.data ?? []).filter((model): model is { id: string; name: string; pricing?: Record<string, unknown> } => Boolean(model.id && model.name));
-    // Same rule as the audit runner: free when every catalogue price is zero.
-    const freeIds = new Set(all.filter((model) => model.pricing && ["prompt", "completion", "request", "internal_reasoning"].every((key) => Number(model.pricing?.[key] ?? 0) === 0)).map((model) => model.id));
-    return {
-      models: all.map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, "fr")).slice(0, 500),
-      freeIds,
-    };
-  } catch {
-    return { models: [], freeIds: new Set() };
-  }
-}
 
 type ProductRow = { id: string; name: string; slug: string; seo_title: string | null; seo_description: string | null; short_description: string | null; description: string | null };
 

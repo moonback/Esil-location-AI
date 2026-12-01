@@ -12,6 +12,7 @@ type Db = SupabaseClient<Database>;
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date attendue au format AAAA-MM-JJ.");
 const argsSchemas = {
   chercher_produit: z.object({ requete: z.string().trim().min(2).max(80) }),
+  lister_produits: z.object({ categorie: z.string().trim().min(1).max(160).optional(), inclure_inactifs: z.boolean().default(true), page: z.coerce.number().int().min(1).max(200).default(1) }),
   fiche_produit: z.object({ slug: z.string().trim().min(1).max(160) }),
   lister_categories: z.object({}),
   naviguer_site: z.object({ destination: z.enum(["accueil","catalogue","categories","categorie","contact","produit"]), slug: z.string().trim().min(1).max(160).optional() }),
@@ -41,7 +42,7 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
   switch (name) {
     case "chercher_produit": {
       try {
-        const products = await searchProductsSemantically(db, args.requete!, 6);
+        const products = await searchProductsSemantically(db, args.requete!, 12);
         return {
           modeRecherche: "vectorielle + textuelle",
           resultats: products.map((product) => ({
@@ -54,14 +55,14 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
             visibleSurLeSite: product.is_active,
             resume: plainText(product.short_description ?? product.description ?? "").slice(0, 350),
           })),
-          conseil: "La pertinence sémantique ne garantit pas la disponibilité. Utilise disponibilite pour vérifier les quantités sur les dates demandées.",
+          conseil: "Ce sont les meilleurs résultats, pas tout le catalogue : pour un inventaire complet, utilise lister_produits. La pertinence ne garantit pas la disponibilité : utilise disponibilite pour les dates demandées.",
         };
       } catch {
         const escaped = args.requete!.replace(/[%_\\]/g, (character) => `\\${character}`);
         const { data, error } = await db.from("products")
           .select("name,slug,short_description,stock_quantity,daily_price_cents,is_active,categories(name)")
-          .or(`name.ilike.%${escaped}%,short_description.ilike.%${escaped}%`)
-          .order("is_active", { ascending: false }).limit(6);
+          .or(`name.ilike.%${escaped}%,short_description.ilike.%${escaped}%,description.ilike.%${escaped}%`)
+          .order("is_active", { ascending: false }).limit(12);
         if (error) return { erreur: "Recherche du catalogue impossible pour le moment." };
         return {
           modeRecherche: "textuelle (secours)",
@@ -75,10 +76,44 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
         };
       }
     }
+    case "lister_produits": {
+      const { categorie, inclure_inactifs, page } = parsed.data as z.infer<typeof argsSchemas.lister_produits>;
+      const PAGE_SIZE = 50;
+      let q = db.from("products")
+        .select("name,slug,stock_quantity,daily_price_cents,is_active,categories(name)", { count: "exact" })
+        .order("name").range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+      if (!inclure_inactifs) q = q.eq("is_active", true);
+      if (categorie) {
+        // All categories, active or not: an admin assistant must see products filed under a hidden sub-category too.
+        const { data: cats, error: catError } = await db.from("categories").select("id,name,slug,parent_id,sort_order");
+        if (catError) return { erreur: "Lecture des catégories impossible pour le moment." };
+        const tree = categoryTree(cats ?? []);
+        const root = tree.bySlug(categorie);
+        if (!root) return { erreur: `Catégorie « ${categorie} » introuvable. Appelle lister_categories pour obtenir les slugs exacts.` };
+        q = q.in("category_id", tree.descendantIds(root.id));
+      }
+      const { data, error, count } = await q;
+      if (error) return { erreur: "Lecture du catalogue impossible pour le moment." };
+      const total = count ?? 0;
+      const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      return {
+        total, page, pages,
+        produits: (data ?? []).map((product) => ({
+          nom: product.name, slug: product.slug,
+          categorie: (Array.isArray(product.categories) ? product.categories[0] : product.categories)?.name ?? null,
+          stock: product.stock_quantity,
+          prixParJour: product.daily_price_cents > 0 ? euros(product.daily_price_cents) : "sur devis",
+          visibleSurLeSite: product.is_active,
+        })),
+        suite: page < pages ? `Il reste des produits : rappelle lister_produits avec page ${page + 1}.` : "Liste complète.",
+      };
+    }
     case "fiche_produit": {
-      const {data}=await db.from("products").select("name,slug,short_description,description,features,stock_quantity,daily_price_cents,is_active,categories(name)").eq("slug",args.slug!).eq("is_active",true).maybeSingle();
+      // Admin-only assistant: hidden products are readable too, but only published ones are opened on the site.
+      const {data}=await db.from("products").select("name,slug,short_description,description,features,stock_quantity,daily_price_cents,is_active,categories(name)").eq("slug",args.slug!).maybeSingle();
       if(!data)return {erreur:"Produit introuvable."};
-      return {nom:data.name,categorie:(Array.isArray(data.categories)?data.categories[0]:data.categories)?.name??null,stock:data.stock_quantity,prixParJour:data.daily_price_cents>0?euros(data.daily_price_cents):"sur devis",visibleSurLeSite:data.is_active,caracteristiques:Array.isArray(data.features)?data.features.slice(0,20):[],description:(plainText(data.short_description)+" "+plainText(data.description)).trim().slice(0,1500),lienFiche:`/produits/${encodeURIComponent(data.slug)}`,navigateTo:`/produits/${encodeURIComponent(data.slug)}`};
+      const lien=`/produits/${encodeURIComponent(data.slug)}`;
+      return {nom:data.name,categorie:(Array.isArray(data.categories)?data.categories[0]:data.categories)?.name??null,stock:data.stock_quantity,prixParJour:data.daily_price_cents>0?euros(data.daily_price_cents):"sur devis",visibleSurLeSite:data.is_active,caracteristiques:Array.isArray(data.features)?data.features.slice(0,20):[],description:(plainText(data.short_description)+" "+plainText(data.description)).trim().slice(0,1500),...(data.is_active?{lienFiche:lien,navigateTo:lien}:{remarque:"Produit masqué du site : sa fiche publique n'est pas accessible."})};
     }
     case "lister_categories": {
       const { data, error } = await db.from("categories")

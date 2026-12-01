@@ -1,10 +1,11 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { AI_BLOCK_TYPES as AI_TYPES, blockSchema, type Block } from "@/lib/cms/schema";
 import { createClient } from "@/lib/supabase/server";
-import type { ActionResult } from "@/lib/errors";
+import { fail, type ActionResult } from "@/lib/errors";
 
 type AiBlockType = (typeof AI_TYPES)[number];
 
@@ -56,10 +57,8 @@ export async function generateBlocksWithAi(input: unknown): Promise<ActionResult
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) return { ok: false, error: "La clé OPENROUTER_API_KEY n'est pas configurée sur le serveur." };
 
-  const db = await createClient();
-  const { data: settings } = await db.from("seo_settings").select("openrouter_model").eq("id", 1).single();
-  const model = settings?.openrouter_model;
-  if (!model) return { ok: false, error: "Aucun modèle OpenRouter choisi : réglez-le dans Admin › SEO." };
+  const model = await blockModel();
+  if (!model) return { ok: false, error: "Aucun modèle OpenRouter choisi : réglez-le dans Admin › Paramètres." };
 
   const request = [
     pageTitle && `Page : « ${pageTitle} ».`,
@@ -106,6 +105,29 @@ export async function generateBlocksWithAi(input: unknown): Promise<ActionResult
   if (!blocks.length) return { ok: false, error: "L'IA n'a pas produit de bloc exploitable. Reformulez la demande ou changez de modèle." };
   const cost = Number(payload.usage?.cost);
   return { ok: true, data: { blocks, costUsd: Number.isFinite(cost) ? cost : null, dropped: Math.min(raw.length, count) - blocks.length } };
+}
+
+const modelSchema = z.string().trim().min(3).max(160).regex(/^[a-zA-Z0-9._:/-]+$/, "Identifiant de modèle OpenRouter invalide.");
+
+/** Saves the block generator's model (Admin › Paramètres). */
+export async function saveCmsAiModel(formData: FormData): Promise<ActionResult> {
+  await requireAdmin();
+  const parsed = modelSchema.safeParse(formData.get("model_id"));
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Modèle invalide." };
+  const db = await createClient();
+  const { error } = await db.from("company_settings").update({ cms_ai_model: parsed.data }).eq("id", 1);
+  if (error) return fail(error);
+  revalidatePath("/admin/parametres");
+  return { ok: true, data: undefined, message: "Modèle de génération des blocs enregistré." };
+}
+
+/** The block generator's model, else the SEO model (also covers the cms_ai_model migration not applied yet). */
+async function blockModel(): Promise<string | null> {
+  const db = await createClient();
+  const { data: company } = await db.from("company_settings").select("cms_ai_model").eq("id", 1).maybeSingle();
+  if (company?.cms_ai_model) return company.cms_ai_model;
+  const { data: seo } = await db.from("seo_settings").select("openrouter_model").eq("id", 1).maybeSingle();
+  return seo?.openrouter_model ?? null;
 }
 
 /** Extracts the blocks array from the model answer, tolerating a stray ```json fence. */

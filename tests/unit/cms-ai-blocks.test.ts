@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/auth", () => ({ requireAdmin: vi.fn(async () => ({ user: { id: "admin" } })) }));
+const rows: Record<string, Record<string, unknown>> = { company_settings: { cms_ai_model: null }, seo_settings: { openrouter_model: "test/seo-model" } };
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({ from: () => ({ select: () => ({ eq: () => ({ single: async () => ({ data: { openrouter_model: "test/model" } }) }) }) }) }),
+  createClient: async () => ({ from: (table: string) => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: rows[table] }) }) }) }) }),
 }));
+
+/** Model id sent in the last OpenRouter request. */
+const sentModel = () => JSON.parse((vi.mocked(fetch).mock.calls.at(-1)?.[1] as RequestInit).body as string).model;
 
 const { generateBlocksWithAi } = await import("@/app/actions/admin-cms-ai");
 
@@ -28,6 +32,16 @@ describe("generateBlocksWithAi", () => {
     expect(result.data.blocks.map((b) => b.type)).toEqual(["cta", "advantages"]);
     expect(result.data.blocks.every((b) => b.id.length === 8 && !b.hidden && b.anchor === "")).toBe(true);
     expect(result.data.costUsd).toBe(0.0012);
+  });
+
+  it("uses the model set in Paramètres, else the SEO model", async () => {
+    mockAnswer(JSON.stringify({ blocks: [{ type: "cta", title: "Appel" }] }));
+    await generateBlocksWithAi({ prompt: "Un appel à l'action séminaire", type: null, count: 1 });
+    expect(sentModel()).toBe("test/seo-model");
+    rows.company_settings.cms_ai_model = "test/cms-model";
+    await generateBlocksWithAi({ prompt: "Un appel à l'action séminaire", type: null, count: 1 });
+    expect(sentModel()).toBe("test/cms-model");
+    rows.company_settings.cms_ai_model = null;
   });
 
   it("only returns the requested type", async () => {

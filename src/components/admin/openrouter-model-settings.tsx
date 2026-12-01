@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Settings2 } from "lucide-react";
 import { toast } from "sonner";
 import { saveSeoModel } from "@/app/actions/admin-seo-settings";
+import type { ActionResult } from "@/lib/errors";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,14 +18,25 @@ import {
 
 export type OpenRouterModelOption = { id: string; name: string };
 
+const SEO_TEXTS = {
+  trigger: "Fournisseur IA",
+  description: "Configurez le modèle utilisé pour générer les propositions SEO.",
+  storage: "Le choix est enregistré dans les paramètres SEO.",
+};
+
 export function OpenRouterModelSettings({
   selectedModel,
   models,
   apiKeyConfigured,
+  save = saveSeoModel,
+  texts = SEO_TEXTS,
 }: {
   selectedModel: string;
   models: OpenRouterModelOption[];
   apiKeyConfigured: boolean;
+  /** Server action receiving the form with `model_id`; defaults to the SEO model. */
+  save?: (formData: FormData) => Promise<ActionResult>;
+  texts?: typeof SEO_TEXTS;
 }) {
   const [model, setModel] = useState(selectedModel);
   const [pending, startTransition] = useTransition();
@@ -38,14 +50,14 @@ export function OpenRouterModelSettings({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button type="button" variant="outline" size="lg">
-          <Settings2 className="size-4" /> Fournisseur IA
+          <Settings2 className="size-4" /> {texts.trigger}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Fournisseur IA — OpenRouter</DialogTitle>
           <DialogDescription>
-            Configurez le modèle utilisé pour générer les propositions SEO.
+            {texts.description}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -53,7 +65,7 @@ export function OpenRouterModelSettings({
           action={(formData) => {
             formData.set("model_id", model);
             startTransition(async () => {
-              const result = await saveSeoModel(formData);
+              const result = await save(formData);
               if (result.ok) {
                 toast.success(result.message);
                 setOpen(false);
@@ -79,7 +91,7 @@ export function OpenRouterModelSettings({
               ))}
             </select>
             <p className="text-xs text-muted-foreground">
-              La liste provient du catalogue OpenRouter. Le choix est enregistré dans les paramètres SEO.
+              La liste provient du catalogue OpenRouter. {texts.storage}
             </p>
             {models.length === 0 && (
               <p className="text-xs text-amber-700">
