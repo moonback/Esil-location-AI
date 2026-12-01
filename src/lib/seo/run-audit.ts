@@ -76,45 +76,59 @@ export async function executeSeoAudit(
       const audit = auditProductSeo(normalized);
       let aiSuggestions: typeof audit.suggestions = [];
       if (process.env.OPENROUTER_API_KEY && usdToEurRate !== null && !budgetBlocked && aiCallsThisRun < maxAiCallsPerRun) {
-        try {
-          const aiResult = await generateOpenRouterSeoSuggestions(normalized, audit, settings.openrouter_model);
-          aiSuggestions = aiResult.suggestions;
-          if (aiResult.warning) aiFailures += 1;
-          if (aiResult.costUsd > 0) {
-            aiCallsThisRun += 1;
-            const costEur = aiResult.costUsd * usdToEurRate;
-            const { error: usageInsertError } = await db.from("seo_ai_usage").insert({
-              run_id: run.id,
-              product_id: product.id,
-              model: settings.openrouter_model,
-              cost_usd: aiResult.costUsd,
-              cost_eur: costEur,
-              usd_to_eur_rate: usdToEurRate,
-              input_tokens: aiResult.inputTokens,
-              output_tokens: aiResult.outputTokens,
-              cost_status: "reported",
+        const { data: reservationId, error: reservationError } = await db.rpc("reserve_seo_ai_usage", {
+          p_run_id: run.id,
+          p_product_id: product.id,
+          p_model: settings.openrouter_model,
+        });
+        if (reservationError) {
+          aiFailures += 1;
+          budgetBlocked = true;
+          console.error("[seo/openrouter] Budget reservation failed; AI disabled for this run.", reservationError);
+        } else if (!reservationId) {
+          budgetBlocked = true;
+        } else {
+          let aiResult: Awaited<ReturnType<typeof generateOpenRouterSeoSuggestions>> | null = null;
+          try {
+            aiResult = await generateOpenRouterSeoSuggestions(normalized, audit, settings.openrouter_model);
+          } catch (error) {
+            aiFailures += 1;
+            const { error: finalizeError } = await db.rpc("finalize_seo_ai_usage", {
+              p_usage_id: reservationId,
+              p_cost_usd: null,
+              p_cost_eur: monthlyBudgetEur,
+              p_usd_to_eur_rate: usdToEurRate,
+              p_input_tokens: null,
+              p_output_tokens: null,
+              p_cost_status: "unknown_blocking",
             });
-            if (usageInsertError) throw new Error("Coût OpenRouter reçu mais impossible à enregistrer ; arrêt de l'audit IA pour éviter une consommation non suivie.");
+            if (finalizeError) console.error("[seo/openrouter] Could not finalize failed usage reservation.", finalizeError);
+            monthlySpendEur = monthlyBudgetEur;
+            budgetBlocked = true;
+            console.error("[seo/openrouter] Generation failed; budget blocked conservatively.", product.id, error);
+          }
+
+          if (aiResult) {
+            const costEur = aiResult.costUsd * usdToEurRate;
+            const { error: finalizeError } = await db.rpc("finalize_seo_ai_usage", {
+              p_usage_id: reservationId,
+              p_cost_usd: aiResult.costUsd,
+              p_cost_eur: costEur,
+              p_usd_to_eur_rate: usdToEurRate,
+              p_input_tokens: aiResult.inputTokens,
+              p_output_tokens: aiResult.outputTokens,
+              p_cost_status: "reported",
+            });
+            if (finalizeError) {
+              budgetBlocked = true;
+              throw new Error("Impossible de confirmer la comptabilisation du coût OpenRouter ; l'audit est arrêté par précaution.");
+            }
+            aiSuggestions = aiResult.suggestions;
+            if (aiResult.warning) aiFailures += 1;
+            if (aiResult.costUsd > 0) aiCallsThisRun += 1;
             monthlySpendEur += costEur;
             budgetBlocked = monthlySpendEur + reservePerAiCallEur > monthlyBudgetEur;
           }
-        } catch (error) {
-          aiFailures += 1;
-          const errorMessage = error instanceof Error ? error.message : "Erreur OpenRouter inconnue.";
-          if (errorMessage.includes("n'a pas fourni le coût réel")) {
-            await db.from("seo_ai_usage").insert({
-              run_id: run.id,
-              product_id: product.id,
-              model: settings.openrouter_model,
-              cost_usd: null,
-              cost_eur: monthlyBudgetEur,
-              usd_to_eur_rate: usdToEurRate,
-              cost_status: "unknown_blocking",
-            });
-            monthlySpendEur = monthlyBudgetEur;
-            budgetBlocked = true;
-          }
-          console.error("[seo/openrouter] Generation failed for product", product.id, error);
         }
       }
       const suggestions = aiSuggestions.length
