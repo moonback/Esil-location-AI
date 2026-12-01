@@ -171,7 +171,7 @@ export async function deleteBlogCategory(id: string): Promise<ActionResult> {
 const MAX_IMAGE = 5 * 1024 * 1024;
 const MAX_VIDEO = 50 * 1024 * 1024;
 const mediaSchema = z.object({
-  alt: z.string().trim().min(1, "Le texte alternatif est obligatoire.").max(200),
+  alt: z.string().trim().min(1, "La description du média est obligatoire.").max(200),
   folder: z.string().trim().min(1, "Dossier requis.").max(60),
   focus: z.string().regex(/^(100|\d{1,2})% (100|\d{1,2})%$/, "Point focal invalide.").default("50% 50%"),
 });
