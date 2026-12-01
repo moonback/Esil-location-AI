@@ -12,18 +12,36 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export async function executeSeoAudit(
   db: SupabaseClient<Database>,
   triggerSource: "manual" | "cron",
+  existingRunId?: string,
 ): Promise<ActionResult<{ runId: string }>> {
   const { data: settings, error: settingsError } = await db.from("seo_settings").select("*").eq("id", 1).single();
   if (settingsError || !settings) return fail(settingsError ?? { message: "Paramètres SEO introuvables." });
 
   const idempotencyKey = `${triggerSource}:${triggerSource === "cron" ? new Date().toISOString().slice(0, 10) : crypto.randomUUID()}`;
   const startedAt = new Date().toISOString();
-  const { data: insertedRun, error: runError } = await db.from("seo_runs").insert({
-    trigger_source: triggerSource,
-    status: "running",
-    idempotency_key: idempotencyKey,
-    started_at: startedAt,
-  }).select("id").single();
+  let insertedRun: { id: string } | null = null;
+  let runError: { code?: string; message?: string } | null = null;
+
+  if (existingRunId) {
+    const { data, error } = await db.from("seo_runs")
+      .update({ status: "running", started_at: startedAt, finished_at: null, error_message: null, summary: {} })
+      .eq("id", existingRunId)
+      .eq("status", "queued")
+      .select("id")
+      .maybeSingle();
+    insertedRun = data;
+    runError = error;
+    if (!error && !data) return fail({ message: "Cette tâche SEO n'est plus en attente d'exécution." });
+  } else {
+    const result = await db.from("seo_runs").insert({
+      trigger_source: triggerSource,
+      status: "running",
+      idempotency_key: idempotencyKey,
+      started_at: startedAt,
+    }).select("id").single();
+    insertedRun = result.data;
+    runError = result.error;
+  }
 
   let runId = insertedRun?.id;
   if (runError?.code === "23505" && triggerSource === "cron") {

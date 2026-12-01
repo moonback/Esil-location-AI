@@ -64,6 +64,12 @@ export default async function AdminSeoPage() {
     ? await db.from("products").select("id, name, slug, seo_title, seo_description, short_description, description, categories(name)").in("id", proposals.map((proposal) => proposal.product_id))
     : { data: [] as { id: string; name: string; slug: string; seo_title: string | null; seo_description: string | null; short_description: string | null; description: string | null; categories: { name: string } | null }[] };
   const productById = new Map((proposalProducts.data ?? []).map((product) => [product.id, product]));
+  const proposalsByProduct = new Map<string, NonNullable<typeof proposals>>();
+  for (const proposal of proposals ?? []) {
+    const productProposals = proposalsByProduct.get(proposal.product_id) ?? [];
+    productProposals.push(proposal);
+    proposalsByProduct.set(proposal.product_id, productProposals);
+  }
   const lastRun = runs?.[0];
   return (
     <>
@@ -105,7 +111,7 @@ export default async function AdminSeoPage() {
             <p className="font-medium">{process.env.OPENROUTER_API_KEY ? `Génération IA active avec OpenRouter (${settings?.openrouter_model ?? "modèle par défaut"}).` : "OpenRouter configuré ; ajoutez la clé API serveur pour activer la génération IA."}</p>
             <p className="text-muted-foreground">Les propositions IA sont fondées sur les informations du catalogue. En cas d’indisponibilité OpenRouter, l’audit conserve les suggestions déterministes. Chaque modification doit être validée explicitement ; aucune publication automatique.</p>
             <p className="text-muted-foreground">Budget IA mensuel : {monthlySpendEur.toFixed(2)} € consommés sur {monthlyBudgetEur.toFixed(2)} €. Les nouveaux appels IA sont suspendus dès que le plafond est atteint ; l’audit déterministe continue.</p>
-            <p className="text-muted-foreground">Limite par audit : {settings?.max_products_per_run ?? 25} fiches. Automatisation quotidienne Netlify : à configurer après validation et déploiement.</p>
+            <p className="text-muted-foreground">Limite par audit : {settings?.max_products_per_run ?? 25} fiches. Les audits manuels sont lancés en tâche différée pour vous permettre de continuer à utiliser l’administration.</p>
             {hasUnknownBlockingUsage ? <p className="text-amber-700">Une requête IA n’a pas fourni son coût : le budget est bloqué par précaution jusqu’au mois prochain.</p> : null}
           </div>
         </div>
@@ -122,64 +128,73 @@ export default async function AdminSeoPage() {
               </div>
             </div>
             <div className="space-y-4">
-              {proposals.map((proposal) => {
-                const product = productById.get(proposal.product_id);
-                const isTitle = proposal.field_name === "seo_title";
-                const liveSeoValue = isTitle ? product?.seo_title : product?.seo_description;
-                const category = Array.isArray(product?.categories)
-                  ? product.categories[0]?.name
-                  : product?.categories?.name;
-                const fallbackValue = isTitle
-                  ? product ? `Location ${product.name}` : null
-                  : product
-                    ? plainText(product.short_description) ||
-                      plainText(product.description) ||
-                      `Location de ${product.name}${category ? ` (${category.toLocaleLowerCase("fr-FR")})` : ""}. Consultez les caractéristiques et demandez un devis personnalisé.`
-                    : null;
-                const currentDisplayValue = proposal.current_value?.trim() || liveSeoValue?.trim() || fallbackValue;
-                return (
-                  <article key={proposal.id} className="space-y-4 rounded-xl border border-border p-5">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0 space-y-1">
-                        <Link className="font-semibold hover:underline" href={product?.slug ? `/produits/${product.slug}` : "/admin/produits"} target="_blank" rel="noreferrer">
-                          {product?.name ?? "Fiche supprimée"}
-                        </Link>
-                        <p className="text-xs text-muted-foreground">{isTitle ? "Titre SEO" : "Description SEO"} · Proposition du {new Date(proposal.created_at).toLocaleDateString("fr-FR")}</p>
+              {Array.from(proposalsByProduct.entries()).map(([productId, productProposals]) => {
+                const product = productById.get(productId);
+                const titleProposals = productProposals.filter((proposal) => proposal.field_name === "seo_title");
+                const descriptionProposals = productProposals.filter((proposal) => proposal.field_name === "seo_description");
+                const renderProposal = (proposal: (typeof productProposals)[number], isTitle: boolean) => {
+                  const liveSeoValue = isTitle ? product?.seo_title : product?.seo_description;
+                  const category = Array.isArray(product?.categories)
+                    ? product.categories[0]?.name
+                    : product?.categories?.name;
+                  const fallbackValue = isTitle
+                    ? product ? `Location ${product.name}` : null
+                    : product
+                      ? plainText(product.short_description) ||
+                        plainText(product.description) ||
+                        `Location de ${product.name}${category ? ` (${category.toLocaleLowerCase("fr-FR")})` : ""}. Consultez les caractéristiques et demandez un devis personnalisé.`
+                      : null;
+                  const currentDisplayValue = proposal.current_value?.trim() || liveSeoValue?.trim() || fallbackValue;
+                  return (
+                    <div key={proposal.id} className="space-y-3 rounded-lg border border-border/70 p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs text-muted-foreground">
+                          Proposition du {new Date(proposal.created_at).toLocaleDateString("fr-FR")}
+                        </span>
+                        <span className="rounded-full border border-border px-2.5 py-1 text-[11px] font-medium">
+                          Priorité {priorityLabel[proposal.priority] ?? proposal.priority}
+                        </span>
                       </div>
-                      <span className="rounded-full border border-border px-3 py-1 text-xs font-medium">
-                        Priorité {priorityLabel[proposal.priority] ?? proposal.priority}
-                      </span>
-                    </div>
-
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <section className="min-w-0 rounded-lg bg-muted/50 p-4">
-                        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          {proposal.current_value?.trim() ? "Valeur au moment de l’audit" : liveSeoValue?.trim() ? "Valeur SEO actuelle" : "Valeur actuellement utilisée (automatique)"}
+                      <section className="rounded-md bg-muted/50 p-3">
+                        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          {proposal.current_value?.trim() ? "Valeur au moment de l’audit" : liveSeoValue?.trim() ? "Valeur SEO actuelle" : "Valeur actuellement utilisée"}
                         </p>
                         <p className="whitespace-pre-wrap break-words text-sm leading-6">
-                          {currentDisplayValue || proposal.current_value || "Valeur indisponible — fiche supprimée"}
+                          {currentDisplayValue || "Valeur indisponible — fiche supprimée"}
                         </p>
                       </section>
-                      <section className="min-w-0 rounded-lg border border-brass/40 bg-brass/5 p-4">
-                        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-brass">Proposition suggérée</p>
+                      <section className="rounded-md border border-brass/40 bg-brass/5 p-3">
+                        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-brass">Suggestion SEO</p>
                         <p className="whitespace-pre-wrap break-words text-sm font-medium leading-6">{proposal.proposed_value}</p>
                       </section>
-                    </div>
-
-                    {proposal.rationale ? (
-                      <div className="rounded-lg border border-border/70 px-4 py-3">
-                        <p className="mb-1 text-xs font-semibold text-muted-foreground">Pourquoi cette suggestion ?</p>
-                        <p className="text-sm leading-6">{proposal.rationale}</p>
+                      {proposal.rationale ? (
+                        <p className="text-xs leading-5 text-muted-foreground">{proposal.rationale}</p>
+                      ) : null}
+                      <div className="flex flex-wrap justify-end gap-2 border-t border-border/70 pt-3">
+                        <ActionButton action={rejectSeoProposal.bind(null, proposal.id)} size="sm" variant="ghost">Rejeter</ActionButton>
+                        <ActionButton action={applySeoProposal.bind(null, proposal.id)} size="sm"><CheckCircle2 /> Valider</ActionButton>
                       </div>
-                    ) : null}
+                    </div>
+                  );
+                };
 
-                    <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-end">
-                      <ActionButton action={rejectSeoProposal.bind(null, proposal.id)} size="lg" variant="ghost" className="w-full sm:w-auto">
-                        Rejeter
-                      </ActionButton>
-                      <ActionButton action={applySeoProposal.bind(null, proposal.id)} size="lg" className="w-full sm:w-auto">
-                        <CheckCircle2 /> Valider et appliquer
-                      </ActionButton>
+                return (
+                  <article key={productId} className="space-y-4 rounded-xl border border-border p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <Link className="font-semibold hover:underline" href={product?.slug ? `/produits/${product.slug}` : "/admin/produits"} target="_blank" rel="noreferrer">
+                        {product?.name ?? "Fiche supprimée"}
+                      </Link>
+                      <span className="text-xs text-muted-foreground">{productProposals.length} proposition(s) à examiner</span>
+                    </div>
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <section className="min-w-0 space-y-3">
+                        <h3 className="text-sm font-semibold">Titre SEO</h3>
+                        {titleProposals.length ? titleProposals.map((proposal) => renderProposal(proposal, true)) : <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">Aucune proposition de titre.</p>}
+                      </section>
+                      <section className="min-w-0 space-y-3">
+                        <h3 className="text-sm font-semibold">Description SEO</h3>
+                        {descriptionProposals.length ? descriptionProposals.map((proposal) => renderProposal(proposal, false)) : <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">Aucune proposition de description.</p>}
+                      </section>
                     </div>
                   </article>
                 );
