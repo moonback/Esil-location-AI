@@ -14,8 +14,7 @@ const uuid = z.uuid();
 
 export async function runSeoAudit(): Promise<ActionResult<{ runId: string }>> {
   await requireAdmin();
-  const db = createAdminClient();
-  if (!db) return { ok: false, error: "SUPABASE_SECRET_KEY est manquante pour lancer l'audit en arrière-plan." };
+  const db = createAdminClient() ?? await createClient();
 
   const runId = crypto.randomUUID();
   const { error } = await db.from("seo_runs").insert({
