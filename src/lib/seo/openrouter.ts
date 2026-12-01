@@ -1,0 +1,136 @@
+import "server-only";
+
+import { z } from "zod";
+import type { SeoProductAudit, SeoProductInput, SeoSuggestion } from "@/lib/seo/audit";
+
+const suggestionSchema = z.object({
+  seo_title: z.string().trim().min(10).max(70),
+  seo_description: z.string().trim().min(50).max(170),
+  rationale_title: z.string().trim().min(10).max(500),
+  rationale_description: z.string().trim().min(10).max(500),
+  target_keyword: z.string().trim().min(2).max(100),
+  confidence: z.number().min(0).max(1),
+}).strict();
+
+type OpenRouterResponse = {
+  choices?: { message?: { content?: string | null } }[];
+  error?: { message?: string };
+};
+
+function sourceText(value: string | null): string {
+  return (value ?? "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 3000);
+}
+
+/** Generate catalogue-grounded metadata proposals. Never publishes or writes to the database. */
+export async function generateOpenRouterSeoSuggestions(
+  product: SeoProductInput,
+  audit: SeoProductAudit,
+  model: string,
+): Promise<SeoSuggestion[]> {
+  const apiKey = process.env.OPENROUTER_API_KEY;
+  if (!apiKey) return [];
+
+  const needsTitle = audit.findings.some((finding) =>
+    ["seo_title_missing", "seo_title_too_long"].includes(finding.code),
+  );
+  const needsDescription = audit.findings.some((finding) =>
+    ["seo_description_missing", "seo_description_too_long", "seo_description_short"].includes(finding.code),
+  );
+  if (!needsTitle && !needsDescription) return [];
+
+  const features = Array.isArray(product.features)
+    ? product.features.map((feature) => typeof feature === "string" ? feature : JSON.stringify(feature)).join("; ").slice(0, 2000)
+    : "";
+  const facts = {
+    name: product.name,
+    category: product.categories?.name ?? null,
+    short_description: sourceText(product.short_description),
+    description: sourceText(product.description),
+    features,
+    existing_seo_title: product.seo_title,
+    existing_seo_description: product.seo_description,
+    requested_fields: { seo_title: needsTitle, seo_description: needsDescription },
+  };
+
+  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": process.env.NEXT_PUBLIC_SITE_URL ?? "https://esil-location.fr",
+      "X-Title": "ESIL-LOCATION SEO Agent",
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0.2,
+      max_tokens: 500,
+      response_format: { type: "json_object" },
+      messages: [
+        {
+          role: "system",
+          content: [
+            "Tu es un spécialiste SEO francophone pour un catalogue de location de matériel événementiel.",
+            "Réponds uniquement en JSON valide, sans markdown.",
+            "Rédige un titre SEO de 10 à 70 caractères et une meta description de 50 à 170 caractères.",
+            "N'invente jamais de caractéristiques, dimensions, marques, stock, prix, disponibilité, livraison, localisation ou usages absents des faits fournis.",
+            "N'ajoute aucune promesse commerciale non prouvée. N'utilise que le nom, la catégorie, la description et les caractéristiques fournies.",
+            "Le champ target_keyword doit être une expression naturelle en français.",
+            "Pour un champ non demandé, recopie la valeur SEO existante si elle existe ; sinon propose une formulation factuelle.",
+            "Retourne exactement les clés seo_title, seo_description, rationale_title, rationale_description, target_keyword, confidence.",
+          ].join(" "),
+        },
+        { role: "user", content: JSON.stringify(facts) },
+      ],
+    }),
+    signal: AbortSignal.timeout(30000),
+    cache: "no-store",
+  });
+
+  const payload = await response.json() as OpenRouterResponse;
+  if (!response.ok) {
+    throw new Error(`OpenRouter (${response.status}) : ${payload.error?.message ?? "requête refusée"}`);
+  }
+  const content = payload.choices?.[0]?.message?.content;
+  if (!content) throw new Error("OpenRouter n'a retourné aucun contenu exploitable.");
+
+  let parsedJson: unknown;
+  try {
+    parsedJson = JSON.parse(content);
+  } catch {
+    throw new Error("La réponse OpenRouter n'est pas un JSON valide.");
+  }
+  const parsed = suggestionSchema.safeParse(parsedJson);
+  if (!parsed.success) throw new Error("La réponse OpenRouter ne respecte pas le format SEO attendu.");
+
+  const result = parsed.data;
+  const suggestions: SeoSuggestion[] = [];
+  if (needsTitle && result.seo_title !== product.seo_title) {
+    suggestions.push({
+      fieldName: "seo_title",
+      currentValue: product.seo_title,
+      proposedValue: result.seo_title,
+      rationale: result.rationale_title,
+      targetKeyword: result.target_keyword,
+      confidence: result.confidence,
+      priority: audit.findings.some((finding) => finding.code === "seo_title_missing") ? "normal" : "high",
+    });
+  }
+  if (needsDescription && result.seo_description !== product.seo_description) {
+    suggestions.push({
+      fieldName: "seo_description",
+      currentValue: product.seo_description,
+      proposedValue: result.seo_description,
+      rationale: result.rationale_description,
+      targetKeyword: result.target_keyword,
+      confidence: result.confidence,
+      priority: audit.findings.some((finding) => finding.code === "seo_description_missing") ? "normal" : "high",
+    });
+  }
+  return suggestions;
+}
