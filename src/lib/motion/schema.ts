@@ -8,7 +8,7 @@ export const motionCompositionSchema = z.object({
     headline: z.string().trim().min(1).max(100),
     body: z.string().trim().max(240),
     layout: z.enum(["center", "split", "product"]),
-  })).min(1).max(8),
-});
+  }).strict()).min(1).max(8),
+}).strict();
 
 export type MotionComposition = z.infer<typeof motionCompositionSchema>;
