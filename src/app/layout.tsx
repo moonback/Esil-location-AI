@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, DM_Serif_Display, Inter, Instrument_Sans, Lato, Playfair_Display } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
+import { EricButton } from "@/components/eric/eric-button";
 import { getSettings } from "@/lib/data/settings";
+import { getEricSettings } from "@/lib/eric/server";
+import { createClient } from "@/lib/supabase/server";
 import { publicEnv } from "@/lib/env";
 import { readTheme, themeCss } from "@/lib/theme";
 import "./globals.css";
@@ -42,7 +45,11 @@ export async function generateViewport(): Promise<Viewport> {
 }
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const settings = await getSettings();
+  const [settings, eric] = await Promise.all([
+    getSettings(),
+    // RLS exposes Eric settings only to authenticated administrators.
+    createClient().then(getEricSettings),
+  ]);
   return (
     <html lang="fr" className={`${fontVariables} h-full`}>
       <head>
@@ -51,6 +58,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-full flex-col">
         {children}
+        {/* A single root-level instance survives client-side navigation between admin and public pages. */}
+        {eric?.enabled ? <EricButton showOnSite={eric.show_on_site} /> : null}
         <Toaster position="bottom-right" />
       </body>
     </html>
