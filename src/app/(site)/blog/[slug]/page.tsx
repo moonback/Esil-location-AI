@@ -39,7 +39,7 @@ export default async function BlogPostPage({ params }: { params: Params }) {
         crumbs={[{ href: "/blog", label: "Blog" }, ...(post.category_slug ? [{ href: `/blog?categorie=${post.category_slug}`, label: post.category_name ?? "" }] : [])]}
         image={content.image?.url}
       />
-      {content.excerpt && <p className="mx-auto max-w-3xl px-4 pt-12 text-xl leading-relaxed sm:px-6">{content.excerpt}</p>}
+      {content.excerpt && <p className="mx-auto max-w-3xl px-4 pt-14 text-xl leading-[1.8] text-muted-foreground sm:px-6 lg:pt-16">{content.excerpt}</p>}
       <Blocks blocks={content.blocks} />
     </article>
   );
