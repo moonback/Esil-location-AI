@@ -10,6 +10,7 @@ import { toISODate } from "@/lib/pricing";
 import { notifyQuoteSent, notifyRentalConfirmed } from "@/lib/services/notifications";
 import { createClient } from "@/lib/supabase/server";
 import { validateImage } from "@/lib/uploads";
+import { themeSchema } from "@/lib/theme";
 import { quoteSchema, rentalUpdateSchema, settingsSchema } from "@/lib/validation";
 import { Constants } from "@/types/database";
 
@@ -218,6 +219,18 @@ export async function saveSettings(input: unknown): Promise<ActionResult> {
   if (error) return fail(error);
   revalidatePath("/", "layout");
   return { ok: true, data: undefined, message: "Paramètres enregistrés" };
+}
+
+/** Saves the validated public-site theme. */
+export async function saveAppearanceTheme(input: unknown): Promise<ActionResult> {
+  const { db } = await adminDb();
+  const parsed = themeSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const { error } = await db.from("company_settings").update({ theme: parsed.data }).eq("id", 1);
+  if (error) return fail(error);
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/apparence");
+  return { ok: true, data: undefined, message: "Apparence enregistrée." };
 }
 
 export async function uploadLogo(formData: FormData): Promise<ActionResult> {
