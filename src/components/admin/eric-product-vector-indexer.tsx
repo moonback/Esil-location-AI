@@ -20,7 +20,7 @@ export function EricProductVectorIndexer({ stats }: { stats: { products: number;
           return;
         }
         remaining = queued.pending ?? 0;
-        setProgress(current => ({ ...current, pending: remaining }));
+        setProgress(current => ({ ...current, indexed: 0, pending: remaining }));
       }
       let totalProcessed = 0;
       let totalFailed = 0;
