@@ -166,3 +166,19 @@ export async function applySeoProposal(proposalId: string): Promise<ActionResult
   revalidatePath("/admin/seo");
   return { ok: true, data: undefined, message: "Métadonnée SEO appliquée après validation." };
 }
+
+export async function rejectSeoProposal(proposalId: string): Promise<ActionResult> {
+  const { user } = await requireAdmin();
+  if (!uuid.safeParse(proposalId).success) return { ok: false, error: "Proposition SEO invalide." };
+  const db = await createClient();
+  const { data, error } = await db.from("seo_proposals")
+    .update({ status: "rejected", decided_by: user.id, decided_at: new Date().toISOString() })
+    .eq("id", proposalId)
+    .eq("status", "pending")
+    .select("id")
+    .maybeSingle();
+  if (error) return fail(error);
+  if (!data) return { ok: false, error: "Proposition déjà traitée." };
+  revalidatePath("/admin/seo");
+  return { ok: true, data: undefined, message: "Proposition rejetée." };
+}
