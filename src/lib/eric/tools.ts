@@ -25,7 +25,7 @@ const argsSchemas = {
 } satisfies Record<EricToolName, z.ZodType>;
 const euros = (cents: number) => `${(cents / 100).toFixed(2).replace(".", ",")} €`;
 const fullName = (first: string, last: string) => [first,last].filter(Boolean).join(" ");
-const cleanLike = (value: string) => value.replace(/[%_,()]/g, " ").trim();
+const cleanLike = (value: string) => value.replace(/[^\\p{L}\\p{N}@ -]/gu, " ").trim();
 
 /** Executes strictly read-only tools. Every result is bounded for voice output. */
 export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown): Promise<Record<string, unknown>> {
