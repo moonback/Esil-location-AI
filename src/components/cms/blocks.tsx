@@ -202,12 +202,12 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
     case "features":
       if (block.variant === "steps") {
         return (
-          <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="bg-ink text-paper scroll-mt-20 py-16">
+          <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className={cn("bg-ink text-paper scroll-mt-20", home ? "py-12 sm:py-14" : "py-16")}>
             <div className="mx-auto max-w-7xl px-4 sm:px-6">
               {block.title && <h2 id={titleId} className={cn("text-center", home ? "mb-9 text-2xl sm:mb-10 sm:text-3xl" : "mb-12 text-3xl")}>{block.title}</h2>}
-              <ol className="relative grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+              <ol className={cn("relative grid gap-8 sm:grid-cols-2 lg:grid-cols-4", home && "lg:gap-10")}>
                 {block.items.map((step, i) => (
-                  <li key={i} className="relative text-center">
+                  <li key={i} className={cn("relative text-center", home && "px-3")}>
                     <span className="bg-brass text-ink mx-auto grid size-10 place-items-center rounded-full font-bold" aria-hidden>{i + 1}</span>
                     <h3 className="mt-4 font-sans text-base font-semibold">{step.title}</h3>
                     {step.text && <p className="text-paper/70 mt-1 text-sm">{step.text}</p>}
