@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, Clock3, ExternalLink, Gauge, Info, Pencil,
 import { applySeoProposal, rejectSeoProposal, resetSeoData } from "@/app/actions/admin-seo";
 import { ActionButton } from "@/components/admin/action-button";
 import { SeoAuditLauncher } from "@/components/admin/seo-audit-launcher";
+import { SearchConsolePanel } from "@/components/admin/seo-search-console";
 import { AdminHeader, DataTable, Panel } from "@/components/admin/ui";
 import { publicEnv } from "@/lib/env";
 import { cn } from "@/lib/utils";
@@ -86,7 +87,25 @@ function SerpPreview({ title, description, path }: { title: string; description:
 }
 
 
-type ProductRow = { id: string; name: string; slug: string; seo_title: string | null; seo_description: string | null; short_description: string | null; description: string | null };
+const pageTypeLabel: Record<string, string> = { category: "Catégorie", page: "Page", post: "Article" };
+
+/** Findings with an icon and a text label, so severity never relies on colour alone. */
+function FindingList({ findings }: { findings: SeoFinding[] }) {
+  return (
+    <ul className="min-w-0 flex-1 space-y-1">
+      {findings.map((finding) => (
+        <li key={finding.code} className="flex gap-1.5 text-xs leading-5">
+          {finding.severity === "info"
+            ? <Info className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-label="Conseil" />
+            : <AlertTriangle className={cn("mt-0.5 size-3.5 shrink-0", finding.severity === "critical" ? "text-red-700" : "text-amber-700")} aria-label={finding.severity === "critical" ? "Critique" : "À corriger"} />}
+          <span>{finding.message}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+type ProductRow ={ id: string; name: string; slug: string; seo_title: string | null; seo_description: string | null; short_description: string | null; description: string | null };
 
 /** What Google shows today for a field: custom SEO value, else the public page fallback. */
 function liveValue(product: ProductRow | undefined, isTitle: boolean): string | null {
@@ -117,9 +136,12 @@ export default async function AdminSeoPage() {
 
   const lastCompletedRun = runs?.find((run) => run.status === "completed");
   const { data: pageAudits } = lastCompletedRun
-    ? await db.from("seo_page_audits").select("product_id, score, findings").eq("run_id", lastCompletedRun.id).order("score", { ascending: true })
+    ? await db.from("seo_page_audits").select("product_id, category_id, page_id, page_type, url, observed_h1, score, findings").eq("run_id", lastCompletedRun.id).order("score", { ascending: true })
     : { data: [] };
-  const audits = pageAudits ?? [];
+  // Product scores stay separate: category and CMS audits have their own panel.
+  const audits = (pageAudits ?? []).filter((audit) => audit.page_type === "product");
+  const otherAudits = (pageAudits ?? []).filter((audit) => audit.page_type !== "product");
+  const otherToImprove = otherAudits.filter((audit) => audit.score < 100);
   const averageScore = audits.length ? Math.round(audits.reduce((total, audit) => total + audit.score, 0) / audits.length) : null;
   const toImprove = audits.filter((audit) => audit.score < 100);
   const shownToImprove = toImprove.slice(0, 12);
@@ -145,7 +167,7 @@ export default async function AdminSeoPage() {
     <>
       <AdminHeader
         title="SEO intelligent"
-        description="Audits des fiches de matériel événementiel et propositions à valider."
+        description="Audits des fiches, catégories et pages, données Search Console et propositions à valider."
         actions={<><OpenRouterModelSettings selectedModel={model} models={catalog.models} apiKeyConfigured={aiActive} /><SeoAuditLauncher placement="header" /></>}
       />
 
@@ -339,16 +361,7 @@ export default async function AdminSeoPage() {
                     <ScoreBadge score={audit.score} />
                     {product ? <Link href={`/admin/produits/${product.id}`} className="truncate text-sm font-medium hover:underline">{product.name}</Link> : <span className="text-muted-foreground text-sm">Fiche supprimée</span>}
                   </div>
-                  <ul className="min-w-0 flex-1 space-y-1">
-                    {findings.map((finding) => (
-                      <li key={finding.code} className="flex gap-1.5 text-xs leading-5">
-                        {finding.severity === "info"
-                          ? <Info className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-label="Conseil" />
-                          : <AlertTriangle className={cn("mt-0.5 size-3.5 shrink-0", finding.severity === "critical" ? "text-red-700" : "text-amber-700")} aria-label={finding.severity === "critical" ? "Critique" : "À corriger"} />}
-                        <span>{finding.message}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  <FindingList findings={findings} />
                 </li>
               );
             })}
@@ -356,6 +369,35 @@ export default async function AdminSeoPage() {
           {toImprove.length > shownToImprove.length ? <p className="text-muted-foreground mt-3 text-xs">+ {toImprove.length - shownToImprove.length} autre(s) fiche(s) à améliorer.</p> : null}
         </Panel>
       ) : null}
+
+      {otherAudits.length ? (
+        <Panel
+          title="Catégories, pages et articles"
+          className="mt-6"
+          actions={<span className="text-muted-foreground text-xs">{otherToImprove.length} à améliorer sur {otherAudits.length} · constats sans IA, à corriger dans l’éditeur</span>}
+        >
+          {otherToImprove.length ? (
+            <ul className="divide-y">
+              {otherToImprove.map((audit) => {
+                const findings = (Array.isArray(audit.findings) ? audit.findings : []) as SeoFinding[];
+                const editHref = audit.page_type === "category" ? "/admin/categories" : audit.page_id ? `/admin/pages/${audit.page_id}` : null;
+                return (
+                  <li key={audit.url} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:gap-4">
+                    <div className="flex w-full min-w-0 shrink-0 flex-wrap items-center gap-2 sm:w-64">
+                      <ScoreBadge score={audit.score} />
+                      <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{pageTypeLabel[audit.page_type] ?? audit.page_type}</span>
+                      {editHref ? <Link href={editHref} className="truncate text-sm font-medium hover:underline">{audit.observed_h1 || audit.url}</Link> : <span className="truncate text-sm">{audit.observed_h1 || audit.url}</span>}
+                    </div>
+                    <FindingList findings={findings} />
+                  </li>
+                );
+              })}
+            </ul>
+          ) : <p className="text-sm text-muted-foreground">Aucun problème détecté sur les catégories et les pages publiées.</p>}
+        </Panel>
+      ) : null}
+
+      <SearchConsolePanel />
 
       <Panel
         title="Historique des audits"

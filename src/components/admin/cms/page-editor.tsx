@@ -561,6 +561,12 @@ export function PageEditor({ id, kind, isHome, initial, initialSlug, initialCate
         <Field label="Description (moteurs de recherche et partage)" optional className="md:col-span-2" hint="150 à 160 caractères conseillés." error={errors.description}>
           <Textarea rows={2} maxLength={300} value={content.description} onChange={(e) => patch({ description: e.target.value })} />
         </Field>
+        <Field label="Titre SEO" optional hint="Titre affiché dans Google, 30 à 60 caractères. Vide = le titre ci-dessus." error={errors.seo_title}>
+          <Input value={content.seo_title ?? ""} maxLength={70} onChange={(e) => patch({ seo_title: e.target.value })} />
+        </Field>
+        <Field label="Mot-clé principal" optional hint="La recherche que cette page doit cibler, ex. « organiser un mariage en extérieur »." error={errors.focus_keyword}>
+          <Input value={content.focus_keyword ?? ""} maxLength={100} onChange={(e) => patch({ focus_keyword: e.target.value })} />
+        </Field>
         {kind === "post" && (
           <>
             <Field label="Chapô (résumé affiché en tête et dans la liste)" optional className="md:col-span-2" error={errors.excerpt}>

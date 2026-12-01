@@ -27,6 +27,10 @@ export default async function BlogPostPage({ params }: { params: Params }) {
     datePublished: post.published_at,
     dateModified: post.updated_at,
     author: post.author_name ? { "@type": "Person", name: post.author_name } : undefined,
+    // The business entity is declared once by the site layout (LocalBusiness #entreprise).
+    publisher: { "@id": `${publicEnv.siteUrl}/#entreprise` },
+    mainEntityOfPage: `${publicEnv.siteUrl}/blog/${post.slug}`,
+    inLanguage: "fr-FR",
     url: `${publicEnv.siteUrl}/blog/${post.slug}`,
   };
 

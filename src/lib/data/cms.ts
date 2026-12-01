@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import type { Metadata } from "next";
 import { readContent, type PageContent } from "@/lib/cms/schema";
+import { siteOpenGraph } from "@/lib/seo/metadata";
 import { createClient } from "@/lib/supabase/server";
 import type { CompanySettings } from "./settings";
 
@@ -50,11 +51,13 @@ export async function getTestimonials(limit: number) {
 /** SEO title, description and share image of a published page (roadmap n° 2). */
 export function cmsMetadata(content: PageContent, path: string, type: "website" | "article" = "website"): Metadata {
   const description = content.description || content.excerpt || undefined;
+  const seoTitle = content.seo_title?.trim();
   return {
-    title: content.title,
+    // A custom SEO title is complete on its own (no " | ESIL-LOCATION" suffix), like product SEO titles.
+    title: seoTitle ? { absolute: seoTitle } : content.title,
     description,
     alternates: { canonical: path },
-    openGraph: { type, title: content.title, description, images: content.image ? [{ url: content.image.url, alt: content.image.alt }] : undefined },
+    openGraph: { ...siteOpenGraph, type, title: seoTitle || content.title, description, url: path, images: content.image ? [{ url: content.image.url, alt: content.image.alt }] : undefined },
   };
 }
 
