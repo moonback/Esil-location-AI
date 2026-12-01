@@ -80,7 +80,7 @@ create or replace function public.finalize_seo_ai_usage(
 language plpgsql
 security definer
 set search_path = public, private, pg_temp
-as $
+as $function$
 begin
   if auth.role() <> 'service_role' and not private.is_admin() then
     raise exception 'admin_required';
