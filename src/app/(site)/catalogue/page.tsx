@@ -136,11 +136,11 @@ export default async function CataloguePage({ searchParams }: { searchParams: Se
             {treeOptions(tree.list).map((c) => <option key={c.id} value={tree.list.find((x) => x.id === c.id)!.slug}>{c.name}</option>)}
           </select>
           <label htmlFor="f-min" className="sr-only">Prix minimum par jour (€)</label>
-          <input id="f-min" name="min" inputMode="decimal" defaultValue={min} placeholder="Prix min €" className={field} />
+          <input id="f-min" name="min" inputMode="decimal" defaultValue={min} placeholder="Prix min €" className={cn(field, "w-full min-w-0")} />
           <label htmlFor="f-max" className="sr-only">Prix maximum par jour (€)</label>
-          <input id="f-max" name="max" inputMode="decimal" defaultValue={max} placeholder="Prix max €" className={field} />
+          <input id="f-max" name="max" inputMode="decimal" defaultValue={max} placeholder="Prix max €" className={cn(field, "w-full min-w-0")} />
           <label htmlFor="f-sort" className="sr-only">Trier par</label>
-          <select id="f-sort" name="tri" defaultValue={sort} className={field}>
+          <select id="f-sort" name="tri" defaultValue={sort} className={cn(field, "w-full min-w-0")}>
             {SORTS.map((s) => <option key={s.value} value={s.value}>Trier : {s.label}</option>)}
           </select>
           <Button type="submit" className="h-10">Filtrer</Button>
@@ -150,7 +150,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Se
               {filterOptions.map((o) => (
                 <div key={o.label} className="min-w-0">
                   <label htmlFor={filterKey(o.label)} className="sr-only">{o.label}</label>
-                  <select id={filterKey(o.label)} name={filterKey(o.label)} defaultValue={features.find((f) => f.label === o.label)?.value ?? ""} className={field}>
+                  <select id={filterKey(o.label)} name={filterKey(o.label)} defaultValue={features.find((f) => f.label === o.label)?.value ?? ""} className={cn(field, "w-full min-w-0")}>
                     <option value="">{o.label} : tous</option>
                     {o.values.map((v) => <option key={v} value={v}>{o.label} : {v}</option>)}
                   </select>
