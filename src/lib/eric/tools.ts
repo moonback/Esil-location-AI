@@ -7,7 +7,7 @@ import { findGuide } from "@/lib/eric/guides";
 import { plainText } from "@/lib/seo/audit";
 
 type Db = SupabaseClient<Database>;
-const isoDate = z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/, "Date attendue au format AAAA-MM-JJ.");
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date attendue au format AAAA-MM-JJ.");
 const argsSchemas = {
   chercher_produit: z.object({ requete: z.string().trim().min(2).max(80) }),
   fiche_produit: z.object({ slug: z.string().trim().min(1).max(160) }),
@@ -25,7 +25,7 @@ const argsSchemas = {
 } satisfies Record<EricToolName, z.ZodType>;
 const euros = (cents: number) => `${(cents / 100).toFixed(2).replace(".", ",")} €`;
 const fullName = (first: string, last: string) => [first,last].filter(Boolean).join(" ");
-const cleanLike = (value: string) => value.replace(/[^\\p{L}\\p{N}@ -]/gu, " ").trim();
+const cleanLike = (value: string) => value.replace(/[^\p{L}\p{N}@ -]/gu, " ").trim();
 
 /** Executes strictly read-only tools. Every result is bounded for voice output. */
 export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown): Promise<Record<string, unknown>> {
@@ -34,7 +34,7 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown):
   const args = parsed.data as Record<string,string|undefined>;
   switch (name) {
     case "chercher_produit": {
-      const pattern = `%${args.requete!.replace(/[%_\\\\]/g,c=>`\\\\${c}`)}%`;
+      const pattern = `%${args.requete!.replace(/[%_\\]/g,c=>`\\${c}`)}%`;
       const {data,error}=await db.from("products").select("name,slug,stock_quantity,daily_price_cents,is_active,categories(name)").ilike("name",pattern).order("is_active",{ascending:false}).limit(6);
       if(error)return {erreur:"Recherche impossible pour le moment."};
       return {resultats:data.map(p=>({nom:p.name,slug:p.slug,categorie:(Array.isArray(p.categories)?p.categories[0]:p.categories)?.name??null,stock:p.stock_quantity,prixParJour:p.daily_price_cents>0?euros(p.daily_price_cents):"sur devis",visibleSurLeSite:p.is_active}))};
