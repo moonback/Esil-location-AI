@@ -42,6 +42,7 @@ export const ADMIN_LINKS = [
   { href: "/admin/medias", label: "Médiathèque", icon: Images },
   { href: "/admin/faq", label: "FAQ", icon: CircleHelp },
   { href: "/admin/temoignages", label: "Témoignages", icon: MessageSquareQuote },
+  { href: "/admin/apparence", label: "Apparence", icon: Settings },
   { href: "/admin/parametres", label: "Paramètres", icon: Settings },
 ];
 
