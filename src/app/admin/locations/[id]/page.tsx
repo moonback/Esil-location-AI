@@ -56,7 +56,7 @@ export default async function AdminRentalPage({ params }: PageProps<"/admin/loca
         ))}
       />
 
-      <ol aria-label="Étapes de la location" className="mb-6 flex flex-wrap gap-2 text-xs">
+      <ol aria-label="Étapes de la location" className="mb-7 flex flex-wrap gap-2.5 text-xs">
         {(["confirmed", "preparing", "delivered", "returned", "closed"] as const).map((step) => {
           const order = ["confirmed", "preparing", "delivered", "returned", "closed"];
           const done = rental.status !== "cancelled" && order.indexOf(rental.status) >= order.indexOf(step);
@@ -69,9 +69,9 @@ export default async function AdminRentalPage({ params }: PageProps<"/admin/loca
         {rental.status === "cancelled" && <li><StatusBadge kind="rental" status="cancelled" /></li>}
       </ol>
 
-      <div className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
+      <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(18rem,1fr)]">
         <div className="space-y-6">
-          <Panel title="Matériel loué">
+          <Panel title="Matériel loué" description="Articles et quantités engagés sur cette période.">
             <DataTable head={["Produit", "Quantité", "Stock total"]}>
               {rental.rental_items.map((item) => (
                 <tr key={item.id}>
@@ -83,10 +83,10 @@ export default async function AdminRentalPage({ params }: PageProps<"/admin/loca
             </DataTable>
             {editable && <p className="text-muted-foreground mt-3 text-xs">Toute augmentation de quantité ou modification de dates est revérifiée contre le stock engagé sur la période.</p>}
           </Panel>
-          <Panel title="Détails">
+          <Panel title="Détails" description="Informations logistiques et consignes de livraison.">
             <RentalDetailsForm id={rental.id} datesEditable={editable} defaults={{ start_date: rental.start_date, end_date: rental.end_date, delivery_address: rental.delivery_address ?? "", notes: rental.notes ?? "" }} />
           </Panel>
-          <Panel title="Mouvements de matériel">
+          <Panel title="Mouvements de matériel" description="Traçabilité des sorties et retours de stock.">
             <DataTable head={["Date", "Produit", "Mouvement"]} empty={moves?.length ? undefined : "Aucun mouvement : enregistré à la livraison et au retour."}>
               {(moves ?? []).map((m) => (
                 <tr key={m.id}>
@@ -99,7 +99,7 @@ export default async function AdminRentalPage({ params }: PageProps<"/admin/loca
           </Panel>
         </div>
         <div className="space-y-6">
-          <Panel title="Statut">
+          <Panel title="Statut" description="Progression opérationnelle de la location.">
             <StatusBadge kind="rental" status={rental.status} />
             <dl className="mt-3 space-y-1 text-sm">
               {rental.prepared_at && <div className="flex justify-between"><dt className="text-muted-foreground">Préparée</dt><dd>{new Date(rental.prepared_at).toLocaleString("fr-FR")}</dd></div>}
@@ -109,7 +109,7 @@ export default async function AdminRentalPage({ params }: PageProps<"/admin/loca
             </dl>
           </Panel>
           {r && (
-            <Panel title="Client">
+            <Panel title="Client" description="Coordonnées et documents liés à cette location.">
               <p className="text-sm">{r.first_name} {r.last_name}<br />{r.email}<br />{r.phone}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button asChild size="sm" variant="outline"><Link href={`/admin/demandes/${r.id}`}>Demande {r.request_number}</Link></Button>
