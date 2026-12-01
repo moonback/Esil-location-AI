@@ -607,6 +607,10 @@ isOneToOne: false
                 }
           }
           Functions: {
+            "claim_eric_action_request": { Args: { "p_id": string }; Returns: Json },
+            "complete_eric_action_request": { Args: { "p_id": string,"p_result": Json }; Returns: boolean },
+            "fail_eric_action_request": { Args: { "p_error": string,"p_id": string }; Returns: boolean },
+            "reject_eric_action_request": { Args: { "p_id": string }; Returns: boolean },
             "eric_create_quote_draft": { Args: { "p_request_id": string }; Returns: string },
             "expire_eric_action_requests": { Args: Record<PropertyKey, never>; Returns: number },
             "confirm_rental":
