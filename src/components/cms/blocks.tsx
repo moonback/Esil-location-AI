@@ -188,7 +188,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
               <li key={c.id}>
                 <Link href={`/catalogue?categorie=${c.slug}`} className={cn("group block overflow-hidden rounded-xl border border-border/70 bg-white shadow-[0_8px_24px_rgba(27,24,18,0.035)] transition-all duration-300 hover:-translate-y-1 hover:border-brass/60 hover:shadow-[0_18px_36px_rgba(27,24,18,0.09)]", home && "rounded-2xl")}>
                   <div className={cn("bg-linen relative aspect-[4/3] overflow-hidden", home && "aspect-[5/4] sm:aspect-[4/5]")}>
-                    {c.image_url ? <Image src={c.image_url} alt="" fill sizes="(min-width: 1024px) 16vw, 50vw" className="object-cover transition-transform duration-700 group-hover:scale-110" /> : <div className="grid h-full place-items-center bg-[radial-gradient(ellipse_at_center,var(--color-card),var(--color-linen))]"><CategoryIcon slug={c.slug} className="size-12 text-brass/70" /></div>}
+                    {c.image_url && <Image src={c.image_url} alt="" fill sizes="(min-width: 1024px) 16vw, 50vw" className="object-cover transition-transform duration-700 group-hover:scale-110" />}
                   </div>
                   <p className="group-hover:text-brass-deep px-3 py-3 text-center text-sm font-semibold tracking-[-0.01em] sm:py-4">{c.name}</p>
                 </Link>
