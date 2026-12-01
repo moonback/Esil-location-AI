@@ -11,7 +11,7 @@ import { publicEnv } from "@/lib/env";
 const uuid = z.uuid();
 
 export async function runSeoAudit(): Promise<ActionResult<{ runId: string }>> {
-  const { user } = await requireAdmin();
+  await requireAdmin();
   const db = await createClient();
   const { data: settings, error: settingsError } = await db.from("seo_settings").select("*").eq("id", 1).single();
   if (settingsError || !settings) return fail(settingsError ?? { message: "Paramètres SEO introuvables." });
