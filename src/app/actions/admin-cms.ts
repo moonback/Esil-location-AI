@@ -205,7 +205,7 @@ export async function registerVideoMedia(input: unknown): Promise<ActionResult<{
   const fileName = parsed.data.storage_path.slice("media/".length);
   const { data: objects, error: listError } = await db.storage.from("catalog").list("media", { search: fileName, limit: 10 });
   if (listError) return { ok: false, error: "Vérification du fichier impossible : " + listError.message };
-  if (!objects.some((object) => object.name === fileName)) return { ok: false, error: "Le fichier MP4 téléversé est introuvable." };
+  if (!objects?.some((object) => object.name === fileName)) return { ok: false, error: "Le fichier MP4 téléversé est introuvable." };
   const url = db.storage.from("catalog").getPublicUrl(parsed.data.storage_path).data.publicUrl;
   const { data, error } = await db.from("media").insert({ alt: parsed.data.alt, folder: parsed.data.folder, url, storage_path: parsed.data.storage_path, media_type: "video", created_by: userId }).select("id").single();
   if (error) return fail(error);
