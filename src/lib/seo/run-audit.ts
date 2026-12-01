@@ -1,5 +1,6 @@
 import "server-only";
 
+import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import { fail, type ActionResult } from "@/lib/errors";
@@ -75,6 +76,7 @@ export async function executeSeoAudit(
         try {
           const aiResult = await generateOpenRouterSeoSuggestions(normalized, audit, settings.openrouter_model);
           aiSuggestions = aiResult.suggestions;
+          if (aiResult.warning) aiFailures += 1;
           if (aiResult.costUsd > 0) {
             const costEur = aiResult.costUsd * usdToEurRate;
             const { error: usageInsertError } = await db.from("seo_ai_usage").insert({
