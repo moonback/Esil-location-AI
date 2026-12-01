@@ -59,7 +59,7 @@ export function CartView() {
 
   if (cart.items.length === 0) {
     return (
-      <div className="max-w-xl rounded-lg border bg-white p-10">
+      <div className="max-w-xl rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-8 shadow-[0_8px_28px_rgba(27,24,18,0.04)] sm:p-10">
         <h2 className="text-2xl">Votre panier est vide</h2>
         <p className="text-muted-foreground mt-2">Parcourez le catalogue et ajoutez le matériel de votre événement.</p>
         <Button asChild className="mt-6">
@@ -72,14 +72,14 @@ export function CartView() {
   const shortages = availability ? cart.items.filter((i) => (availability[i.productId] ?? 0) < i.quantity) : [];
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
-      <section aria-label="Articles" className="rounded-lg border bg-white px-5">
+    <div className="grid gap-6 lg:grid-cols-[1fr_22rem] lg:gap-8">
+      <section aria-label="Articles" className="rounded-2xl border border-[#e9e4da] bg-[#fffefa] px-5 shadow-[0_6px_24px_rgba(27,24,18,0.035)] sm:px-7">
         <ul className="divide-y">
           {cart.items.map((item) => {
             const free = availability?.[item.productId];
             return (
               <li key={item.productId} className="grid grid-cols-[5rem_1fr] gap-4 py-6 sm:grid-cols-[7rem_1fr_auto]">
-                <div className="bg-linen relative aspect-square overflow-hidden rounded-md">
+                <div className="relative aspect-square overflow-hidden rounded-xl border border-[#e9e4da] bg-[#f1eee8]">
                   {item.imageUrl ? (
                     <Image src={item.imageUrl} alt="" fill sizes="112px" className="object-cover" />
                   ) : (
@@ -135,8 +135,8 @@ export function CartView() {
         </AlertDialog>
       </section>
 
-      <aside aria-labelledby="summary-title" className="h-fit space-y-6 rounded-lg border bg-white p-6 lg:sticky lg:top-24">
-        <h2 id="summary-title" className="text-2xl">Récapitulatif</h2>
+      <aside aria-labelledby="summary-title" className="h-fit space-y-6 rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-6 shadow-[0_8px_28px_rgba(27,24,18,0.045)] lg:sticky lg:top-24">
+        <h2 id="summary-title" className="text-[1.65rem] tracking-[-0.03em]">Récapitulatif</h2>
         <PeriodFields idPrefix="cart-period" />
         <dl className="space-y-2 border-t pt-4 text-sm">
           <div className="flex justify-between">
