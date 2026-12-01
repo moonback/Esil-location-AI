@@ -7,6 +7,8 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
 const nextConfig: NextConfig = {
   // Pages are mostly per-request (auth, cart, admin): classic dynamic rendering is simpler than Cache Components here.
   cacheComponents: false,
+  // Ensure Markdown prompt assets are present in deployed server functions.
+  outputFileTracingIncludes: { "/*": ["./prompts/eric/*.md"] },
   // Image uploads go through Server Actions one file at a time (5 MB max + multipart overhead).
   experimental: { serverActions: { bodySizeLimit: "6mb" } },
   images: {
