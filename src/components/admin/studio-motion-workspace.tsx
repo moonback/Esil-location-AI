@@ -56,7 +56,7 @@ export function StudioMotionWorkspace({ initialProjects, products }: { initialPr
       }
       const created: Project = {
         id: result.data.id, title: newTitle.trim(), status: "draft", aspect_ratio: "16:9",
-        duration_seconds: 15, prompt: "", composition: {}, updated_at: new Date().toISOString(),
+        duration_seconds: 15, prompt: "", composition: null, updated_at: new Date().toISOString(),
       };
       setProjects((current) => [created, ...current]);
       setActiveId(created.id);
