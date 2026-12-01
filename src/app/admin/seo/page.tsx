@@ -45,8 +45,9 @@ export default async function AdminSeoPage() {
     db.from("products").select("id", { count: "exact", head: true }).eq("is_active", true),
     db.from("seo_ai_usage").select("cost_eur, cost_status").gte("created_at", monthStart),
   ]);
-  const monthlySpendEur = (monthUsage ?? []).reduce((total, item) => total + Number(item.cost_eur), 0);
+  const monthlySpendEur = (monthUsage ?? []).filter((item) => item.cost_status === "reported").reduce((total, item) => total + Number(item.cost_eur), 0);
   const monthlyBudgetEur = Number(settings?.monthly_ai_budget_eur ?? 5);
+  const aiBudgetHeld = (monthUsage ?? []).some((item) => item.cost_status !== "reported");
 
   const proposalProducts = proposals?.length
     ? await db.from("products").select("id, name, slug").in("id", proposals.map((proposal) => proposal.product_id))
