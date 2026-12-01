@@ -41,7 +41,7 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
 
   if (cart.items.length === 0) {
     return (
-      <div className="mt-10 max-w-xl rounded-lg border bg-white p-10">
+      <div className="mt-10 max-w-xl rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-8 shadow-[0_8px_28px_rgba(27,24,18,0.04)] sm:p-10">
         <h2 className="text-2xl">Votre panier est vide</h2>
         <p className="text-muted-foreground mt-2">Ajoutez d&apos;abord le matériel souhaité, puis revenez ici pour envoyer votre demande.</p>
         <Button asChild className="mt-6">
@@ -84,8 +84,8 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
   const v = getValues();
 
   return (
-    <div className="mt-10 grid gap-10 lg:grid-cols-[12rem_1fr]">
-      <ol className="flex gap-4 overflow-x-auto text-sm lg:flex-col" aria-label="Étapes">
+    <div className="mt-8 grid gap-6 lg:grid-cols-[13rem_1fr] lg:gap-8">
+      <ol className="flex gap-3 overflow-x-auto rounded-2xl border border-[#e9e4da] bg-[#f8f6f1] p-3 text-sm lg:flex-col lg:gap-4 lg:p-5" aria-label="Étapes">
         {STEPS.map((label, i) => (
           <li key={label} aria-current={i === step ? "step" : undefined} className={cn("flex items-center gap-3 whitespace-nowrap", i === step ? "text-foreground" : "text-muted-foreground")}>
             <span className={cn("grid size-7 shrink-0 place-items-center rounded-full border text-xs", i === step && "border-brass bg-brass text-ink font-semibold", i < step && "bg-ink text-paper border-ink")}>
@@ -103,13 +103,13 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
           if (step < STEPS.length - 1) next();
           else submit();
         }}
-        className="space-y-6 rounded-lg border bg-white p-6 sm:p-8"
+        className="space-y-7 rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-5 shadow-[0_8px_30px_rgba(27,24,18,0.045)] sm:p-8"
       >
-        <h2 className="text-2xl">{STEPS[step]}</h2>
+        <h2 className="text-[1.7rem] tracking-[-0.03em]">{STEPS[step]}</h2>
 
         {step === 0 && (
           <>
-            <ul className="divide-y border-y text-sm">
+            <ul className="divide-y divide-[#eee9df] rounded-xl border border-[#e9e4da] px-4 text-sm">
               {cart.items.map((i) => (
                 <li key={i.productId} className="flex justify-between gap-4 py-3">
                   <span>{i.name} × {i.quantity}</span>
@@ -183,7 +183,7 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
           </div>
         )}
 
-        <div className="flex justify-between gap-3 border-t pt-6">
+        <div className="flex justify-between gap-3 border-t border-[#e9e4da] pt-6">
           {step > 0 ? (
             <Button type="button" variant="ghost" onClick={() => setStep((s) => s - 1)} disabled={pending}>Retour</Button>
           ) : <span />}
