@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ArrowRight, CalendarDays, Check, Headset, MapPin, MessagesSquare, PackageCheck, Quote, ShieldCheck, Sparkles, Star, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CategoryIcon } from "@/components/product/category-icon";
@@ -39,16 +40,34 @@ function Highlight({ text }: { text: string }) {
   return text.split(/\*([^*]+)\*/).map((part, i) => (i % 2 ? <span key={i} className="text-brass">{part}</span> : part));
 }
 
+/** Small gold label with a leading rule, shared by the hero and the section headings. */
+function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
+  return <p className={cn("text-brass-deep mb-3 flex items-center gap-3 text-xs font-semibold tracking-[0.16em] uppercase", className)}><span className="bg-brass h-px w-8" aria-hidden />{children}</p>;
+}
+
 /** Title, optional intro and link: the intro sits close to its heading, then a larger gap before the content. */
-function SectionHead({ id, title, text, link }: { id: string; title: string; text?: string; link?: { label: string; href: string } }) {
+function SectionHead({ id, title, text, link, eyebrow, center }: { id: string; title: string; text?: string; link?: { label: string; href: string }; eyebrow?: string; center?: boolean }) {
   if (!title && !text && !link?.label) return null;
   return (
-    <div className="mb-9">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        {title && <h2 id={id} className="text-[1.8rem] tracking-[-0.03em] sm:text-4xl">{title}</h2>}
-        {link?.label && link.href && <Link href={link.href} className="hover:text-brass-deep inline-flex min-h-11 items-center gap-1 text-sm font-medium">{link.label} <ArrowRight className="size-4" aria-hidden /></Link>}
+    <div className={cn("cms-reveal mb-10", center && "text-center")}>
+      {eyebrow && <Eyebrow className={cn(center && "justify-center")}>{eyebrow}</Eyebrow>}
+      <div className={cn("flex flex-wrap items-end justify-between gap-4", center && "justify-center")}>
+        {title && <h2 id={id} className="text-[1.8rem] tracking-[-0.03em] text-balance sm:text-4xl">{title}</h2>}
+        {link?.label && link.href && <Link href={link.href} className="hover:text-brass-deep group/link inline-flex min-h-11 items-center gap-1 text-sm font-medium transition-colors">{link.label} <ArrowRight className="size-4 transition-transform duration-200 group-hover/link:translate-x-0.5" aria-hidden /></Link>}
       </div>
-      {text && <p className="text-muted-foreground mt-4 max-w-3xl leading-7">{text}</p>}
+      {text && <p className={cn("text-muted-foreground mt-4 max-w-3xl leading-7 text-pretty", center && "mx-auto")}>{text}</p>}
+    </div>
+  );
+}
+
+/** Image with a thin gold frame offset behind it: an editorial accent for text + image layouts. */
+function FramedPicture({ image, right }: { image: CmsImage; right: boolean }) {
+  return (
+    <div className={cn("cms-reveal relative", right && "lg:order-2")}>
+      <span className={cn("border-brass/40 absolute inset-0 hidden translate-y-4 rounded-2xl border sm:block", right ? "translate-x-4" : "-translate-x-4")} aria-hidden />
+      <div className="relative aspect-[4/3] overflow-hidden rounded-2xl shadow-[0_24px_60px_rgba(27,24,18,0.14)]">
+        <Picture image={image} sizes="(min-width: 1024px) 50vw, 100vw" />
+      </div>
     </div>
   );
 }
@@ -81,17 +100,13 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
 
     case "text":
       return (
-        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className={cn("mx-auto max-w-7xl scroll-mt-20 px-4 sm:px-6", home ? "py-14 sm:py-16 lg:py-20" : "py-16", block.image && "grid items-center gap-10 lg:grid-cols-2")}>
-          {block.image && (
-            <div className={cn("relative aspect-[4/3] overflow-hidden rounded-lg", block.image_side === "right" && "lg:order-2")}>
-              <Picture image={block.image} sizes="(min-width: 1024px) 50vw, 100vw" />
-            </div>
-          )}
-          <div className={cn(!block.image && "mx-auto max-w-3xl")}>
-            {block.eyebrow && <p className="text-brass-deep text-sm font-medium">{block.eyebrow}</p>}
-            {block.title && <h2 id={titleId} className="mt-2 text-3xl sm:text-4xl">{block.title}</h2>}
+        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className={cn("mx-auto max-w-7xl scroll-mt-20 px-4 sm:px-6", home ? "py-14 sm:py-16 lg:py-20" : "py-16 sm:py-20", block.image && "grid items-center gap-12 lg:grid-cols-2 lg:gap-16")}>
+          {block.image && <FramedPicture image={block.image} right={block.image_side === "right"} />}
+          <div className={cn("cms-reveal", !block.image && "mx-auto max-w-3xl")}>
+            {block.eyebrow && <Eyebrow>{block.eyebrow}</Eyebrow>}
+            {block.title && <h2 id={titleId} className="text-3xl tracking-[-0.03em] text-balance sm:text-4xl">{block.title}</h2>}
             {block.body && <RichText source={block.body} className="text-muted-foreground mt-6 max-w-prose" />}
-            {block.cta_label && block.cta_href && <Button asChild size="lg" className="mt-8"><Link href={block.cta_href}>{block.cta_label}</Link></Button>}
+            {block.cta_label && block.cta_href && <Button asChild size="lg" className="mt-8"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button>}
           </div>
         </section>
       );
@@ -99,12 +114,12 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
     case "custom": {
       const surface = block.variant === "dark" ? "bg-ink text-paper" : block.variant === "soft" ? "bg-linen" : "bg-white";
       return (
-        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className={`${surface} scroll-mt-20 py-16`}>
-          <div className={cn("mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6", block.image && "lg:grid-cols-2")}>
-            {block.image && <div className={cn("relative aspect-[4/3] overflow-hidden rounded-lg", block.image_side === "right" && "lg:order-2")}><Picture image={block.image} sizes="(min-width: 1024px) 50vw, 100vw" /></div>}
-            <div className={cn(!block.image && "mx-auto max-w-3xl")}>
-              {block.eyebrow && <p className="text-brass-deep mb-2 text-sm font-medium">{block.eyebrow}</p>}
-              {block.title && <h2 id={titleId} className="text-3xl sm:text-4xl">{block.title}</h2>}
+        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className={cn(surface, block.variant === "dark" && "cms-cta", "scroll-mt-20 py-16 sm:py-20")}>
+          <div className={cn("mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:gap-16", block.image && "lg:grid-cols-2")}>
+            {block.image && <FramedPicture image={block.image} right={block.image_side === "right"} />}
+            <div className={cn("cms-reveal", !block.image && "mx-auto max-w-3xl")}>
+              {block.eyebrow && <Eyebrow className={cn(block.variant === "dark" && "text-brass")}>{block.eyebrow}</Eyebrow>}
+              {block.title && <h2 id={titleId} className="text-3xl tracking-[-0.03em] text-balance sm:text-4xl">{block.title}</h2>}
               {block.body && <RichText source={block.body} className={cn("mt-6 max-w-prose", block.variant === "dark" ? "text-paper/75" : "text-muted-foreground")} />}
               {block.cta_label && block.cta_href && <Button asChild size="lg" className="mt-8"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button>}
             </div>
@@ -115,9 +130,9 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
 
     case "image":
       return (
-        <figure id={anchor} className="mx-auto max-w-5xl scroll-mt-20 px-4 py-10 sm:px-6">
-          <div className="relative aspect-[16/9] overflow-hidden rounded-lg"><Picture image={block.image} sizes="(min-width: 1024px) 64rem, 100vw" priority={first} /></div>
-          {block.caption && <figcaption className="text-muted-foreground mt-3 text-center text-sm">{block.caption}</figcaption>}
+        <figure id={anchor} className="cms-reveal mx-auto max-w-6xl scroll-mt-20 px-4 py-12 sm:px-6">
+          <div className="relative aspect-[16/9] overflow-hidden rounded-2xl shadow-[0_24px_60px_rgba(27,24,18,0.12)]"><Picture image={block.image} sizes="(min-width: 1024px) 72rem, 100vw" priority={first} /></div>
+          {block.caption && <figcaption className="text-muted-foreground mt-4 flex items-center justify-center gap-3 text-sm"><span className="bg-brass h-px w-6" aria-hidden />{block.caption}<span className="bg-brass h-px w-6" aria-hidden /></figcaption>}
         </figure>
       );
 
@@ -125,21 +140,28 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
       return (
         <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6">
           <SectionHead id={titleId} title={block.title} />
-          <ul className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-            {block.images.map((img, i) => (
-              <li key={i} className="relative aspect-square overflow-hidden rounded-2xl"><Picture image={img} sizes="(min-width: 1024px) 33vw, 50vw" /></li>
-            ))}
+          {/* Bento grid: from three photos on, the first one spans a 2×2 tile. */}
+          <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            {block.images.map((img, i) => {
+              const feature = i === 0 && block.images.length >= 3;
+              return (
+                <li key={i} className={cn("cms-reveal group bg-linen relative aspect-square overflow-hidden rounded-2xl", feature && "col-span-2 row-span-2")}>
+                  <Picture image={img} sizes={feature ? "(min-width: 1024px) 50vw, 100vw" : "(min-width: 1024px) 25vw, 50vw"} className="transition-transform duration-500 ease-out [@media(hover:hover)]:group-hover:scale-[1.04]" />
+                </li>
+              );
+            })}
           </ul>
         </section>
       );
 
     case "cta":
       return (
-        <section id={anchor} aria-labelledby={titleId} className={cn("bg-ink text-paper scroll-mt-20", home ? "py-12 sm:py-14" : "py-16")}>
-          <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
-            <h2 id={titleId} className="text-3xl sm:text-4xl">{block.title}</h2>
-            {block.text && <p className="text-paper/75 mt-4 text-lg">{block.text}</p>}
-            {block.cta_label && block.cta_href && <Button asChild size="lg" className="mt-8"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button>}
+        <section id={anchor} aria-labelledby={titleId} className={cn("cms-cta text-paper relative isolate scroll-mt-20 overflow-hidden", home ? "py-14 sm:py-16" : "py-16 sm:py-20")}>
+          <span className="via-brass/50 absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent" aria-hidden />
+          <div className="cms-reveal mx-auto max-w-3xl px-4 text-center sm:px-6">
+            <h2 id={titleId} className="text-3xl tracking-[-0.03em] text-balance sm:text-5xl">{block.title}</h2>
+            {block.text && <p className="text-paper/75 mx-auto mt-5 max-w-2xl text-lg leading-8 text-pretty">{block.text}</p>}
+            {block.cta_label && block.cta_href && <Button asChild size="lg" className="mt-9"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button>}
           </div>
         </section>
       );
@@ -161,7 +183,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
       return (
         <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6">
           <SectionHead id={titleId} title={block.title} link={{ label: block.link_label, href: block.link_href }} />
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{products.map((p) => <ProductCard key={p.id} product={p} />)}</div>
+          <div className="cms-reveal grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{products.map((p) => <ProductCard key={p.id} product={p} />)}</div>
         </section>
       );
     }
@@ -187,7 +209,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
       return (
         <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className={cn("mx-auto max-w-7xl scroll-mt-20 px-4 sm:px-6", home ? "py-12 sm:py-14 lg:py-16" : "py-16")}>
           <SectionHead id={titleId} title={block.title} link={{ label: block.link_label, href: block.link_href }} />
-          <ul className={cn("grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6", home && "gap-3 sm:gap-4")}>
+          <ul className={cn("cms-reveal grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6", home && "gap-3 sm:gap-4")}>
             {categories.map((c) => (
               <li key={c.id}>
                 <Link href={`/catalogue?categorie=${c.slug}`} className={cn("group block overflow-hidden rounded-xl border border-border/70 bg-white shadow-[0_8px_24px_rgba(27,24,18,0.035)] transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-1 hover:border-brass/60 hover:shadow-[0_18px_36px_rgba(27,24,18,0.09)] active:scale-[0.98]", home && "rounded-2xl")}>
@@ -208,11 +230,13 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
         return (
           <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className={cn("bg-ink text-paper scroll-mt-20", home ? "py-12 sm:py-14" : "py-16")}>
             <div className="mx-auto max-w-7xl px-4 sm:px-6">
-              {block.title && <h2 id={titleId} className={cn("text-center", home ? "mb-9 text-2xl sm:mb-10 sm:text-3xl" : "mb-12 text-3xl")}>{block.title}</h2>}
-              <ol className={cn("relative grid gap-8 sm:grid-cols-2 lg:grid-cols-4", home && "lg:gap-10")}>
+              {block.title && <h2 id={titleId} className={cn("text-center text-balance", home ? "mb-9 text-2xl sm:mb-10 sm:text-3xl" : "mb-12 text-3xl")}>{block.title}</h2>}
+              <ol className={cn("cms-reveal relative grid gap-8 sm:grid-cols-2 lg:grid-cols-4", home && "lg:gap-10")}>
+                {/* Dotted rail linking the step numbers on wide screens. */}
+                <span className="border-brass/30 absolute inset-x-[12.5%] top-5 hidden border-t border-dashed lg:block" aria-hidden />
                 {block.items.map((step, i) => (
                   <li key={i} className={cn("relative text-center", home && "px-3")}>
-                    <span className="bg-brass text-ink mx-auto grid size-10 place-items-center rounded-full font-bold" aria-hidden>{i + 1}</span>
+                    <span className="bg-brass text-ink ring-ink relative mx-auto grid size-10 place-items-center rounded-full font-bold ring-8" aria-hidden>{i + 1}</span>
                     <h3 className="mt-4 font-sans text-base font-semibold">{step.title}</h3>
                     {step.text && <p className="text-paper/70 mt-1 text-sm">{step.text}</p>}
                   </li>
@@ -231,7 +255,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
               const Icon = ICONS[icon];
               return (
                 <li key={i} className="flex items-start gap-3">
-                  <Icon className="text-brass mt-0.5 size-6 shrink-0" aria-hidden />
+                  <span className="bg-linen text-brass-deep grid size-10 shrink-0 place-items-center rounded-xl"><Icon className="size-5" aria-hidden /></span>
                   <div>
                     <h3 className="font-sans text-sm font-semibold">{title}</h3>
                     {text && <p className="text-muted-foreground text-sm">{text}</p>}
@@ -249,7 +273,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
         <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="bg-linen scroll-mt-20 py-16 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <SectionHead id={titleId} title={block.title} text={block.text} />
-            <div className="grid items-stretch gap-5 lg:grid-cols-[1.05fr_0.95fr]">
+            <div className="cms-reveal grid items-stretch gap-5 lg:grid-cols-[1.05fr_0.95fr]">
               <div className="surface-panel relative min-h-72 overflow-hidden">
                 {block.map ? <><Picture image={block.map} sizes="(min-width: 1024px) 50vw, 100vw" /><span className="absolute inset-0 bg-gradient-to-t from-ink/55 via-transparent to-transparent" aria-hidden /></> : (
                   <div className="flex h-full min-h-72 flex-col items-center justify-center gap-4 bg-[radial-gradient(ellipse_at_center,var(--color-sand)_0%,var(--color-card)_72%)] p-8 text-center">
@@ -284,7 +308,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
             <SectionHead id={titleId} title={block.title} text={block.text} />
             <div className="grid items-stretch gap-5 md:grid-cols-2 lg:grid-cols-3">
               {prepared.map((item, i) => (
-                <article key={i} className="surface-panel flex h-full flex-col overflow-hidden">
+                <article key={i} className="surface-panel cms-lift cms-reveal flex h-full flex-col overflow-hidden">
                   <div className="p-6 pb-5">
                     <div className="flex items-start gap-3">
                       <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-ink text-brass"><PackageCheck className="size-5" aria-hidden /></span>
@@ -313,7 +337,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             {block.title && <SectionHead id={titleId} title={block.title} />}
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {block.items.map(({ icon, title, text }, i) => { const Icon = ICONS[icon]; return <li key={i} className="surface-panel h-full p-5"><span className="grid size-11 place-items-center rounded-xl bg-ink text-brass"><Icon className="size-5" aria-hidden /></span><h3 className="mt-4 font-sans font-semibold">{title}</h3>{text && <p className="text-muted-foreground mt-2 text-sm leading-6">{text}</p>}</li>; })}
+              {block.items.map(({ icon, title, text }, i) => { const Icon = ICONS[icon]; return <li key={i} className="surface-panel cms-lift cms-reveal h-full p-6"><span className="grid size-11 place-items-center rounded-xl bg-ink text-brass shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--brass)_30%,transparent)]"><Icon className="size-5" aria-hidden /></span><h3 className="mt-4 font-sans font-semibold">{title}</h3>{text && <p className="text-muted-foreground mt-2 text-sm leading-6">{text}</p>}</li>; })}
             </ul>
           </div>
         </section>
@@ -325,14 +349,15 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <SectionHead id={titleId} title={block.title} text={block.text} />
             <div className="grid gap-5 md:grid-cols-2">
-              <figure className="surface-panel overflow-hidden p-3">
-                <div className="bg-card relative aspect-[4/3] overflow-hidden rounded-lg">{block.before_image ? <Picture image={block.before_image} sizes="(min-width: 768px) 50vw, 100vw" /> : <div className="text-muted-foreground grid h-full place-items-center text-sm">Photo avant à ajouter</div>}</div>
-                <figcaption className="px-2 pt-3 text-sm font-medium">{block.before_caption || "Avant"}</figcaption>
-              </figure>
-              <figure className="surface-panel overflow-hidden p-3">
-                <div className="bg-card relative aspect-[4/3] overflow-hidden rounded-lg">{block.after_image ? <Picture image={block.after_image} sizes="(min-width: 768px) 50vw, 100vw" /> : <div className="text-muted-foreground grid h-full place-items-center text-sm">Photo après à ajouter</div>}</div>
-                <figcaption className="px-2 pt-3 text-sm font-medium">{block.after_caption || "Après"}</figcaption>
-              </figure>
+              {([["Avant", block.before_image, block.before_caption], ["Après", block.after_image, block.after_caption]] as const).map(([label, image, caption]) => (
+                <figure key={label} className="surface-panel cms-reveal overflow-hidden p-3">
+                  <div className="bg-card relative aspect-[4/3] overflow-hidden rounded-xl">
+                    {image ? <Picture image={image} sizes="(min-width: 768px) 50vw, 100vw" /> : <div className="text-muted-foreground grid h-full place-items-center text-sm">Photo {label.toLowerCase()} à ajouter</div>}
+                    <span className={cn("absolute top-3 left-3 rounded-full px-3 py-1 text-xs font-semibold tracking-[0.12em] uppercase shadow-sm", label === "Après" ? "bg-brass text-ink" : "bg-ink/80 text-paper backdrop-blur")} aria-hidden>{label}</span>
+                  </div>
+                  <figcaption className="px-2 pt-3 text-sm font-medium">{caption || label}</figcaption>
+                </figure>
+              ))}
             </div>
             {block.cta_label && block.cta_href && <div className="mt-8 text-center"><Button asChild size="lg"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button></div>}
           </div>
@@ -346,7 +371,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
         <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="scroll-mt-20 py-16 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <SectionHead id={titleId} title={block.title} text={block.text} />
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{products.map((product) => <ProductCard key={product.id} product={product} />)}</div>
+            <div className="cms-reveal grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{products.map((product) => <ProductCard key={product.id} product={product} />)}</div>
             {block.cta_label && block.cta_href && <div className="mt-8 text-center"><Button asChild size="lg" variant="outline"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button></div>}
           </div>
         </section>
@@ -355,17 +380,20 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
 
     case "process":
       return (
-        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="bg-ink text-paper scroll-mt-20 py-16 sm:py-20">
+        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="cms-cta text-paper scroll-mt-20 py-16 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            {block.title && <h2 id={titleId} className="text-center text-3xl sm:text-4xl">{block.title}</h2>}
-            {block.text && <p className="text-paper/70 mx-auto mt-4 max-w-2xl text-center leading-7">{block.text}</p>}
-            <ol className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="cms-reveal">
+              {block.title && <h2 id={titleId} className="text-center text-3xl tracking-[-0.03em] text-balance sm:text-4xl">{block.title}</h2>}
+              {block.text && <p className="text-paper/70 mx-auto mt-4 max-w-2xl text-center leading-7 text-pretty">{block.text}</p>}
+            </div>
+            <ol className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {block.items.map((item, i) => {
                 const Icon = ICONS[item.icon];
-                return <li key={i} className="relative rounded-2xl border border-white/10 bg-white/[0.04] p-6">
-                  <div className="flex items-center justify-between"><span className="text-brass text-sm font-semibold tracking-widest">ÉTAPE {String(i + 1).padStart(2, "0")}</span><Icon className="text-brass size-5" aria-hidden /></div>
-                  <h3 className="mt-5 font-sans text-lg font-semibold">{item.title}</h3>
-                  {item.text && <p className="text-paper/70 mt-2 text-sm leading-6">{item.text}</p>}
+                return <li key={i} className="cms-reveal relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] p-6 transition-colors duration-200 [@media(hover:hover)]:hover:border-brass/40 [@media(hover:hover)]:hover:bg-white/[0.06]">
+                  <span className="text-brass/10 pointer-events-none absolute -right-2 -bottom-6 font-serif text-8xl leading-none font-bold tabular-nums select-none" aria-hidden>{i + 1}</span>
+                  <div className="flex items-center justify-between"><span className="text-brass text-xs font-semibold tracking-[0.2em]">ÉTAPE {String(i + 1).padStart(2, "0")}</span><span className="bg-brass/10 text-brass grid size-9 place-items-center rounded-lg"><Icon className="size-4" aria-hidden /></span></div>
+                  <h3 className="relative mt-5 font-sans text-lg font-semibold">{item.title}</h3>
+                  {item.text && <p className="text-paper/70 relative mt-2 text-sm leading-6">{item.text}</p>}
                 </li>;
               })}
             </ol>
@@ -381,8 +409,8 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {block.items.map((item, i) => {
                 const Icon = ICONS[item.icon];
-                return <li key={i} className="surface-panel h-full p-6">
-                  <span className="grid size-11 place-items-center rounded-xl bg-ink text-brass"><Icon className="size-5" aria-hidden /></span>
+                return <li key={i} className="surface-panel cms-lift cms-reveal h-full p-6 sm:p-7">
+                  <span className="grid size-11 place-items-center rounded-xl bg-ink text-brass shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--brass)_30%,transparent)]"><Icon className="size-5" aria-hidden /></span>
                   <h3 className="mt-4 font-sans text-lg font-semibold">{item.title}</h3>
                   {item.text && <p className="text-muted-foreground mt-2 text-sm leading-6">{item.text}</p>}
                 </li>;
@@ -403,11 +431,14 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
             <ul className="grid gap-5 md:grid-cols-3">
               {items.map((t) => (
                 <li key={t.id}>
-                  <figure className="surface-panel flex h-full flex-col p-6">
-                    <Quote className="text-brass-deep size-6" aria-hidden />
-                    {t.rating && <p className="text-brass-deep mt-3 flex gap-0.5" role="img" aria-label={`Note : ${t.rating} sur 5`}>{Array.from({ length: 5 }, (_, k) => <Star key={k} className={cn("size-4", k < t.rating! && "fill-current")} aria-hidden />)}</p>}
-                    <blockquote className="mt-3 flex-1 leading-relaxed">{t.quote}</blockquote>
-                    <figcaption className="mt-4 text-sm"><span className="font-semibold">{t.author_name}</span>{t.author_context && <span className="text-muted-foreground"> · {t.author_context}</span>}</figcaption>
+                  <figure className="surface-panel cms-lift cms-reveal relative flex h-full flex-col p-6 sm:p-7">
+                    <Quote className="text-brass/25 absolute top-5 right-5 size-10" aria-hidden />
+                    {t.rating && <p className="text-brass-deep flex gap-0.5" role="img" aria-label={`Note : ${t.rating} sur 5`}>{Array.from({ length: 5 }, (_, k) => <Star key={k} className={cn("size-4", k < t.rating! && "fill-current")} aria-hidden />)}</p>}
+                    <blockquote className="mt-4 flex-1 text-[1.05rem] leading-relaxed text-pretty">{t.quote}</blockquote>
+                    <figcaption className="mt-6 flex items-center gap-3 border-t pt-4 text-sm">
+                      <span className="bg-ink text-brass grid size-10 shrink-0 place-items-center rounded-full font-semibold" aria-hidden>{t.author_name.trim().charAt(0).toUpperCase()}</span>
+                      <span className="min-w-0"><span className="block font-semibold">{t.author_name}</span>{t.author_context && <span className="text-muted-foreground block truncate">{t.author_context}</span>}</span>
+                    </figcaption>
                   </figure>
                 </li>
               ))}

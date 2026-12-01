@@ -259,6 +259,48 @@
   }
 }
 
+/* CMS sections: content rises in as it enters the viewport (scroll-driven, no JS). Browsers without
+   scroll timelines, and reduced-motion users, simply see the content. */
+@layer components {
+  @supports (animation-timeline: view()) {
+    .cms-reveal {
+      animation: cms-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+
+  /* Subtle lift on pointer devices only: touch fires false hovers on tap. */
+  .cms-lift {
+    transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 200ms ease, border-color 200ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .cms-lift:hover {
+      transform: translateY(-3px);
+      border-color: color-mix(in srgb, var(--brass) 45%, transparent);
+      box-shadow: 0 18px 40px rgba(27, 24, 18, 0.08);
+    }
+  }
+
+  .cms-cta {
+    background:
+      radial-gradient(ellipse at 15% 0%, color-mix(in srgb, var(--brass) 16%, transparent), transparent 45%),
+      radial-gradient(ellipse at 90% 110%, color-mix(in srgb, var(--brass) 10%, transparent), transparent 40%),
+      var(--ink);
+  }
+}
+
+@keyframes cms-reveal {
+  from { opacity: 0; transform: translate3d(0, 28px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cms-reveal { animation: none !important; }
+  .cms-lift:hover { transform: none !important; }
+}
+
 /* Homepage refinement: a tighter editorial hero and calmer image-led category cards. */
 @layer components {
   .cms-home .cms-hero__shade {
