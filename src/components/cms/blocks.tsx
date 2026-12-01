@@ -55,20 +55,23 @@ async function BlockView({ block, first }: { block: Block; first: boolean }) {
   switch (block.type) {
     case "hero":
       return (
-        <section id={anchor} className="bg-ink relative isolate min-h-[34rem] scroll-mt-20 overflow-hidden sm:min-h-[40rem]">
-          {block.image && <Picture image={block.image} sizes="100vw" priority={first} className="-z-10 opacity-60" />}
-          <div className="from-ink via-ink/75 absolute inset-0 -z-10 bg-gradient-to-r to-transparent" aria-hidden />
-          <div className="text-paper mx-auto flex min-h-[34rem] max-w-7xl flex-col justify-center px-4 py-20 sm:min-h-[40rem] sm:px-6 sm:py-28">
-            {block.eyebrow && <p className="text-brass mb-4 flex items-center gap-3 text-sm"><span className="bg-brass h-px w-8" aria-hidden /> {block.eyebrow}</p>}
-            {first ? <h1 className="max-w-3xl text-[2.7rem] leading-[1.02] tracking-[-0.04em] sm:text-7xl"><Highlight text={block.title} /></h1> : <h2 className="max-w-3xl text-[2.4rem] leading-[1.04] tracking-[-0.035em] sm:text-6xl"><Highlight text={block.title} /></h2>}
-            {block.text && <p className="text-paper/80 mt-6 max-w-2xl text-base leading-8 sm:text-lg">{block.text}</p>}
+        <section id={anchor} className="cms-hero bg-ink relative isolate min-h-[34rem] scroll-mt-20 overflow-hidden sm:min-h-[40rem]">
+          {block.image && <Picture image={block.image} sizes="100vw" priority={first} className="cms-hero__image -z-20 opacity-60" />}
+          <div className="cms-hero__shade absolute inset-0 -z-10" aria-hidden />
+          <div className="cms-hero__glow cms-hero__glow--one" aria-hidden />
+          <div className="cms-hero__glow cms-hero__glow--two" aria-hidden />
+          <div className="cms-hero__content text-paper relative mx-auto flex min-h-[34rem] max-w-7xl flex-col justify-center px-4 py-20 sm:min-h-[40rem] sm:px-6 sm:py-28">
+            {block.eyebrow && <p className="cms-hero__eyebrow text-brass mb-4 flex items-center gap-3 text-sm"><span className="bg-brass h-px w-8" aria-hidden /> {block.eyebrow}</p>}
+            {first ? <h1 className="cms-hero__title max-w-3xl text-[2.7rem] leading-[1.02] tracking-[-0.04em] sm:text-7xl"><Highlight text={block.title} /></h1> : <h2 className="cms-hero__title max-w-3xl text-[2.4rem] leading-[1.04] tracking-[-0.035em] sm:text-6xl"><Highlight text={block.title} /></h2>}
+            {block.text && <p className="cms-hero__text text-paper/80 mt-6 max-w-2xl text-base leading-8 sm:text-lg">{block.text}</p>}
             {(block.primary_label || block.secondary_label) && (
-              <div className="mt-10 flex flex-wrap gap-3">
-                {block.primary_label && block.primary_href && <Button asChild size="lg"><Link href={block.primary_href}>{block.primary_label} <ArrowRight /></Link></Button>}
-                {block.secondary_label && block.secondary_href && <Button asChild size="lg" variant="light"><Link href={block.secondary_href}>{block.secondary_label}</Link></Button>}
+              <div className="cms-hero__actions mt-10 flex flex-wrap gap-3">
+                {block.primary_label && block.primary_href && <Button asChild size="lg"><Link className="cms-hero__button" href={block.primary_href}>{block.primary_label} <ArrowRight /></Link></Button>}
+                {block.secondary_label && block.secondary_href && <Button asChild size="lg" variant="light"><Link className="cms-hero__button" href={block.secondary_href}>{block.secondary_label}</Link></Button>}
               </div>
             )}
           </div>
+          <span className="cms-hero__signature" aria-hidden>ESIL-LOCATION</span>
         </section>
       );
 
