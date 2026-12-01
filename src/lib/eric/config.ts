@@ -21,9 +21,9 @@ export const ERIC_TOOLS = {
 export type EricToolName = keyof typeof ERIC_TOOLS;
 export const ERIC_TOOL_GROUPS = {
   catalogue: { label: "Catalogue et stock", tools: ["chercher_produit","fiche_produit","disponibilite","historique_stock"] },
-  commercial: { label: "Commercial", tools: ["rechercher_demande","rechercher_devis"] },
-  locations: { label: "Locations et planning", tools: ["rechercher_location","planning_locations"] },
-  administration: { label: "Administration et pilotage", tools: ["resume_tableau_de_bord","resume_activite","preparer_devis_brouillon","proposer_confirmation_location"] },
+  commercial: { label: "Commercial", tools: ["rechercher_demande","rechercher_devis","preparer_devis_brouillon"] },
+  locations: { label: "Locations et planning", tools: ["rechercher_location","planning_locations","proposer_confirmation_location"] },
+  administration: { label: "Administration et pilotage", tools: ["resume_tableau_de_bord","resume_activite"] },
   contenu: { label: "CMS et SEO", tools: ["rechercher_page","etat_seo"] },
   support: { label: "Documentation et support", tools: ["guide_admin"] },
 } as const satisfies Record<string, { label: string; tools: readonly EricToolName[] }>;
