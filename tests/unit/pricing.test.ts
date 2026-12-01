@@ -51,6 +51,8 @@ describe("estimateTotalCents", () => {
     expect(estimateTotalCents(lines, 3)).toBe(10 * 350 * 3 + 2 * 1200 * 3);
     expect(estimateTotalCents([], 3)).toBe(0);
     expect(estimateTotalCents(lines, 3, GRID)).toBe(10 * 350 * 2 + 2 * 1200 * 2);
+    // A product with the duration discount turned off pays every day.
+    expect(estimateTotalCents([{ quantity: 1, dailyPriceCents: 1000, degressive: false }, { quantity: 1, dailyPriceCents: 1000 }], 7, GRID)).toBe(7000 + 3500);
   });
 });
 

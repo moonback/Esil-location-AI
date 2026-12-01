@@ -112,6 +112,7 @@ export default async function ProductPage({ params }: { params: Params }) {
                 imageUrl: product.product_images[0]?.url ?? null,
                 dailyPriceCents: product.daily_price_cents,
                 stock: product.stock_quantity,
+                degressive: product.degressive_pricing ?? true,
               }}
             />
             <CompareToggle slug={product.slug} name={product.name} />

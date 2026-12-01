@@ -6,7 +6,8 @@ import { FileText, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { getAvailability } from "@/app/actions/cart";
-import { durationDiscountLabel, formatEuros, lineTotalCents } from "@/lib/pricing";
+import { durationDiscountLabel, formatEuros, lineBilledDays, lineTotalCents } from "@/lib/pricing";
+import { useDurationGrid } from "./duration-grid";
 import { QuantityInput } from "./quantity-input";
 import { PeriodFields } from "./period-fields";
 import { cartActions, useCart, type CartItem } from "./use-cart";
@@ -16,6 +17,8 @@ type Props = { product: Omit<CartItem, "quantity"> };
 export function AddToCart({ product }: Props) {
   const router = useRouter();
   const cart = useCart();
+  const grid = useDurationGrid();
+  const billed = cart.days ? lineBilledDays(cart.days, grid, product.degressive) : null;
   const [quantity, setQuantity] = useState(1);
   const [availability, setAvailability] = useState<{ key: string; available: number } | null>(null);
   const periodKey = cart.days ? `${cart.startDate}_${cart.endDate}` : null;
@@ -73,12 +76,12 @@ export function AddToCart({ product }: Props) {
       >
         <FileText /> Demander un devis
       </Button>
-      {cart.days && cart.billedDays && (
+      {cart.days && billed && (
         <p className="text-muted-foreground text-sm">
-          Estimation : {formatEuros(lineTotalCents(quantity, product.dailyPriceCents, cart.billedDays))} pour {cart.days} jour
+          Estimation : {formatEuros(lineTotalCents(quantity, product.dailyPriceCents, billed))} pour {cart.days} jour
           {cart.days > 1 ? "s" : ""}.
-          {durationDiscountLabel(cart.days, cart.billedDays) && (
-            <span className="text-foreground block font-medium">Tarif dégressif : {durationDiscountLabel(cart.days, cart.billedDays)}</span>
+          {durationDiscountLabel(cart.days, billed) && (
+            <span className="text-foreground block font-medium">Tarif dégressif : {durationDiscountLabel(cart.days, billed)}</span>
           )}
         </p>
       )}

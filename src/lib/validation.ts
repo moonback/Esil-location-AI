@@ -173,6 +173,7 @@ export const productSchema = z.object({
   stock_quantity: z.number().int().min(0).max(100_000),
   is_active: z.boolean(),
   is_featured: z.boolean(),
+  degressive_pricing: z.boolean(),
 });
 
 // ------------------------------------------------------------------ admin: quotes

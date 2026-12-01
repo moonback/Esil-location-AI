@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ImageOff, Trash2 } from "lucide-react";
 import { getAvailability, getCartProducts } from "@/app/actions/cart";
+import { DeliveryModeChoice } from "@/components/cart/delivery-mode-choice";
 import { PeriodFields } from "@/components/cart/period-fields";
 import { QuantityInput } from "@/components/cart/quantity-input";
 import { cartActions, useCart } from "@/components/cart/use-cart";
@@ -20,7 +21,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { durationDiscountLabel, formatEuros, lineTotalCents } from "@/lib/pricing";
+import { durationDiscountLabel, formatEuros } from "@/lib/pricing";
 
 /** Free units per product for the selected period, keyed by period + product ids. */
 function useAvailability(ids: string[], start: string | null, end: string | null, valid: boolean) {
@@ -46,14 +47,14 @@ export function CartView() {
   const ids = cart.items.map((i) => i.productId);
   const idsKey = ids.join(",");
   const availability = useAvailability(ids, cart.startDate, cart.endDate, cart.days !== null);
-  const discount = cart.days ? durationDiscountLabel(cart.days, cart.billedDays) : null;
+  const discount = cart.days && (cart.fullPriceCents ?? 0) > (cart.estimateCents ?? 0) ? durationDiscountLabel(cart.days, cart.billedDays) : null;
 
   // Re-read prices, stock and status from the server whenever the product list changes.
   useEffect(() => {
     if (!idsKey) return;
     getCartProducts(idsKey.split(",")).then((rows) => {
       cartActions.refresh(
-        new Map(rows.map((r) => [r.id, { dailyPriceCents: r.daily_price_cents, stock: r.stock_quantity, name: r.name }])),
+        new Map(rows.map((r) => [r.id, { dailyPriceCents: r.daily_price_cents, stock: r.stock_quantity, name: r.name, degressive: r.degressive_pricing ?? true }])),
       );
     });
   }, [idsKey]);
@@ -108,7 +109,7 @@ export function CartView() {
                     onChange={(q) => cartActions.setQuantity(item.productId, q)}
                   />
                   <p className="text-sm font-medium">
-                    {formatEuros(lineTotalCents(item.quantity, item.dailyPriceCents, cart.billedDays ?? 1))}
+                    {formatEuros(cart.itemTotalCents(item))}
                     <span className="text-muted-foreground font-normal">{cart.days ? "" : " / jour"}</span>
                   </p>
                   <Button variant="ghost" size="sm" onClick={() => cartActions.remove(item.productId)} aria-label={`Retirer ${item.name}`}>
@@ -139,6 +140,7 @@ export function CartView() {
       <aside aria-labelledby="summary-title" className="h-fit space-y-6 rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-6 shadow-[0_8px_28px_rgba(27,24,18,0.045)] lg:sticky lg:top-24">
         <h2 id="summary-title" className="text-[1.65rem] tracking-[-0.03em]">Récapitulatif</h2>
         <PeriodFields idPrefix="cart-period" />
+        <DeliveryModeChoice compact />
         <dl className="space-y-2 border-t pt-4 text-sm">
           <div className="flex justify-between">
             <dt>Articles</dt>
@@ -163,17 +165,24 @@ export function CartView() {
               <dd className="whitespace-nowrap">− {formatEuros((cart.fullPriceCents ?? 0) - (cart.estimateCents ?? 0))}</dd>
             </div>
           )}
-          <div className="flex justify-between">
-            <dt>Frais de livraison</dt>
-            <dd className="text-muted-foreground">Sur devis</dd>
-          </div>
+          {cart.deliveryMode === "pickup" ? (
+            <div className="flex justify-between">
+              <dt>Retrait au dépôt</dt>
+              <dd className="text-muted-foreground">Sans frais</dd>
+            </div>
+          ) : (
+            <div className="flex justify-between">
+              <dt>Frais de livraison</dt>
+              <dd className="text-muted-foreground">Sur devis</dd>
+            </div>
+          )}
           <div className="flex justify-between border-t pt-2 text-base font-semibold">
             <dt>Total estimé</dt>
             <dd>{cart.estimateCents !== null ? formatEuros(cart.estimateCents) : "—"}</dd>
           </div>
         </dl>
         <p className="text-muted-foreground text-xs">
-          Hors frais de livraison. Le montant définitif figure sur le devis que nous vous adressons.
+          {cart.deliveryMode === "pickup" ? "Retrait et retour au dépôt de Mantes-la-Ville." : "Hors frais de livraison."} Le montant définitif figure sur le devis que nous vous adressons.
         </p>
         {shortages.length > 0 && (
           <p className="text-destructive text-sm" role="alert">

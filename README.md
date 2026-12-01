@@ -95,10 +95,10 @@ L'application est conçue autour d'un processus commercial sur devis. Le visiteu
 - **Catalogue** : affichage paginé des produits actifs, avec 12 résultats par page.
 - **Catégories hiérarchiques** : catégories et sous-catégories, navigation dans l'arborescence et pages de catégorie.
 - **Recherche et filtres** : recherche par nom, catégorie, prix journalier minimum et maximum, tri par pertinence ou prix, filtres dynamiques sur les caractéristiques configurées.
-- **Fiches produits** : présentation, caractéristiques, galerie d'images, tarif journalier et produits similaires.
-- **Panier** : sélection de produits et quantités, conservation côté navigateur et vérification des prix et disponibilités auprès du serveur.
+- **Fiches produits** : présentation, caractéristiques, galerie d'images, tarif journalier, estimation sur la période choisie (avec le tarif dégressif appliqué) et produits similaires.
+- **Panier** : sélection de produits et quantités, période de location, choix **Livraison** ou **Retrait au dépôt** (Mantes-la-Ville), récapitulatif avec prix plein, remise de [tarif dégressif](#tarif-dégressif) et total estimé, conservation côté navigateur et vérification des prix et disponibilités auprès du serveur.
 - **Comparateur** : comparaison de produits sélectionnés.
-- **Demande de devis** : période de location, informations de contact, type et adresse de l'événement, adresse de livraison éventuelle et commentaire.
+- **Demande de devis** en quatre étapes (panier et dates, coordonnées, événement, récapitulatif) : type et adresse complète de l'événement (rue, code postal, ville), livraison ou retrait au dépôt (choix repris du panier), adresse de livraison si elle diffère, heures de livraison et de reprise souhaitées, informations d'accès au site (étage, ascenseur ou monte-charge, accès facile, porte large, escaliers ; demandées seulement en cas de livraison) et commentaire. Le récapitulatif affiche le détail de l'estimation et la remise dégressive.
 - **Recherche instantanée** : point d'entrée de recherche dédié.
 - **Contact** : formulaire de message.
 - **Pages éditoriales** : pages CMS, blog, FAQ, témoignages, mentions légales et conditions générales.
@@ -124,12 +124,13 @@ L'application est conçue autour d'un processus commercial sur devis. Le visiteu
 - Numérotation métier des demandes, devis et locations.
 - Traitement administratif d'une demande.
 - Création et édition d'un devis en brouillon.
-- Lignes de devis personnalisables, quantités, tarifs unitaires et nombre de jours.
+- Lignes de devis personnalisables, quantités, tarifs unitaires et nombre de jours ; l'éditeur affiche les jours facturés quand le tarif dégressif s'applique.
+- Devis prérempli depuis une demande : lignes, période et frais de livraison (à zéro si le client a choisi le retrait au dépôt).
 - Frais de livraison, frais complémentaires, remise, conditions et notes.
 - Calcul des sous-totaux et du total.
 - Envoi du devis au client et génération d'un lien public doté d'un jeton secret.
 - Acceptation ou refus en ligne, sous réserve que le devis soit envoyé et encore valide.
-- Génération et consultation du devis PDF.
+- Génération et consultation du devis PDF ; la colonne des jours indique les jours facturés, par exemple `7 (3,5)`.
 - Notifications email et journalisation de leur état.
 
 ### Administration
@@ -139,9 +140,9 @@ L'interface d'administration est protégée par le rôle `admin`. Elle comprend 
 | Module | Fonctions |
 | --- | --- |
 | Tableau de bord | Indicateurs et éléments nécessitant une action |
-| Produits | Création, modification, activation, désactivation, suppression, gestion des photos, titre/description SEO, mot-clé principal et mots-clés de longue traîne |
+| Produits | Création, modification, activation, désactivation, suppression, gestion des photos, tarif dégressif activable par produit, titre/description SEO, mot-clé principal et mots-clés de longue traîne |
 | Catégories | Hiérarchie, ordre, visibilité, descriptions et images |
-| Demandes | Consultation, suivi des statuts et notes internes |
+| Demandes | Consultation (mode livraison ou retrait, heures souhaitées, accès au site, jours facturés), suivi des statuts et notes internes |
 | Devis | Création, édition, envoi, suivi des réponses et PDF |
 | Locations | Confirmation opérationnelle, préparation, livraison, retour et clôture |
 | Clients | Consultation des comptes et informations client |
@@ -151,7 +152,7 @@ L'interface d'administration est protégée par le rôle `admin`. Elle comprend 
 | FAQ et témoignages | Gestion des contenus affichés sur le site |
 | Médias | Bibliothèque et sélection des médias |
 | Navigation | Édition des menus et éléments mis en avant |
-| Paramètres | Identité, coordonnées, informations légales, devis, livraison, notifications et annonce |
+| Paramètres | Identité, coordonnées, informations légales, devis, livraison, grille des coefficients de durée (tarif dégressif), notifications et annonce |
 | Apparence | Logo, palette, typographies et paramètres visuels du thème |
 | SEO intelligent | Audits des fiches en arrière-plan, scores, constats, propositions à valider, aperçu Google, budget IA, réinitialisation (voir [SEO intelligent](#-seo-intelligent)) |
 | Eric (assistant vocal) | Réglages du technicien vocal Gemini Live, test de connexion, budget et historique des sessions (voir [Eric](#-eric-technicien-vocal)) |
@@ -316,15 +317,15 @@ flowchart TD
     A[Visiteur] --> B[Catalogue]
     B --> C[Fiche produit]
     C --> D[Ajout au panier]
-    D --> E[Choix de la période et des quantités]
-    E --> F[Coordonnées et informations événement]
+    D --> E[Période, quantités, livraison ou retrait]
+    E --> F[Coordonnées, événement, heures et accès]
     F --> G[Validation de la demande]
     G --> H[RPC submit_quote_request]
     H --> I[Demande enregistrée]
     I --> J[Notification de l'équipe]
 ```
 
-Le navigateur transmet les identifiants des produits et les quantités. Les prix, l'état actif et les informations de stock sont relus côté base de données au moment de l'enregistrement. Le montant affiché avant devis reste une estimation.
+Le navigateur transmet les identifiants des produits et les quantités. Les prix, l'état actif, les informations de stock et les jours facturés (tarif dégressif) sont relus ou recalculés côté base de données au moment de l'enregistrement. Le montant affiché avant devis reste une estimation.
 
 ### 2. De la demande au devis
 
@@ -562,7 +563,14 @@ Les migrations sont appliquées dans l'ordre chronologique :
 | `20261201000020_eric_create_quote_draft.sql` | Création atomique d'un devis brouillon après approbation |
 | `20261201000021_eric_approval_tools.sql` | Activation des outils de proposition dans les réglages d'Eric |
 | `20261201000022_eric_secure_approval_rpcs.sql` | Transitions sécurisées de la file d'approbation par RPC |
-| `20261201000023_product_vector_search.sql` | Embeddings produits, file d'indexation, pgvector et recherche hybride |\n| `20261201000024_openrouter_product_embeddings.sql` | Configuration du modèle OpenRouter, purge et réindexation des vecteurs existants |
+| `20261201000023_product_vector_search.sql` | Embeddings produits, file d'indexation, pgvector et recherche hybride |
+| `20261201000024_openrouter_product_embeddings.sql` | Configuration du modèle OpenRouter, purge et réindexation des vecteurs existants |
+| `20261201000025_fix_openrouter_embedding_model_rpc.sql` | Correctif de la RPC de changement de modèle d'embeddings |
+| `20261201000026_eric_site_navigation.sql` | Outils de navigation sur le site public pour Eric |
+| `20261201000027_delivery_mode.sql` | Mode livraison ou retrait au dépôt sur les demandes ; frais de livraison à zéro en cas de retrait |
+| `20261201000028_quote_request_logistics.sql` | Heures souhaitées et informations d'accès ; `submit_quote_request` passe à 19 paramètres |
+| `20261201000029_duration_pricing.sql` | Tarif dégressif : grille `duration_coefficients`, colonne `billed_days` sur les lignes, `line_total_cents` recalculé |
+| `20261201000030_product_degressive_pricing.sql` | Activation du tarif dégressif produit par produit (`products.degressive_pricing`) |
 
 Une migration déjà appliquée ne doit pas être modifiée rétroactivement sur un environnement partagé : ajouter une nouvelle migration pour toute évolution du schéma.
 
@@ -573,10 +581,37 @@ Une migration déjà appliquée ne doit pas être modifiée rétroactivement sur
 - Les montants sont stockés en **centimes entiers**, jamais en nombres flottants.
 - Les dates de début et de fin sont inclusives.
 - Une période est limitée à 366 jours.
-- Le total d'une ligne est calculé par : quantité × prix unitaire journalier × nombre de jours.
+- Le total d'une ligne est calculé par : quantité × prix unitaire journalier × **jours facturés**, arrondi au centime.
+- Sans tarif dégressif (produit exclu, grille réduite à `1`, ou lignes enregistrées avant la migration 029), les jours facturés sont égaux au nombre de jours.
 - Le total d'un devis est recalculé en base : sous-total + livraison + frais complémentaires − remise.
 - Le total ne peut pas être négatif.
 - Le montant d'une demande est une estimation ; le devis envoyé par l'équipe constitue la proposition commerciale.
+
+### Tarif dégressif
+
+Plus la location est longue, moins le prix par jour est élevé. La règle repose sur une grille unique de **coefficients de durée**, réglable dans `/admin/parametres` : le coefficient d'indice *n* est le nombre de jours facturés pour une location de *n* jours.
+
+| Durée | 1 j | 2 j | 3 j | 4 j | 5 j | 6 j | 7 j | 14 j | 30 j |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Jours facturés (grille par défaut) | 1 | 1,5 | 2 | 2,5 | 3 | 3,25 | 3,5 | 5,25 | 9,25 |
+| Remise | — | −25 % | −33 % | −38 % | −40 % | −46 % | −50 % | −62 % | −69 % |
+
+- Au-delà de la grille, chaque jour supplémentaire ajoute le dernier écart de la grille (+0,25 par défaut).
+- La grille commence obligatoirement à `1`, et chaque jour ajoute plus de 0 et au plus 1 jour facturé : une location plus longue ne coûte jamais moins cher au total, ni plus cher que le plein tarif. Une grille réduite à `1` désactive la dégressivité.
+- Chaque produit peut être exclu du tarif dégressif (case **Tarif dégressif selon la durée** de la fiche produit, cochée par défaut). Les lignes libres d'un devis suivent la grille.
+- La même règle existe en TypeScript (`billedDays`, `lineBilledDays` dans `src/lib/pricing.ts`, testée dans `tests/unit/pricing.test.ts`) et en SQL (`private.billed_days`). Un trigger remplit `billed_days` à chaque insertion de ligne dans `quote_items` et `quote_items_pricing`, à partir de la grille en vigueur : demande de devis, estimation stockée, devis prérempli et enregistrement d'un brouillon appliquent donc la même règle.
+- Un devis déjà envoyé conserve ses jours facturés enregistrés, même si la grille change ensuite.
+- Le client voit la remise sur la fiche produit, dans le panier et dans le récapitulatif de la demande (prix plein, remise, total) ; le devis public et le PDF indiquent les jours facturés.
+
+Pour vérifier la grille côté base :
+
+```sql
+select d, private.billed_days(d) from generate_series(1, 30) d;
+```
+
+### Livraison ou retrait au dépôt
+
+Le client choisit dans le panier (ou à l'étape Événement de la demande) entre la livraison et le retrait et retour au dépôt de Mantes-la-Ville. Le choix est conservé avec le panier. En cas de retrait, l'adresse de livraison et les informations d'accès ne sont ni demandées ni enregistrées, et les frais de livraison du devis prérempli sont à zéro.
 
 ### Disponibilité
 
@@ -1167,8 +1202,9 @@ Répertoire : `tests/unit/`
 
 Les suites couvrent notamment :
 
-- Calculs tarifaires et périodes.
-- Panier.
+- Calculs tarifaires et périodes, tarif dégressif (grille, extrapolation, arrondis, produits exclus, validation de la grille).
+- Logistique de la demande (livraison, retrait, accès).
+- Panier (dont le choix livraison ou retrait).
 - Génération PDF.
 - CMS et validation de contenu.
 - Navigation.
@@ -1335,6 +1371,7 @@ Dans `/admin/parametres`, compléter les informations réelles :
 - SIRET et numéro de TVA si applicable.
 - Mentions légales et conditions de location.
 - Frais de livraison.
+- Grille des coefficients de durée (tarif dégressif), puis les produits à exclure de la dégressivité.
 - Durée de validité et conditions par défaut des devis.
 - Pied de page des devis et email de notification.
 

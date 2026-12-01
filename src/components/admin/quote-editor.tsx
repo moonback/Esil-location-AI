@@ -9,13 +9,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { billedDays, centsToEurosInput, eurosToCents, formatDays, formatEuros, lineTotalCents, quoteTotals, rentalDays, type DurationGrid } from "@/lib/pricing";
+import { lineBilledDays, centsToEurosInput, eurosToCents, formatDays, formatEuros, lineTotalCents, quoteTotals, rentalDays, type DurationGrid } from "@/lib/pricing";
 import type { QuoteInput } from "@/lib/validation";
 
 // billed: stored billed days, kept on issued quotes so they show what the customer received.
 type Line = { key: string; product_id: string | null; label: string; quantity: string; price: string; days: string; billed?: number };
 type Initial = Omit<QuoteInput, "lines"> & { lines: (QuoteInput["lines"][number] & { billed_days?: number | null })[] };
-type Product = { id: string; name: string; daily_price_cents: number };
+// shortcut: only active products are listed, so a line of an inactive non-degressive product previews with the grid; the saved total (DB trigger) is right.
+type Product = { id: string; name: string; daily_price_cents: number; degressive_pricing?: boolean };
 
 const toInt = (v: string) => (/^\d+$/.test(v.trim()) ? Number(v) : NaN);
 
@@ -45,6 +46,7 @@ export function QuoteEditor({ quoteId, initial, products, editable, grid }: { qu
     })),
   );
   const [picker, setPicker] = useState("");
+  const degressive = (productId: string | null) => products.find((x) => x.id === productId)?.degressive_pricing !== false;
   const periodDays = rentalDays(header.start_date, header.end_date) ?? 1;
 
   const parsedLines = lines.map((l) => ({
@@ -71,7 +73,7 @@ export function QuoteEditor({ quoteId, initial, products, editable, grid }: { qu
     [payload.delivery_fee_cents, payload.discount_cents, payload.extra_fees_cents].every(Number.isFinite);
   const totals = valid
     ? quoteTotals({
-        lines: parsedLines.map((l, i) => ({ quantity: l.quantity, unitPriceCents: l.unit_price_cents, days: l.days, billed: lines[i].billed })),
+        lines: parsedLines.map((l, i) => ({ quantity: l.quantity, unitPriceCents: l.unit_price_cents, days: l.days, billed: lines[i].billed, degressive: degressive(l.product_id) })),
         deliveryFeeCents: payload.delivery_fee_cents,
         extraFeesCents: payload.extra_fees_cents,
         discountCents: payload.discount_cents,
@@ -134,7 +136,7 @@ export function QuoteEditor({ quoteId, initial, products, editable, grid }: { qu
           <tbody>
             {lines.map((l, i) => {
               const p = parsedLines[i];
-              const billed = l.billed ?? (p.days > 0 ? billedDays(p.days, grid) : NaN);
+              const billed = l.billed ?? (p.days > 0 ? lineBilledDays(p.days, grid, degressive(p.product_id)) : NaN);
               const lineTotal = lineTotalCents(p.quantity, p.unit_price_cents, billed);
               return (
                 <tr key={l.key} className="border-b">

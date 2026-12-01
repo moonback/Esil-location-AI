@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { billedDays, estimateTotalCents, rentalDays } from "@/lib/pricing";
+import { billedDays, estimateTotalCents, lineBilledDays, lineTotalCents, rentalDays } from "@/lib/pricing";
 import { useDurationGrid } from "./duration-grid";
 
 export type CartItem = {
@@ -13,16 +13,21 @@ export type CartItem = {
   dailyPriceCents: number;
   quantity: number;
   stock: number;
+  /** false when the product's duration discount is turned off; missing = on (older carts). */
+  degressive?: boolean;
 };
+
+export type DeliveryMode = "delivery" | "pickup";
 
 export type CartState = {
   items: CartItem[];
   startDate: string | null;
   endDate: string | null;
+  deliveryMode: DeliveryMode;
 };
 
 const KEY = "esil-cart-v1";
-const EMPTY: CartState = { items: [], startDate: null, endDate: null };
+const EMPTY: CartState = { items: [], startDate: null, endDate: null, deliveryMode: "delivery" };
 
 let state: CartState = EMPTY;
 let loaded = false;
@@ -43,7 +48,12 @@ function sanitize(value: unknown): CartState {
       )
     : [];
   const date = (d: unknown) => (typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null);
-  return { items, startDate: date(v.startDate), endDate: date(v.endDate) };
+  return {
+    items,
+    startDate: date(v.startDate),
+    endDate: date(v.endDate),
+    deliveryMode: v.deliveryMode === "pickup" ? "pickup" : "delivery",
+  };
 }
 
 function load() {
@@ -121,7 +131,7 @@ export const cartActions = {
     commit({ ...current(), items: current().items.filter((i) => i.productId !== productId) });
   },
   /** Applies fresh prices/stock from the server and drops products that disappeared. */
-  refresh(fresh: Map<string, { dailyPriceCents: number; stock: number; name: string }>) {
+  refresh(fresh: Map<string, { dailyPriceCents: number; stock: number; name: string; degressive: boolean }>) {
     commit({
       ...current(),
       items: current().items
@@ -131,6 +141,9 @@ export const cartActions = {
           return { ...i, ...f, quantity: clampQuantity(i.quantity, f.stock) };
         }),
     });
+  },
+  setDeliveryMode(deliveryMode: DeliveryMode) {
+    commit({ ...current(), deliveryMode });
   },
   setPeriod(startDate: string | null, endDate: string | null) {
     commit({ ...current(), startDate, endDate });
@@ -155,5 +168,8 @@ export function useCart() {
     /** Same estimate without the duration discount, to show what the customer saves. */
     fullPriceCents: days ? estimateTotalCents(cart.items, days) : null,
     dailyTotalCents: estimateTotalCents(cart.items, 1),
+    /** Estimate of one line over the chosen period, or its daily price without dates. */
+    itemTotalCents: (i: CartItem) =>
+      lineTotalCents(i.quantity, i.dailyPriceCents, days ? lineBilledDays(days, grid, i.degressive) : 1),
   };
 }

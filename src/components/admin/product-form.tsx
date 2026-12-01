@@ -110,6 +110,7 @@ export function ProductForm({ id, defaults, categories }: { id: string | null; d
       <div className="flex flex-wrap gap-6 text-sm">
         <label className="flex items-center gap-2"><input type="checkbox" className="accent-[var(--brass)] size-4" {...form.register("is_active")} /> Visible dans le catalogue</label>
         <label className="flex items-center gap-2"><input type="checkbox" className="accent-[var(--brass)] size-4" {...form.register("is_featured")} /> Produit populaire (mis en avant)</label>
+        <label className="flex items-center gap-2"><input type="checkbox" className="accent-[var(--brass)] size-4" {...form.register("degressive_pricing")} /> Tarif dégressif selon la durée</label>
       </div>
 
       <div className="sticky bottom-3 z-10 flex flex-wrap gap-3 rounded-2xl border border-[#e9e4da] bg-[#fffefa]/95 p-3 shadow-[0_8px_28px_rgba(27,24,18,0.1)] backdrop-blur sm:bottom-4 sm:p-4">

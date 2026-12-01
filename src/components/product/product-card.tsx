@@ -59,6 +59,7 @@ export function ProductCard({ product, priority = false }: { product: CatalogPro
               imageUrl: image?.url ?? null,
               dailyPriceCents: product.daily_price_cents,
               stock: product.stock_quantity,
+              degressive: product.degressive_pricing ?? true,
             }}
           />
           <Button asChild variant="outline" size="sm" className="rounded-full border-[#ded7ca] px-4 text-xs hover:border-[#bda36d] hover:bg-[#f7f3e9]">

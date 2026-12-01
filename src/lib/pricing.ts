@@ -41,6 +41,11 @@ export function billedDays(days: number, grid: DurationGrid = []): number {
   return (last + (days - c.length) * step) / 100;
 }
 
+/** Billed days of one line: products with the duration discount turned off pay every day. */
+export function lineBilledDays(days: number, grid: DurationGrid = [], degressive = true): number {
+  return degressive ? billedDays(days, grid) : days;
+}
+
 /** Duration discount in whole percent, compared with paying every day in full. */
 export function durationDiscountPercent(days: number, billed: number): number {
   return Math.round((1 - billed / days) * 100);
@@ -51,15 +56,18 @@ export function lineTotalCents(quantity: number, unitPriceCents: number, billed:
   return Math.round((quantity * unitPriceCents * Math.round(billed * 100)) / 100);
 }
 
-export type EstimateLine = { quantity: number; dailyPriceCents: number };
+/** `degressive: false` = the product's duration discount is turned off (Admin › Produits). */
+export type EstimateLine = { quantity: number; dailyPriceCents: number; degressive?: boolean };
 
 export function estimateTotalCents(lines: EstimateLine[], days: number, grid: DurationGrid = []): number {
-  const billed = billedDays(days, grid);
-  return lines.reduce((sum, l) => sum + lineTotalCents(l.quantity, l.dailyPriceCents, billed), 0);
+  return lines.reduce(
+    (sum, l) => sum + lineTotalCents(l.quantity, l.dailyPriceCents, lineBilledDays(days, grid, l.degressive)),
+    0,
+  );
 }
 
 /** `billed` overrides the grid (lines already stored with their billed days). */
-export type QuoteLine = { quantity: number; unitPriceCents: number; days: number; billed?: number };
+export type QuoteLine = { quantity: number; unitPriceCents: number; days: number; billed?: number; degressive?: boolean };
 
 /** Mirrors the `quote_before_write` trigger: total = subtotal + delivery + extra − discount. */
 export function quoteTotals(input: {
@@ -70,7 +78,7 @@ export function quoteTotals(input: {
   grid?: DurationGrid;
 }) {
   const subtotalCents = input.lines.reduce(
-    (sum, l) => sum + lineTotalCents(l.quantity, l.unitPriceCents, l.billed ?? billedDays(l.days, input.grid)),
+    (sum, l) => sum + lineTotalCents(l.quantity, l.unitPriceCents, l.billed ?? lineBilledDays(l.days, input.grid, l.degressive)),
     0,
   );
   const totalCents =

@@ -26,7 +26,7 @@ export default async function AdminQuotePage({ params }: PageProps<"/admin/devis
       .eq("id", id)
       .order("sort_order", { referencedTable: "quote_items_pricing" })
       .maybeSingle(),
-    db.from("products").select("id, name, daily_price_cents").eq("is_active", true).order("name"),
+    db.from("products").select("*").eq("is_active", true).order("name"),
     getSettings(),
   ]);
   if (!quote || !quote.quote_requests) notFound();

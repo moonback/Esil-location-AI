@@ -45,15 +45,23 @@ describe("cart store", () => {
     expect(saved().items).toHaveLength(1);
     cartActions.setPeriod("2026-12-18", "2026-12-20");
     cartActions.clear();
-    expect(saved()).toEqual({ items: [], startDate: null, endDate: null });
+    expect(saved()).toEqual({ items: [], startDate: null, endDate: null, deliveryMode: "delivery" });
   });
 
   it("applies fresh server prices and drops products that disappeared", async () => {
     const { cartActions } = await freshStore();
     cartActions.add(item("a", 5, 1000), 4);
     cartActions.add(item("gone", 5), 1);
-    cartActions.refresh(new Map([["a", { dailyPriceCents: 1500, stock: 2, name: "Produit A" }]]));
-    expect(saved().items).toEqual([expect.objectContaining({ productId: "a", dailyPriceCents: 1500, quantity: 2, stock: 2 })]);
+    cartActions.refresh(new Map([["a", { dailyPriceCents: 1500, stock: 2, name: "Produit A", degressive: false }]]));
+    expect(saved().items).toEqual([expect.objectContaining({ productId: "a", dailyPriceCents: 1500, quantity: 2, stock: 2, degressive: false })]);
+  });
+
+  it("remembers delivery or pickup, and defaults to delivery", async () => {
+    const { cartActions } = await freshStore();
+    cartActions.add(item("a", 5), 1);
+    expect(saved().deliveryMode).toBe("delivery");
+    cartActions.setDeliveryMode("pickup");
+    expect(saved().deliveryMode).toBe("pickup");
   });
 
   it("survives a reload and ignores corrupted storage", async () => {
@@ -69,6 +77,6 @@ describe("cart store", () => {
 
     const corrupted = await freshStore('{"items":[{"productId":1,"quantity":"x"}],"startDate":"demain"}');
     corrupted.cartActions.add(item("c"), 1);
-    expect(saved()).toEqual({ items: [expect.objectContaining({ productId: "c" })], startDate: null, endDate: null });
+    expect(saved()).toEqual({ items: [expect.objectContaining({ productId: "c" })], startDate: null, endDate: null, deliveryMode: "delivery" });
   });
 });

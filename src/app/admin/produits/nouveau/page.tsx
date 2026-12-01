@@ -15,7 +15,7 @@ export default async function NewProductPage() {
         <ProductForm
           id={null}
           categories={treeOptions(categories ?? [])}
-          defaults={{ category_id: "", name: "", slug: "", short_description: "", description: "", seo_title: "", seo_description: "", seo_focus_keyword: "", seo_keywords: "", features: [], daily_price_cents: 0, stock_quantity: 0, is_active: true, is_featured: false }}
+          defaults={{ category_id: "", name: "", slug: "", short_description: "", description: "", seo_title: "", seo_description: "", seo_focus_keyword: "", seo_keywords: "", features: [], daily_price_cents: 0, stock_quantity: 0, is_active: true, is_featured: false, degressive_pricing: true }}
         />
       </Panel>
     </>

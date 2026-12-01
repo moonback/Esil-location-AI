@@ -13,7 +13,7 @@ export async function getCartProducts(ids: string[]) {
   const supabase = await createClient();
   const { data } = await supabase
     .from("products")
-    .select("id, name, daily_price_cents, stock_quantity")
+    .select("*")
     .in("id", parsed.data)
     .eq("is_active", true);
   return data ?? [];

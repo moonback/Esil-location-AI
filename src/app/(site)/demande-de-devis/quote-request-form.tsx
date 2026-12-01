@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useEffect, useState, useTransition } from "react";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import type { z } from "zod";
 import { submitQuoteRequest } from "@/app/actions/quote-request";
+import { DeliveryModeChoice } from "@/components/cart/delivery-mode-choice";
 import { PeriodFields } from "@/components/cart/period-fields";
 import { cartActions, useCart } from "@/components/cart/use-cart";
 import { Field } from "@/components/forms/field";
@@ -15,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { DEPOT_PICKUP, frDate, logisticsDetails } from "@/lib/email/templates";
-import { durationDiscountLabel, formatEuros, lineTotalCents } from "@/lib/pricing";
+import { durationDiscountLabel, formatEuros } from "@/lib/pricing";
 import { joinAddress, quoteRequestFormSchema } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 
@@ -36,10 +37,12 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
   const [step, setStep] = useState(0);
   const [pending, startTransition] = useTransition();
   const form = useForm<Contact>({ resolver: zodResolver(quoteRequestFormSchema), defaultValues: defaults, mode: "onTouched" });
-  const { register, formState, getValues, setError, setValue, control } = form;
+  const { register, formState, getValues, setError, setValue } = form;
   const e = formState.errors;
-  const pickup = useWatch({ control, name: "delivery_mode" }) === "pickup";
-  const choosePickup = (value: boolean) => setValue("delivery_mode", value ? "pickup" : "delivery");
+  // The choice lives in the cart (also offered on /panier); the form field follows it for validation.
+  const pickup = cart.deliveryMode === "pickup";
+  useEffect(() => setValue("delivery_mode", cart.deliveryMode), [cart.deliveryMode, setValue]);
+  const discount = cart.days && (cart.fullPriceCents ?? 0) > (cart.estimateCents ?? 0) ? durationDiscountLabel(cart.days, cart.billedDays) : null;
 
   if (cart.items.length === 0) {
     return (
@@ -161,27 +164,7 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
                 <Field label="Ville" error={e.event_city?.message}><Input autoComplete="address-level2" {...register("event_city")} /></Field>
               </div>
             </fieldset>
-            <fieldset className="grid gap-3">
-              <legend className="mb-2 text-sm font-medium">Livraison ou retrait</legend>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {([
-                  [false, "Livraison", "Nous livrons et reprenons le matériel sur place."],
-                  [true, "Retrait au dépôt", "Retrait et retour au dépôt de Mantes-la-Ville, sans frais de livraison."],
-                ] as const).map(([value, title, desc]) => (
-                  <label
-                    key={title}
-                    className={cn(
-                      "cursor-pointer rounded-xl border p-4 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brass",
-                      pickup === value ? "border-brass bg-[#f8f6f1]" : "border-[#e9e4da] hover:border-[#d8d0c0]",
-                    )}
-                  >
-                    <input type="radio" name="logistics" className="sr-only" checked={pickup === value} onChange={() => choosePickup(value)} />
-                    <span className="block font-medium">{title}</span>
-                    <span className="text-muted-foreground mt-1 block">{desc}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <DeliveryModeChoice />
             {!pickup && (
               <fieldset className="grid gap-4">
                 <legend className="mb-1 text-sm font-medium">Adresse de livraison <span className="text-muted-foreground font-normal">(facultatif)</span></legend>
@@ -257,22 +240,22 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
                   <tr key={i.productId} className="border-b">
                     <td className="py-2">{i.name}</td>
                     <td className="py-2 text-right">{i.quantity}</td>
-                    <td className="py-2 text-right">{formatEuros(lineTotalCents(i.quantity, i.dailyPriceCents, cart.billedDays ?? 1))}</td>
+                    <td className="py-2 text-right">{formatEuros(cart.itemTotalCents(i))}</td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
-                {cart.days && durationDiscountLabel(cart.days, cart.billedDays) && (
+                {discount && (
                   <tr>
                     <th colSpan={2} className="pt-3 text-left font-normal">Prix plein ({cart.days} jours)</th>
                     <td className="pt-3 text-right">{formatEuros(cart.fullPriceCents ?? 0)}</td>
                   </tr>
                 )}
-                {cart.days && durationDiscountLabel(cart.days, cart.billedDays) && (
+                {discount && (
                   <tr>
                     <th colSpan={2} className="pt-3 text-left font-normal">
                       Tarif dégressif
-                      <span className="text-muted-foreground block text-xs">{durationDiscountLabel(cart.days, cart.billedDays)}</span>
+                      <span className="text-muted-foreground block text-xs">{discount}</span>
                     </th>
                     <td className="pt-3 text-right whitespace-nowrap">− {formatEuros((cart.fullPriceCents ?? 0) - (cart.estimateCents ?? 0))}</td>
                   </tr>

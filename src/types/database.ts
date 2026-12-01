@@ -267,14 +267,14 @@ isOneToOne: false
                   ]
                 },"products": {
                   Row: {
-                    "category_id": string,"created_at": string,"daily_price_cents": number,"description": string | null,"external_ref": string | null,"features": NonNullable<Json>,"id": string,"is_active": boolean,"is_featured": boolean,"name": string,"seo_description": string | null,"seo_focus_keyword": string | null,"seo_keywords": (string)[],"seo_title": string | null,"short_description": string | null,"slug": string,"stock_quantity": number,"updated_at": string
+                    "category_id": string,"created_at": string,"daily_price_cents": number,"degressive_pricing": boolean,"description": string | null,"external_ref": string | null,"features": NonNullable<Json>,"id": string,"is_active": boolean,"is_featured": boolean,"name": string,"seo_description": string | null,"seo_focus_keyword": string | null,"seo_keywords": (string)[],"seo_title": string | null,"short_description": string | null,"slug": string,"stock_quantity": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "category_id": string,"created_at"?: string,"daily_price_cents": number,"description"?: string | null,"external_ref"?: string | null,"features"?: NonNullable<Json>,"id"?: string,"is_active"?: boolean,"is_featured"?: boolean,"name": string,"seo_description"?: string | null,"seo_focus_keyword"?: string | null,"seo_keywords"?: (string)[],"seo_title"?: string | null,"short_description"?: string | null,"slug": string,"stock_quantity"?: number,"updated_at"?: string
+                    "category_id": string,"created_at"?: string,"daily_price_cents": number,"degressive_pricing"?: boolean,"description"?: string | null,"external_ref"?: string | null,"features"?: NonNullable<Json>,"id"?: string,"is_active"?: boolean,"is_featured"?: boolean,"name": string,"seo_description"?: string | null,"seo_focus_keyword"?: string | null,"seo_keywords"?: (string)[],"seo_title"?: string | null,"short_description"?: string | null,"slug": string,"stock_quantity"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "category_id"?: string,"created_at"?: string,"daily_price_cents"?: number,"description"?: string | null,"external_ref"?: string | null,"features"?: NonNullable<Json>,"id"?: string,"is_active"?: boolean,"is_featured"?: boolean,"name"?: string,"seo_description"?: string | null,"seo_focus_keyword"?: string | null,"seo_keywords"?: (string)[],"seo_title"?: string | null,"short_description"?: string | null,"slug"?: string,"stock_quantity"?: number,"updated_at"?: string
+                    "category_id"?: string,"created_at"?: string,"daily_price_cents"?: number,"degressive_pricing"?: boolean,"description"?: string | null,"external_ref"?: string | null,"features"?: NonNullable<Json>,"id"?: string,"is_active"?: boolean,"is_featured"?: boolean,"name"?: string,"seo_description"?: string | null,"seo_focus_keyword"?: string | null,"seo_keywords"?: (string)[],"seo_title"?: string | null,"short_description"?: string | null,"slug"?: string,"stock_quantity"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
