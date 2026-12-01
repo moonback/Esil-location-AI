@@ -45,6 +45,7 @@ export const blockSchema = z.discriminatedUnion("type", [
     eyebrow: str(80),
     title: z.string().trim().min(1, "Le titre est requis.").max(160),
     text: str(400),
+    media_mode: z.enum(["image", "carousel", "video"]).default("image"),
     image: imageSchema.nullable().default(null),
     images: z.array(imageSchema).max(10, "10 images maximum.").default([]),
     video: videoSchema.nullable().default(null),
@@ -230,7 +231,7 @@ export const AI_BLOCK_TYPES = ["hero", "text", "custom", "cta", "features", "pro
 export function emptyBlock(type: BlockType): Block {
   const id = crypto.randomUUID().slice(0, 8);
   const seed: Record<BlockType, Record<string, unknown>> = {
-    hero: { title: "Nouveau titre", images: [], video: null, autoplay: true, interval: 5 },
+    hero: { title: "Nouveau titre", media_mode: "image", image: null, images: [], video: null, autoplay: true, interval: 5 },
     text: {},
     custom: { title: "Mon bloc personnalisé", variant: "soft" },
     image: { image: null, caption: "" },
