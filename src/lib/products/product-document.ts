@@ -12,7 +12,9 @@ function flatten(value: unknown): string {
   if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return String(value);
   if (Array.isArray(value)) return value.map(flatten).filter(Boolean).join("; ");
   if (typeof value === "object") {
-    return Object.entries(value as Record<string, unknown>)
+    const record = value as Record<string, unknown>;
+    if ("label" in record && "value" in record) return `${flatten(record.label)}: ${flatten(record.value)}`;
+    return Object.entries(record)
       .map(([key, item]) => `${key}: ${flatten(item)}`)
       .filter((part) => !part.endsWith(": "))
       .join("; ");
