@@ -36,9 +36,14 @@ export function ProductBundleBuilder({ products }: { products: CatalogProduct[] 
 
   const currentAvailability = availability?.key === periodKey ? availability.values : null;
   const selected = products.filter((product) => selectedIds.includes(product.id));
-  const dailyTotal = selected.reduce((sum, product) => sum + product.daily_price_cents, 0);
+  const hasQuoteOnly = selected.some((product) => product.daily_price_cents <= 0);
+  const pricedProducts = selected.filter((product) => product.daily_price_cents > 0);
+  const dailyTotal = pricedProducts.reduce((sum, product) => sum + product.daily_price_cents, 0);
+  const unavailableSelected = selected.some((product) =>
+    product.stock_quantity <= 0 || currentAvailability?.[product.id] === 0,
+  );
   const estimate = cart.days
-    ? estimateTotalCents(selected.map((product) => ({
+    ? estimateTotalCents(pricedProducts.map((product) => ({
         quantity: 1,
         dailyPriceCents: product.daily_price_cents,
         degressive: product.degressive_pricing ?? true,
@@ -48,7 +53,7 @@ export function ProductBundleBuilder({ products }: { products: CatalogProduct[] 
   if (products.length === 0) return null;
 
   function addPack(goToQuote: boolean) {
-    if (selected.length === 0) return;
+    if (selected.length === 0 || unavailableSelected) return;
     for (const product of selected) {
       cartActions.add({
         productId: product.id,
@@ -135,14 +140,14 @@ export function ProductBundleBuilder({ products }: { products: CatalogProduct[] 
             </p>
           )}
           <p className="text-muted-foreground mt-1 max-w-lg text-xs">
-            Le tarif pack et une éventuelle remise seront confirmés dans le devis. Les disponibilités sont revérifiées lors de la préparation de votre demande.
+            {hasQuoteOnly ? "Certains produits sont uniquement tarifés sur devis. " : ""}Le tarif pack et une éventuelle remise seront confirmés dans le devis. Les disponibilités sont revérifiées lors de la préparation de votre demande.
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:min-w-52">
-          <Button type="button" disabled={selected.length === 0} onClick={() => addPack(false)}>
+          <Button type="button" disabled={selected.length === 0 || unavailableSelected} onClick={() => addPack(false)}>
             <PackagePlus /> Ajouter le pack au panier
           </Button>
-          <Button type="button" variant="outline" disabled={selected.length === 0} onClick={() => addPack(true)}>
+          <Button type="button" variant="outline" disabled={selected.length === 0 || unavailableSelected} onClick={() => addPack(true)}>
             Demander un tarif pack
           </Button>
         </div>
