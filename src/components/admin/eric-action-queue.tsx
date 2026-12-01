@@ -31,22 +31,27 @@ export function EricActionQueue({ initialItems }: { initialItems: ActionRow[] })
 
   async function handle(id: string, approve: boolean) {
     setBusy(id);
-    if (approve) {
-      const result = await approveEricAction(id);
-      if (!result.ok) toast.error(result.error);
-      else {
-        toast.success(result.message ?? "Action exécutée.");
-        setItems(current => current.map(item => item.id === id ? { ...item, status: "completed", result: result.data as Json } : item));
+    try {
+      if (approve) {
+        const result = await approveEricAction(id);
+        if (!result.ok) toast.error(result.error);
+        else {
+          toast.success(result.message ?? "Action exécutée.");
+          setItems(current => current.map(item => item.id === id ? { ...item, status: "completed", result: result.data as Json } : item));
+        }
+      } else {
+        const result = await rejectEricAction(id);
+        if (!result.ok) toast.error(result.error);
+        else {
+          toast.success(result.message ?? "Proposition refusée.");
+          setItems(current => current.map(item => item.id === id ? { ...item, status: "rejected" } : item));
+        }
       }
-    } else {
-      const result = await rejectEricAction(id);
-      if (!result.ok) toast.error(result.error);
-      else {
-        toast.success(result.message ?? "Proposition refusée.");
-        setItems(current => current.map(item => item.id === id ? { ...item, status: "rejected" } : item));
-      }
+    } catch {
+      toast.error("Impossible de traiter cette proposition. Actualisez la page avant de réessayer.");
+    } finally {
+      setBusy(null);
     }
-    setBusy(null);
   }
 
   return (
