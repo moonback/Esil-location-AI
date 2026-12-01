@@ -306,9 +306,15 @@ isOneToOne: false
                   Update: { "created_at"?: string,"error_message"?: string | null,"finished_at"?: string | null,"findings_count"?: number,"id"?: string,"idempotency_key"?: string,"products_audited"?: number,"products_discovered"?: number,"proposals_count"?: number,"started_at"?: string | null,"status"?: string,"summary"?: NonNullable<Json>,"trigger_source"?: string }
                   Relationships: []
                   }, "seo_settings": {
-                  Row: { "enabled": boolean,"id": number,"max_products_per_run": number,"openrouter_model": string,"updated_at": string,"updated_by": string | null }
-                  Insert: { "enabled"?: boolean,"id"?: number,"max_products_per_run"?: number,"openrouter_model"?: string,"updated_at"?: string,"updated_by"?: string | null }
-                  Update: { "enabled"?: boolean,"id"?: number,"max_products_per_run"?: number,"openrouter_model"?: string,"updated_at"?: string,"updated_by"?: string | null }
+                  Row: { "enabled": boolean,"id": number,"max_products_per_run": number,"monthly_ai_budget_eur": number,"openrouter_model": string,"updated_at": string,"updated_by": string | null }
+                  Insert: { "enabled"?: boolean,"id"?: number,"max_products_per_run"?: number,"monthly_ai_budget_eur"?: number,"openrouter_model"?: string,"updated_at"?: string,"updated_by"?: string | null }
+                  Update: { "enabled"?: boolean,"id"?: number,"max_products_per_run"?: number,"monthly_ai_budget_eur"?: number,"openrouter_model"?: string,"updated_at"?: string,"updated_by"?: string | null }
+                  Relationships: []
+                  },
+                "seo_ai_usage": {
+                  Row: { "cost_eur": number,"cost_status": string,"cost_usd": number | null,"created_at": string,"id": string,"input_tokens": number | null,"model": string,"output_tokens": number | null,"product_id": string | null,"run_id": string | null,"usd_to_eur_rate": number | null }
+                  Insert: { "cost_eur": number,"cost_status"?: string,"cost_usd"?: number | null,"created_at"?: string,"id"?: string,"input_tokens"?: number | null,"model": string,"output_tokens"?: number | null,"product_id"?: string | null,"run_id"?: string | null,"usd_to_eur_rate"?: number | null }
+                  Update: { "cost_eur"?: number,"cost_status"?: string,"cost_usd"?: number | null,"created_at"?: string,"id"?: string,"input_tokens"?: number | null,"model"?: string,"output_tokens"?: number | null,"product_id"?: string | null,"run_id"?: string | null,"usd_to_eur_rate"?: number | null }
                   Relationships: []
                   },
                 "profiles": {
