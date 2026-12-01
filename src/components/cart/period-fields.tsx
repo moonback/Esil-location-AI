@@ -4,16 +4,13 @@ import { useEffect, useState } from "react";
 import { addMonths, eachDayOfInterval, endOfMonth, format, getDay, startOfMonth, subMonths } from "date-fns";
 import { fr } from "date-fns/locale";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { MAX_RENTAL_DAYS, parseDate, rentalDays, toISODate } from "@/lib/pricing";
+import { parseDate, rentalDays, toISODate } from "@/lib/pricing";
 import { cartActions, useCart } from "./use-cart";
 
 /** One inclusive rental period shared by every item in the cart. */
 export function PeriodFields({ idPrefix = "period" }: { idPrefix?: string }) {
   const { startDate, endDate, days } = useCart();
   const today = toISODate(new Date());
-  const maxEndDate = startDate && parseDate(startDate)
-    ? toISODate(new Date(parseDate(startDate)!.getFullYear(), parseDate(startDate)!.getMonth(), parseDate(startDate)!.getDate() + MAX_RENTAL_DAYS - 1))
-    : null;
   const [month, setMonth] = useState(() => startOfMonth(parseDate(startDate ?? "") ?? new Date()));
 
   useEffect(() => {
@@ -64,7 +61,7 @@ export function PeriodFields({ idPrefix = "period" }: { idPrefix?: string }) {
           const isStart = value === startDate;
           const isEnd = value === endDate;
           const inRange = !!startDate && !!endDate && value >= startDate && value <= endDate;
-          const disabled = value < today || (!!startDate && value > startDate && (rentalDays(startDate, value) === null || value > (maxEndDate ?? value)));
+          const disabled = value < today || (!!startDate && value > startDate && rentalDays(startDate, value) === null);
           return (
             <button
               key={value}
