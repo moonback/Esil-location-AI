@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { slugify } from "@/lib/slug";
-import { sniffImageType, validateImage } from "@/lib/uploads";
+import { sniffImageType, sniffVideoType, validateImage, validateVideo } from "@/lib/uploads";
 
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0];
 const file = (bytes: number[], name: string, type: string) => new File([new Uint8Array(bytes)], name, { type });
@@ -28,6 +28,20 @@ describe("image upload validation", () => {
   });
 });
 
+describe("MP4 upload validation", () => {
+  const MP4 = [0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x70, 0x34, 0x32];
+
+  it("recognises MP4 containers from their file signature", () => {
+    expect(sniffVideoType(new Uint8Array(MP4))).toBe("video/mp4");
+    expect(sniffVideoType(new Uint8Array([...MP4.slice(0, 8), 0x6e, 0x6f, 0x70, 0x65]))).toBeNull();
+  });
+
+  it("rejects files that are not MP4 and enforces the size limit", async () => {
+    expect((await validateVideo(file([...new TextEncoder().encode("not a video")], "video.mp4", "video/mp4"), 1024)).ok).toBe(false);
+    expect((await validateVideo(file(MP4, "video.mp4", "video/mp4"), 4)).ok).toBe(false);
+    expect((await validateVideo(file(MP4, "video.mp4", "application/octet-stream"), 1024)).ok).toBe(true);
+  });
+});
 describe("slugify", () => {
   it("produces database-valid slugs", () => {
     expect(slugify("Chaise Napoléon III")).toBe("chaise-napoleon-iii");
