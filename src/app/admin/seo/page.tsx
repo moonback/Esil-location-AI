@@ -104,9 +104,14 @@ export default async function AdminSeoPage() {
       <Panel title="Propositions en attente" className="mt-6">
         {proposals?.length ? (
           <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-muted-foreground">Comparez la valeur actuelle à la suggestion IA avant de décider.</p>
-              <span className="rounded-full bg-brass/10 px-3 py-1 text-xs font-semibold text-brass">{proposals.length} à examiner</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-brass/10 px-3 py-1 text-xs font-semibold text-brass">{proposals.length} à examiner</span>
+                <ActionButton action={runSeoAudit} size="lg" variant="outline">
+                  <FileSearch /> Relancer un audit
+                </ActionButton>
+              </div>
             </div>
             <div className="space-y-4">
               {proposals.map((proposal) => {
