@@ -35,14 +35,18 @@ async function getOpenRouterModels(): Promise<OpenRouterModelOption[]> {
 
 export default async function AdminSeoPage() {
   const db = await createClient();
-  const [models, { data: settings }, { data: runs }, { data: proposals }, { count: pendingCount }, { count: productCount }] = await Promise.all([
+  const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
+  const [models, { data: settings }, { data: runs }, { data: proposals }, { count: pendingCount }, { count: productCount }, { data: monthUsage }] = await Promise.all([
     getOpenRouterModels(),
     db.from("seo_settings").select("*").eq("id", 1).maybeSingle(),
     db.from("seo_runs").select("id, status, created_at, finished_at, products_audited, findings_count, proposals_count").order("created_at", { ascending: false }).limit(10),
     db.from("seo_proposals").select("id, product_id, field_name, current_value, proposed_value, rationale, priority, confidence, created_at").eq("status", "pending").order("created_at", { ascending: false }).limit(50),
     db.from("seo_proposals").select("id", { count: "exact", head: true }).eq("status", "pending"),
     db.from("products").select("id", { count: "exact", head: true }).eq("is_active", true),
+    db.from("seo_ai_usage").select("cost_eur, cost_status").gte("created_at", monthStart),
   ]);
+  const monthlySpendEur = (monthUsage ?? []).reduce((total, item) => total + Number(item.cost_eur), 0);
+  const monthlyBudgetEur = Number(settings?.monthly_ai_budget_eur ?? 5);
 
   const proposalProducts = proposals?.length
     ? await db.from("products").select("id, name, slug").in("id", proposals.map((proposal) => proposal.product_id))
@@ -93,7 +97,9 @@ export default async function AdminSeoPage() {
           <div className="space-y-1 text-sm">
             <p className="font-medium">{process.env.OPENROUTER_API_KEY ? `Génération IA active avec OpenRouter (${settings?.openrouter_model ?? "modèle par défaut"}).` : "OpenRouter configuré ; ajoutez la clé API serveur pour activer la génération IA."}</p>
             <p className="text-muted-foreground">Les propositions IA sont fondées sur les informations du catalogue. En cas d’indisponibilité OpenRouter, l’audit conserve les suggestions déterministes. Chaque modification doit être validée explicitement ; aucune publication automatique.</p>
-            <p className="text-muted-foreground">Automatisation cloud : non configurée à cette étape · Limite par audit : {settings?.max_products_per_run ?? 25} fiches.</p>
+            <p className="text-muted-foreground">Budget IA mensuel : {monthlySpendEur.toFixed(2)} € consommés sur {monthlyBudgetEur.toFixed(2)} €. Les nouveaux appels IA sont suspendus dès que le plafond est atteint ; l’audit déterministe continue.</p>
+            <p className="text-muted-foreground">Limite par audit : {settings?.max_products_per_run ?? 25} fiches. Automatisation quotidienne Netlify : à configurer après validation et déploiement.</p>
+            {(monthUsage ?? []).some((item) => item.cost_status === "unknown_blocking") && <p className="text-amber-700">Une requête IA n’a pas fourni son coût : le budget est bloqué par précaution jusqu’au mois prochain.</p>
           </div>
         </div>
       </Panel>
