@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, PackagePlus } from "lucide-react";
@@ -78,16 +79,17 @@ export function ProductBundleBuilder({ products }: { products: CatalogProduct[] 
           const free = currentAvailability?.[product.id];
           const unavailable = product.stock_quantity <= 0 || free === 0;
           return (
-            <label
+            <div
               key={product.id}
               className={[
-                "flex cursor-pointer gap-3 rounded-xl border p-3 transition-colors",
-                checked ? "border-[#9b793d] bg-[#faf6ed]" : "border-[#e9e4da] hover:border-[#c7b58f]",
-                unavailable ? "cursor-not-allowed opacity-55" : "",
+                "flex gap-3 rounded-xl border p-3 transition-colors",
+                checked ? "border-[#9b793d] bg-[#faf6ed]" : "border-[#e9e4da]",
+                unavailable ? "opacity-55" : "hover:border-[#c7b58f]",
               ].join(" ")}
             >
               <input
                 type="checkbox"
+                id={`bundle-${product.id}`}
                 checked={checked}
                 disabled={unavailable}
                 onChange={(event) => setSelectedIds((current) =>
@@ -95,26 +97,30 @@ export function ProductBundleBuilder({ products }: { products: CatalogProduct[] 
                     ? [...current, product.id]
                     : current.filter((id) => id !== product.id),
                 )}
-                className="mt-1 size-4 accent-[#9b793d]"
+                className="mt-1 size-4 shrink-0 accent-[#9b793d]"
+                aria-label={`Ajouter ${product.name} au pack`}
               />
               <span className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-[#f1eee8]">
                 {product.product_images[0]?.url ? (
                   <Image src={product.product_images[0].url} alt="" fill sizes="64px" className="object-cover" />
                 ) : null}
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold leading-snug">{product.name}</span>
+              <div className="min-w-0 flex-1">
+                <label htmlFor={`bundle-${product.id}`} className="block cursor-pointer text-sm font-semibold leading-snug">{product.name}</label>
                 <span className="text-brass-deep mt-1 block text-sm font-semibold">
                   {product.daily_price_cents > 0 ? `${formatEuros(product.daily_price_cents)} / jour` : "Sur devis"}
                 </span>
                 <span className="text-muted-foreground mt-1 block text-xs">
                   {cart.days && currentAvailability
-                    ? free && free > 0 ? `${free} disponible${free > 1 ? "s" : ""} sur vos dates` : "Indisponible sur vos dates"
+                    ? free !== undefined && free > 0 ? `${free} disponible${free > 1 ? "s" : ""} sur vos dates` : "Indisponible sur vos dates"
                     : product.stock_quantity > 0 ? `${product.stock_quantity} en stock` : "Sur demande"}
                 </span>
-              </span>
+                <Link href={`/produits/${product.slug}`} className="mt-1 inline-block text-xs underline underline-offset-2 hover:text-brass-deep">
+                  Voir la fiche
+                </Link>
+              </div>
               {checked && <Check className="text-brass-deep mt-1 size-4 shrink-0" aria-hidden />}
-            </label>
+            </div>
           );
         })}
       </div>
