@@ -95,6 +95,15 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "limit", label: "Nombre maximum", kind: "number" },
     ...link("link", "lien"),
   ],
+  featuredProducts: [
+    { key: "title", label: "Titre de section", kind: "text" },
+    { key: "text", label: "Texte d’introduction", kind: "textarea" },
+    { key: "product_ids", label: "Produits phares (dans l'ordre d'affichage)", kind: "products" },
+    { key: "variant", label: "Présentation", kind: "select", options: [["grid", "Grille de cartes"], ["carousel", "Carrousel horizontal"], ["spotlight", "Produit vedette + sélection"]] },
+    { key: "columns", label: "Colonnes (grille)", kind: "select", options: [["2", "2 colonnes"], ["3", "3 colonnes"], ["4", "4 colonnes"]], when: (b) => b.variant === "grid" },
+    { key: "cta_label", label: "Texte du bouton", kind: "text" },
+    { key: "cta_href", label: "Lien du bouton", kind: "href" },
+  ],
   categories: [
     { key: "title", label: "Titre", kind: "text" },
     { key: "variant", label: "Présentation", kind: "select", options: [["grid", "Vignettes avec images"], ["strip", "Bandeau d'icônes"]] },
@@ -175,6 +184,7 @@ const BLOCK_META: Record<BlockType, { icon: LucideIcon; hint: string }> = {
   cta: { icon: Megaphone, hint: "Bandeau sombre avec un bouton d'action." },
   faq: { icon: MessageCircleQuestion, hint: "Questions fréquentes d'un thème." },
   products: { icon: ShoppingBag, hint: "Produits mis en avant, d'une catégorie ou choisis." },
+  featuredProducts: { icon: Star, hint: "Sélection manuelle de produits phares avec plusieurs présentations." },
   categories: { icon: LayoutGrid, hint: "Vignettes ou bandeau des catégories." },
   features: { icon: ListOrdered, hint: "Étapes numérotées ou engagements avec icônes." },
   testimonials: { icon: Quote, hint: "Avis clients publiés." },
