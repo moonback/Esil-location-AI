@@ -40,7 +40,7 @@ begin
     quote_id, product_id, label, quantity, unit_price_cents, days, sort_order
   )
   select v_quote_id, product_id, product_name, quantity, daily_price_cents, days,
-         row_number() over (order by created_at, id) - 1
+         (row_number() over (order by created_at, id) - 1)::integer
     from public.quote_items
    where quote_request_id = req.id;
 
