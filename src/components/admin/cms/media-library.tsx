@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition, type DragEvent } from "react";
+import { useRef, useState, useTransition, type DragEvent, type FormEvent } from "react";
 import {
   Check, Copy, FileImage, Film, Folder, ImagePlus, LayoutGrid, Search,
   Sparkles, Trash2, UploadCloud, Video, X,
@@ -87,7 +87,7 @@ function MediaCard({ item }: { item: MediaAsset }) {
           <span className="text-[11px] text-[#918a7e]">{focus && !isVideo ? "Cadrage personnalisable" : isVideo ? "Lecture intégrée" : "Image originale"}</span>
           <div className="flex items-center gap-1.5">
             <Button size="sm" disabled={pending || !changed || !alt.trim()} onClick={() => run(() => updateMedia(item.id, { alt, folder, focus }))}>{pending ? "…" : "Enregistrer"}</Button>
-            <Button size="icon" size="sm" variant="ghost" disabled={pending} aria-label={"Supprimer « " + item.alt + " »"} className="text-[#8b554d] hover:bg-[#f8eeeb] hover:text-[#8b3e34]" onClick={() => { if (confirm("Supprimer définitivement ce média ? Cette action est irréversible.")) run(() => deleteMedia(item.id)); }}><Trash2 className="size-4" /></Button>
+            <Button size="sm" variant="ghost" disabled={pending} aria-label={"Supprimer « " + item.alt + " »"} className="text-[#8b554d] hover:bg-[#f8eeeb] hover:text-[#8b3e34]" onClick={() => { if (confirm("Supprimer définitivement ce média ? Cette action est irréversible.")) run(() => deleteMedia(item.id)); }}><Trash2 className="size-4" /></Button>
           </div>
         </div>
       </div>
