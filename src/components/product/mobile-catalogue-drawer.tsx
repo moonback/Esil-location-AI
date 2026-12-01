@@ -3,7 +3,7 @@ import { SlidersHorizontal, X } from "lucide-react";
 
 export function MobileCatalogueDrawer({ children }: { children: ReactNode }) {
   return (
-    <details className="group relative mb-6 lg:mb-0 lg:[&:not([open])>div]:block">
+    <details className="group relative mb-6 lg:mb-0 lg:[&:not([open])>div:last-child]:block">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-center gap-2 rounded-xl border border-[#d9c9a7] bg-[#fffefa] px-4 text-sm font-semibold text-[#4f3d1c] shadow-sm transition-colors hover:bg-[#f7f3e9] [&::-webkit-details-marker]:hidden group-open:fixed group-open:right-4 group-open:top-4 group-open:z-[71] group-open:min-h-11 group-open:border-[#e9e4da] group-open:bg-[#fffefa] group-open:px-3 lg:hidden">
         <SlidersHorizontal className="size-4 group-open:hidden" aria-hidden />
         <X className="hidden size-4 group-open:block" aria-hidden />
