@@ -815,6 +815,301 @@ npm run screenshots
 
 Par défaut, le script utilise `http://localhost:3000` et enregistre les images PNG dans `artifacts/screenshots/`. Le dossier est créé automatiquement. Les routes publiques, les écrans du compte et les écrans d'administration statiques sont inclus dans la liste par défaut.
 
+### Galerie
+
+Les captures ci-dessous sont les fichiers PNG réellement présents dans `artifacts/screenshots/`. Elles sont générées en pleine page avec Playwright ; les noms affichés correspondent exactement aux fichiers du dépôt.
+
+### Site public
+
+<table>
+<tr>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/accueil.png" alt="Accueil" width="420" />
+  <br /><strong>Accueil</strong>
+  <br /><sub>Vue d'ensemble et mise en avant de l'offre.</sub>
+  <br /><code>accueil.png</code>
+</td>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/admin.png" alt="Tableau de bord" width="420" />
+  <br /><strong>Tableau de bord</strong>
+  <br /><sub>Vue générale de l'administration.</sub>
+  <br /><code>admin.png</code>
+</td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/blog.png" alt="Blog" width="420" />
+  <br /><strong>Blog</strong>
+  <br /><sub>Liste des contenus éditoriaux.</sub>
+  <br /><code>blog.png</code>
+</td>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/catalogue.png" alt="Catalogue" width="420" />
+  <br /><strong>Catalogue</strong>
+  <br /><sub>Consultation et découverte du matériel disponible.</sub>
+  <br /><code>catalogue.png</code>
+</td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/categories.png" alt="Catégories" width="420" />
+  <br /><strong>Catégories</strong>
+  <br /><sub>Navigation dans les catégories de produits.</sub>
+  <br /><code>categories.png</code>
+</td>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/comparer.png" alt="Comparateur" width="420" />
+  <br /><strong>Comparateur</strong>
+  <br /><sub>Comparaison des caractéristiques des produits.</sub>
+  <br /><code>comparer.png</code>
+</td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/conditions-generales.png" alt="Conditions générales" width="420" />
+  <br /><strong>Conditions générales</strong>
+  <br /><sub>Consultation des conditions générales.</sub>
+  <br /><code>conditions-generales.png</code>
+</td>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/connexion.png" alt="Connexion" width="420" />
+  <br /><strong>Connexion</strong>
+  <br /><sub>Authentification des utilisateurs.</sub>
+  <br /><code>connexion.png</code>
+</td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/contact.png" alt="Contact" width="420" />
+  <br /><strong>Contact</strong>
+  <br /><sub>Formulaire de prise de contact.</sub>
+  <br /><code>contact.png</code>
+</td>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/demande-de-devis.png" alt="Demande de devis" width="420" />
+  <br /><strong>Demande de devis</strong>
+  <br /><sub>Saisie d'une demande de location.</sub>
+  <br /><code>demande-de-devis.png</code>
+</td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/demande-de-devis_confirmation.png" alt="Confirmation de demande" width="420" />
+  <br /><strong>Confirmation de demande</strong>
+  <br /><sub>Confirmation après envoi d'une demande de devis.</sub>
+  <br /><code>demande-de-devis_confirmation.png</code>
+</td>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/faq.png" alt="FAQ" width="420" />
+  <br /><strong>FAQ</strong>
+  <br /><sub>Questions fréquentes destinées aux visiteurs.</sub>
+  <br /><code>faq.png</code>
+</td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/inscription.png" alt="Inscription" width="420" />
+  <br /><strong>Inscription</strong>
+  <br /><sub>Création d'un compte client.</sub>
+  <br /><code>inscription.png</code>
+</td>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/mentions-legales.png" alt="Mentions légales" width="420" />
+  <br /><strong>Mentions légales</strong>
+  <br /><sub>Informations légales du site.</sub>
+  <br /><code>mentions-legales.png</code>
+</td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/mot-de-passe-oublie.png" alt="Mot de passe oublié" width="420" />
+  <br /><strong>Mot de passe oublié</strong>
+  <br /><sub>Demande de réinitialisation du mot de passe.</sub>
+  <br /><code>mot-de-passe-oublie.png</code>
+</td>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/nouveau-mot-de-passe.png" alt="Nouveau mot de passe" width="420" />
+  <br /><strong>Nouveau mot de passe</strong>
+  <br /><sub>Définition d'un nouveau mot de passe.</sub>
+  <br /><code>nouveau-mot-de-passe.png</code>
+</td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/panier.png" alt="Panier" width="420" />
+  <br /><strong>Panier</strong>
+  <br /><sub>Sélection des produits avant demande de devis.</sub>
+  <br /><code>panier.png</code>
+</td>
+<td width="50%"></td>
+</tr>
+</table>
+
+### Espace client
+
+<table>
+<tr>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/compte.png" alt="Tableau de bord client" width="420" />
+  <br /><strong>Tableau de bord client</strong>
+  <br /><sub>Synthèse de l'activité du compte.</sub>
+  <br /><code>compte.png</code>
+</td>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/compte_demandes.png" alt="Demandes client" width="420" />
+  <br /><strong>Demandes client</strong>
+  <br /><sub>Historique et suivi des demandes.</sub>
+  <br /><code>compte_demandes.png</code>
+</td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/compte_devis.png" alt="Devis client" width="420" />
+  <br /><strong>Devis client</strong>
+  <br /><sub>Consultation des devis reçus.</sub>
+  <br /><code>compte_devis.png</code>
+</td>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/compte_profil.png" alt="Profil client" width="420" />
+  <br /><strong>Profil client</strong>
+  <br /><sub>Gestion des informations personnelles.</sub>
+  <br /><code>compte_profil.png</code>
+</td>
+</tr>
+</table>
+
+### Administration
+
+<table>
+<tr>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/admin.png" alt="Tableau de bord" width="420" />
+  <br /><strong>Tableau de bord</strong>
+  <br /><sub>Vue générale de l'administration.</sub>
+  <br /><code>admin.png</code>
+</td>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/admin_blog.png" alt="Gestion du blog" width="420" />
+  <br /><strong>Gestion du blog</strong>
+  <br /><sub>Administration des articles.</sub>
+  <br /><code>admin_blog.png</code>
+</td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/admin_categories.png" alt="Gestion des catégories" width="420" />
+  <br /><strong>Gestion des catégories</strong>
+  <br /><sub>Organisation des catégories du catalogue.</sub>
+  <br /><code>admin_categories.png</code>
+</td>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/admin_clients.png" alt="Gestion des clients" width="420" />
+  <br /><strong>Gestion des clients</strong>
+  <br /><sub>Consultation des comptes clients.</sub>
+  <br /><code>admin_clients.png</code>
+</td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/admin_demandes.png" alt="Gestion des demandes" width="420" />
+  <br /><strong>Gestion des demandes</strong>
+  <br /><sub>Traitement des demandes de devis.</sub>
+  <br /><code>admin_demandes.png</code>
+</td>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/admin_devis.png" alt="Gestion des devis" width="420" />
+  <br /><strong>Gestion des devis</strong>
+  <br /><sub>Création et suivi des propositions commerciales.</sub>
+  <br /><code>admin_devis.png</code>
+</td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/admin_eric.png" alt="Assistant Eric" width="420" />
+  <br /><strong>Assistant Eric</strong>
+  <br /><sub>Configuration et suivi de l'assistant vocal.</sub>
+  <br /><code>admin_eric.png</code>
+</td>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/admin_faq.png" alt="Gestion de la FAQ" width="420" />
+  <br /><strong>Gestion de la FAQ</strong>
+  <br /><sub>Administration des questions fréquentes.</sub>
+  <br /><code>admin_faq.png</code>
+</td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/admin_locations.png" alt="Gestion des locations" width="420" />
+  <br /><strong>Gestion des locations</strong>
+  <br /><sub>Suivi opérationnel des locations.</sub>
+  <br /><code>admin_locations.png</code>
+</td>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/admin_medias.png" alt="Bibliothèque de médias" width="420" />
+  <br /><strong>Bibliothèque de médias</strong>
+  <br /><sub>Gestion des images et ressources.</sub>
+  <br /><code>admin_medias.png</code>
+</td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/admin_messages.png" alt="Gestion des messages" width="420" />
+  <br /><strong>Gestion des messages</strong>
+  <br /><sub>Traitement des messages de contact.</sub>
+  <br /><code>admin_messages.png</code>
+</td>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/admin_navigation.png" alt="Navigation du site" width="420" />
+  <br /><strong>Navigation du site</strong>
+  <br /><sub>Configuration des menus.</sub>
+  <br /><code>admin_navigation.png</code>
+</td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/admin_pages.png" alt="Gestion des pages" width="420" />
+  <br /><strong>Gestion des pages</strong>
+  <br /><sub>Édition des pages CMS.</sub>
+  <br /><code>admin_pages.png</code>
+</td>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/admin_parametres.png" alt="Paramètres" width="420" />
+  <br /><strong>Paramètres</strong>
+  <br /><sub>Configuration générale de la plateforme.</sub>
+  <br /><code>admin_parametres.png</code>
+</td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/admin_produits.png" alt="Gestion des produits" width="420" />
+  <br /><strong>Gestion des produits</strong>
+  <br /><sub>Administration du catalogue.</sub>
+  <br /><code>admin_produits.png</code>
+</td>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/admin_produits_nouveau.png" alt="Création d'un produit" width="420" />
+  <br /><strong>Création d'un produit</strong>
+  <br /><sub>Ajout d'un produit au catalogue.</sub>
+  <br /><code>admin_produits_nouveau.png</code>
+</td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/admin_seo.png" alt="SEO intelligent" width="420" />
+  <br /><strong>SEO intelligent</strong>
+  <br /><sub>Audit et suivi SEO des fiches produits.</sub>
+  <br /><code>admin_seo.png</code>
+</td>
+<td align="center" valign="top" width="50%">
+  <img src="artifacts/screenshots/admin_temoignages.png" alt="Gestion des témoignages" width="420" />
+  <br /><strong>Gestion des témoignages</strong>
+  <br /><sub>Administration des témoignages publiés.</sub>
+  <br /><code>admin_temoignages.png</code>
+</td>
+</tr>
+</table>
+
+
 ### Personnaliser l'exécution
 
 Capturer des routes supplémentaires ou remplacer la liste par défaut :
