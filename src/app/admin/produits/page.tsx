@@ -131,7 +131,7 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
                 </span>
               </td>
               <td>
-                <div className="flex gap-1>
+                <div className="flex gap-1">
                   <Button asChild size="icon-sm" variant="ghost" aria-label={`Modifier ${p.name}`}><Link href={`/admin/produits/${p.id}`}><Pencil /></Link></Button>
                   <ActionButton
                     action={deleteProduct.bind(null, p.id)}
