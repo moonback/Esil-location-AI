@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { CheckCircle2, FileSearch, Loader2 } from "lucide-react";
@@ -24,19 +24,9 @@ export function SeoAuditLauncher({ placement }: Props) {
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState<Progress | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    void getLatestSeoAuditProgress().then((result) => {
-      if (cancelled || !result.ok) return;
-      setProgress(result.data);
-      setRunning(result.data.status === "queued" || result.data.status === "running");
-    }).catch(() => undefined);
-    return () => { cancelled = true; };
-  }, []);
+  const activeRef = useRef(false);
 
   useEffect(() => {
-    if (!running) return;
-
     let cancelled = false;
     let polling = false;
     const refreshProgress = async () => {
@@ -47,31 +37,38 @@ export function SeoAuditLauncher({ placement }: Props) {
         if (!cancelled && result.ok) {
           const next = result.data;
           setProgress(next);
-          if (next.status === "completed" || next.status === "failed") {
+          if (next.status === "queued" || next.status === "running") {
+            activeRef.current = true;
+            setRunning(true);
+          } else {
+            if (activeRef.current && (next.status === "completed" || next.status === "failed")) {
+              toast[next.status === "completed" ? "success" : "error"](
+                next.status === "completed" ? "Audit SEO terminé." : "L'audit SEO a échoué. Consultez l'historique."
+              );
+              router.refresh();
+            }
+            activeRef.current = false;
             setRunning(false);
-            toast[next.status === "completed" ? "success" : "error"](
-              next.status === "completed" ? "Audit SEO terminé." : "L'audit SEO a échoué. Consultez l'historique."
-            );
-            router.refresh();
           }
         }
       } catch {
-        // Une interrogation manquée est simplement retentée au prochain cycle.
+        // Une interrogation manquée est retentée au prochain cycle.
       } finally {
         polling = false;
       }
     };
 
     void refreshProgress();
-    const interval = window.setInterval(() => void refreshProgress(), 1500);
+    const interval = window.setInterval(() => void refreshProgress(), 2500);
     return () => {
       cancelled = true;
       window.clearInterval(interval);
     };
-  }, [running, router]);
+  }, [router]);
 
   const launch = async () => {
     if (running) return;
+    activeRef.current = true;
     setProgress({
       status: "queued",
       productsDiscovered: 0,
@@ -86,6 +83,7 @@ export function SeoAuditLauncher({ placement }: Props) {
       if (!result.ok) {
         toast.error(result.error);
         setProgress((current) => current ? { ...current, status: "failed" } : null);
+        activeRef.current = false;
         setRunning(false);
         return;
       }
@@ -94,6 +92,7 @@ export function SeoAuditLauncher({ placement }: Props) {
     } catch {
       toast.error("Impossible de placer l'audit SEO en arrière-plan.");
       setProgress((current) => current ? { ...current, status: "failed" } : null);
+      activeRef.current = false;
       setRunning(false);
     }
   };
