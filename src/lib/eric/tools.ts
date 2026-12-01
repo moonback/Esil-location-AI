@@ -179,7 +179,7 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
         db.from("seo_proposals").select("id",{count:"exact",head:true}).eq("status","pending"),
       ]);
       if(!run)return {message:"Aucun audit SEO terminé.",propositionsEnAttente:pending??0};
-      const {data:audits}=await db.from("seo_page_audits").select("score").eq("run_id",run.id);
+      const {data:audits}=await db.from("seo_page_audits").select("score").eq("run_id",run.id).eq("page_type","product");
       const scores=(audits??[]).map(a=>a.score);
       return {dernierAudit:run.created_at.slice(0,10),fichesAuditees:scores.length,scoreMoyen:scores.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length):null,fichesAAmeliorer:scores.filter(s=>s<100).length,propositionsEnAttente:pending??0};
     }

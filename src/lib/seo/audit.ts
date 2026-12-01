@@ -45,6 +45,8 @@ export type SeoAuditContext = {
   duplicateTitle?: boolean;
   /** Another active product targets the same focus keyword. */
   duplicateFocusKeyword?: boolean;
+  /** Name of another active product whose description is nearly identical. */
+  similarTo?: string | null;
 };
 
 export type SeoProductAudit = {
@@ -139,7 +141,8 @@ export function parseKeywordSet(value: string | null | undefined): SeoKeywordSet
   }
 }
 
-function fit(value: string, max: number): string {
+/** Shortens text at a word boundary (meta descriptions, titles). */
+export function fit(value: string, max: number): string {
   const clean = value.replace(/\s+/g, " ").trim();
   if (clean.length <= max) return clean;
   const shortened = clean.slice(0, max - 1);
@@ -309,6 +312,9 @@ export function auditProductSeo(product: SeoProductInput, context: SeoAuditConte
   }
   if (body && !coversKeyword(`${name} ${body}`, focus)) {
     findings.push({ code: "content_without_keyword", severity: "info", message: `Le texte de la fiche ne mentionne pas « ${focus} » : intégrez-le naturellement dans la description.` });
+  }
+  if (context.similarTo) {
+    findings.push({ code: "content_duplicate", severity: "warning", message: `Description très proche de celle de « ${context.similarTo} » : rédigez un texte propre à ce matériel (usages, caractéristiques réelles).` });
   }
 
   const images = product.product_images;

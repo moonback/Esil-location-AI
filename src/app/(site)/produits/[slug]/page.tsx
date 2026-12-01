@@ -13,6 +13,7 @@ import { publicEnv } from "@/lib/env";
 import { formatEuros } from "@/lib/pricing";
 import { sanitizeProductHtml } from "@/lib/sanitize-html";
 import { plainText } from "@/lib/seo/audit";
+import { siteOpenGraph } from "@/lib/seo/metadata";
 
 type Params = Promise<{ slug: string }>;
 type Feature = { label: string; value: string };
@@ -27,6 +28,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     description,
     alternates: { canonical: `/produits/${product.slug}` },
     openGraph: {
+      ...siteOpenGraph,
       title: product.seo_title || `Location ${product.name}`,
       description,
       url: `/produits/${product.slug}`,
@@ -61,7 +63,8 @@ export default async function ProductPage({ params }: { params: Params }) {
       priceCurrency: "EUR",
       price,
       priceSpecification: { "@type": "UnitPriceSpecification", price, priceCurrency: "EUR", referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitCode: "DAY" } },
-      availability: product.stock_quantity > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      // The page shows "Sur demande" (not "épuisé") at 0 stock: declare availability only when it is certain.
+      availability: product.stock_quantity > 0 ? "https://schema.org/InStock" : undefined,
     },
   };
 

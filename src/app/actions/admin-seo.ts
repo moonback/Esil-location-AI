@@ -9,6 +9,7 @@ import { hashSeoProductSource, keywordSetValue, parseKeywordSet, SEO_LIMITS, typ
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { executeSeoAudit } from "@/lib/seo/run-audit";
+import { syncSearchConsole } from "@/lib/seo/search-console-sync";
 
 const uuid = z.uuid();
 const keywordSetSchema = z.object({
@@ -182,4 +183,14 @@ export async function rejectSeoProposal(proposalId: string): Promise<ActionResul
   if (!data) return { ok: false, error: "Proposition déjà traitée." };
   revalidatePath("/admin/seo");
   return { ok: true, data: undefined, message: "Proposition rejetée." };
+}
+/** Manual Search Console import (same idempotent upsert as the daily job). */
+export async function syncSearchConsoleNow(): Promise<ActionResult> {
+  await requireAdmin();
+  const db = createAdminClient();
+  if (!db) return { ok: false, error: "SUPABASE_SECRET_KEY est manquante : la synchronisation s'exécute côté serveur." };
+  const result = await syncSearchConsole(db);
+  if (!result.ok) return { ok: false, error: result.error };
+  revalidatePath("/admin/seo");
+  return { ok: true, data: undefined, message: `Search Console : ${result.rows} ligne(s) importée(s) du ${result.period.start} au ${result.period.end}.` };
 }

@@ -139,6 +139,11 @@ export type BlockType = Block["type"];
 export const contentSchema = z.object({
   title: z.string().trim().min(1, "Le titre est requis.").max(160),
   description: str(300),
+  // Optional (default ""): snapshots published before these fields existed still parse.
+  /** <title> for search engines; empty = the editorial title. The H1 always stays `title`. */
+  seo_title: str(70),
+  /** Search query the page targets; used by the SEO audit only. */
+  focus_keyword: str(100),
   image: imageSchema.nullable().default(null),
   excerpt: str(500),
   blocks: z.array(blockSchema).max(40, "40 blocs maximum par page."),
@@ -148,7 +153,7 @@ export type PageContent = z.infer<typeof contentSchema>;
 /** Reads stored JSON leniently: a broken snapshot renders as an empty page instead of crashing the site. */
 export function readContent(value: unknown): PageContent {
   const parsed = contentSchema.safeParse(value);
-  return parsed.success ? parsed.data : { title: "", description: "", image: null, excerpt: "", blocks: [] };
+  return parsed.success ? parsed.data : { title: "", description: "", seo_title: "", focus_keyword: "", image: null, excerpt: "", blocks: [] };
 }
 
 // Top-level routes already taken by the app; a free page cannot use them as its address.

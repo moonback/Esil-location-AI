@@ -53,14 +53,14 @@ export type Database = {
                   ]
                 },"categories": {
                   Row: {
-                    "created_at": string,"description": string | null,"id": string,"image_url": string | null,"intro": string | null,"is_active": boolean,"name": string,"parent_id": string | null,"slug": string,"sort_order": number,"updated_at": string
+                    "created_at": string,"description": string | null,"id": string,"image_url": string | null,"intro": string | null,"is_active": boolean,"name": string,"parent_id": string | null,"seo_description": string | null,"seo_focus_keyword": string | null,"seo_title": string | null,"slug": string,"sort_order": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"description"?: string | null,"id"?: string,"image_url"?: string | null,"intro"?: string | null,"is_active"?: boolean,"name": string,"parent_id"?: string | null,"slug": string,"sort_order"?: number,"updated_at"?: string
+                    "created_at"?: string,"description"?: string | null,"id"?: string,"image_url"?: string | null,"intro"?: string | null,"is_active"?: boolean,"name": string,"parent_id"?: string | null,"seo_description"?: string | null,"seo_focus_keyword"?: string | null,"seo_title"?: string | null,"slug": string,"sort_order"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"description"?: string | null,"id"?: string,"image_url"?: string | null,"intro"?: string | null,"is_active"?: boolean,"name"?: string,"parent_id"?: string | null,"slug"?: string,"sort_order"?: number,"updated_at"?: string
+                    "created_at"?: string,"description"?: string | null,"id"?: string,"image_url"?: string | null,"intro"?: string | null,"is_active"?: boolean,"name"?: string,"parent_id"?: string | null,"seo_description"?: string | null,"seo_focus_keyword"?: string | null,"seo_title"?: string | null,"slug"?: string,"sort_order"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -291,9 +291,9 @@ isOneToOne: false
                   Update: { "created_at"?: string,"event_type"?: string,"id"?: never,"message"?: string,"metadata"?: NonNullable<Json>,"run_id"?: string | null,"status"?: string }
                   Relationships: []
                   }, "seo_page_audits": {
-                  Row: { "audited_at": string,"canonical_url": string | null,"findings": NonNullable<Json>,"http_status": number | null,"id": string,"indexable": boolean,"observed_description": string | null,"observed_h1": string | null,"observed_title": string | null,"page_type": string,"product_id": string | null,"run_id": string,"score": number,"source_hash": string,"url": string }
-                  Insert: { "audited_at"?: string,"canonical_url"?: string | null,"findings"?: NonNullable<Json>,"http_status"?: number | null,"id"?: string,"indexable"?: boolean,"observed_description"?: string | null,"observed_h1"?: string | null,"observed_title"?: string | null,"page_type"?: string,"product_id"?: string | null,"run_id": string,"score"?: number,"source_hash": string,"url": string }
-                  Update: { "audited_at"?: string,"canonical_url"?: string | null,"findings"?: NonNullable<Json>,"http_status"?: number | null,"id"?: string,"indexable"?: boolean,"observed_description"?: string | null,"observed_h1"?: string | null,"observed_title"?: string | null,"page_type"?: string,"product_id"?: string | null,"run_id"?: string,"score"?: number,"source_hash"?: string,"url"?: string }
+                  Row: { "audited_at": string,"category_id": string | null,"canonical_url": string | null,"findings": NonNullable<Json>,"http_status": number | null,"id": string,"indexable": boolean,"observed_description": string | null,"observed_h1": string | null,"observed_title": string | null,"page_id": string | null,"page_type": string,"product_id": string | null,"run_id": string,"score": number,"source_hash": string,"url": string }
+                  Insert: { "audited_at"?: string,"category_id"?: string | null,"canonical_url"?: string | null,"findings"?: NonNullable<Json>,"http_status"?: number | null,"id"?: string,"indexable"?: boolean,"observed_description"?: string | null,"observed_h1"?: string | null,"observed_title"?: string | null,"page_id"?: string | null,"page_type"?: string,"product_id"?: string | null,"run_id": string,"score"?: number,"source_hash": string,"url": string }
+                  Update: { "audited_at"?: string,"category_id"?: string | null,"canonical_url"?: string | null,"findings"?: NonNullable<Json>,"http_status"?: number | null,"id"?: string,"indexable"?: boolean,"observed_description"?: string | null,"observed_h1"?: string | null,"observed_title"?: string | null,"page_id"?: string | null,"page_type"?: string,"product_id"?: string | null,"run_id"?: string,"score"?: number,"source_hash"?: string,"url"?: string }
                   Relationships: []
                   }, "seo_proposals": {
                   Row: { "applied_at": string | null,"audit_id": string,"confidence": number,"created_at": string,"current_value": string | null,"decided_at": string | null,"decided_by": string | null,"field_name": string,"id": string,"previous_value": string | null,"priority": string,"product_id": string,"proposed_value": string,"rationale": string,"source_hash": string,"status": string,"target_keyword": string | null,"updated_at": string }
@@ -304,6 +304,11 @@ isOneToOne: false
                   Row: { "created_at": string,"error_message": string | null,"finished_at": string | null,"findings_count": number,"id": string,"idempotency_key": string,"products_audited": number,"products_discovered": number,"proposals_count": number,"started_at": string | null,"status": string,"summary": NonNullable<Json>,"trigger_source": string }
                   Insert: { "created_at"?: string,"error_message"?: string | null,"finished_at"?: string | null,"findings_count"?: number,"id"?: string,"idempotency_key": string,"products_audited"?: number,"products_discovered"?: number,"proposals_count"?: number,"started_at"?: string | null,"status"?: string,"summary"?: NonNullable<Json>,"trigger_source"?: string }
                   Update: { "created_at"?: string,"error_message"?: string | null,"finished_at"?: string | null,"findings_count"?: number,"id"?: string,"idempotency_key"?: string,"products_audited"?: number,"products_discovered"?: number,"proposals_count"?: number,"started_at"?: string | null,"status"?: string,"summary"?: NonNullable<Json>,"trigger_source"?: string }
+                  Relationships: []
+                  }, "seo_search_console_daily": {
+                  Row: { "clicks": number,"collected_at": string,"ctr": number,"date": string,"device": string,"id": number,"impressions": number,"page": string,"position": number,"query": string }
+                  Insert: { "clicks": number,"collected_at"?: string,"ctr": number,"date": string,"device": string,"id"?: never,"impressions": number,"page": string,"position": number,"query": string }
+                  Update: { "clicks"?: number,"collected_at"?: string,"ctr"?: number,"date"?: string,"device"?: string,"id"?: never,"impressions"?: number,"page"?: string,"position"?: number,"query"?: string }
                   Relationships: []
                   }, "seo_settings": {
                   Row: { "enabled": boolean,"id": number,"max_products_per_run": number,"monthly_ai_budget_eur": number,"openrouter_model": string,"updated_at": string,"updated_by": string | null }
@@ -624,6 +629,12 @@ isOneToOne: false
                            },
 "finalize_seo_ai_usage":
 { Args: { "p_cost_eur": number,"p_cost_status": string,"p_cost_usd": number | null,"p_input_tokens": number | null,"p_output_tokens": number | null,"p_usage_id": string,"p_usd_to_eur_rate": number | null }; Returns: undefined
+                           },
+"seo_search_console_pages":
+{ Args: { "p_end": string,"p_start": string }; Returns: { "clicks": number,"ctr": number,"impressions": number,"page": string,"position": number }[]
+                           },
+"seo_search_console_queries":
+{ Args: { "p_end": string,"p_start": string }; Returns: { "clicks": number,"ctr": number,"impressions": number,"page": string,"position": number,"query": string }[]
                            },
 "make_number":
 { Args: { "prefix": string,"seq": unknown }; Returns: string

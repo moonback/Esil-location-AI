@@ -27,7 +27,7 @@ export function CategoryDialog({ id, defaults, trigger, parents }: { id: string 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{id ? "Modifier la catégorie" : "Nouvelle catégorie"}</DialogTitle>
         </DialogHeader>
@@ -68,6 +68,12 @@ export function CategoryDialog({ id, defaults, trigger, parents }: { id: string 
           </Field>
           <Field label="Description courte" optional hint="Sous le titre de la page catégorie et pour les moteurs de recherche." error={e.description?.message}><Textarea rows={2} {...form.register("description")} /></Field>
           <Field label="Texte de présentation" optional hint="Affiché sur la page catégorie. Ligne vide = nouveau paragraphe · ## titre · - liste · **gras** · [texte](/lien)" error={e.intro?.message}><Textarea rows={5} {...form.register("intro")} /></Field>
+          <fieldset className="space-y-4 rounded-md border p-3">
+            <legend className="px-1 text-sm font-medium">Référencement</legend>
+            <Field label="Titre SEO" optional hint="30 à 60 caractères, mot-clé principal en tête. Vide = « Location {nom} | ESIL-LOCATION »." error={e.seo_title?.message}><Input maxLength={70} {...form.register("seo_title")} /></Field>
+            <Field label="Description SEO" optional hint="70 à 160 caractères. Vide = description courte." error={e.seo_description?.message}><Textarea rows={2} maxLength={170} {...form.register("seo_description")} /></Field>
+            <Field label="Mot-clé principal" optional hint="La recherche que cette catégorie doit cibler, ex. « location tables de réception ». Unique par catégorie." error={e.seo_focus_keyword?.message}><Input maxLength={100} {...form.register("seo_focus_keyword")} /></Field>
+          </fieldset>
           <Field label="Ordre d'affichage" hint="Les plus petits nombres s'affichent en premier." error={e.sort_order?.message as string | undefined}>
             <Input type="number" min={0} {...form.register("sort_order")} />
           </Field>

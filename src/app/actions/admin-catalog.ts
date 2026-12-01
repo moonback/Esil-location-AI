@@ -30,7 +30,15 @@ export async function saveCategory(id: string | null, input: unknown): Promise<A
   if (!parsed.success) return invalid(parsed.error);
   const v = parsed.data;
   if (id && v.parent_id === id) return { ok: false, error: "Une catégorie ne peut pas être sa propre parente.", fieldErrors: { parent_id: "Choisissez une autre catégorie parente." } };
-  const values = { ...v, description: v.description || null, intro: v.intro || null, parent_id: v.parent_id || null };
+  const values = {
+    ...v,
+    description: v.description || null,
+    intro: v.intro || null,
+    seo_title: v.seo_title || null,
+    seo_description: v.seo_description || null,
+    seo_focus_keyword: v.seo_focus_keyword || null,
+    parent_id: v.parent_id || null,
+  };
   const { data, error } = id
     ? await db.from("categories").update(values).eq("id", id).select("id").single()
     : await db.from("categories").insert(values).select("id").single();

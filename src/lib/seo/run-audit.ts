@@ -4,7 +4,11 @@ import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import { fail, type ActionResult } from "@/lib/errors";
-import { auditProductSeo, hashSeoProductSource, normalizeForMatch, type SeoProductInput } from "@/lib/seo/audit";
+import { createHash } from "node:crypto";
+import { categoryTree } from "@/lib/categories";
+import { HOME_SLUG, readContent } from "@/lib/cms/schema";
+import { auditProductSeo, hashSeoProductSource, normalizeForMatch, plainText, type SeoProductInput } from "@/lib/seo/audit";
+import { auditCategorySeo, auditCmsSeo, cmsOutline, findNearDuplicates } from "@/lib/seo/page-audit";
 import { publicEnv } from "@/lib/env";
 import { estimateOpenRouterRequestMaxCostUsd, generateOpenRouterSeoSuggestions } from "@/lib/seo/openrouter";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -126,10 +130,15 @@ export async function executeSeoAudit(
 
     // Catalogue-wide view for duplicate titles / keyword cannibalisation, plus the city for local SEO.
     const [{ data: catalogueSeo, error: catalogueError }, { data: company }] = await Promise.all([
-      db.from("products").select("id, seo_title, seo_focus_keyword").eq("is_active", true),
+      db.from("products").select("id, name, category_id, short_description, description, seo_title, seo_focus_keyword").eq("is_active", true),
       db.from("company_settings").select("city").eq("id", 1).maybeSingle(),
     ]);
     if (catalogueError) throw catalogueError;
+    const productNames = new Map((catalogueSeo ?? []).map((item) => [item.id, item.name]));
+    const similarProducts = findNearDuplicates((catalogueSeo ?? []).map((item) => ({
+      key: item.id,
+      text: `${plainText(item.short_description)} ${plainText(item.description)}`,
+    })));
     const countBy = (values: (string | null)[]) => {
       const counts = new Map<string, number>();
       for (const value of values) {
@@ -162,6 +171,7 @@ export async function executeSeoAudit(
         city: company?.city ?? null,
         duplicateTitle: isShared(titleCounts, product.seo_title),
         duplicateFocusKeyword: isShared(focusCounts, product.seo_focus_keyword),
+        similarTo: productNames.get(similarProducts.get(product.id)?.key ?? "") ?? null,
       };
       const audit = auditProductSeo(normalized, auditContext);
       let aiSuggestions: typeof audit.suggestions = [];
@@ -288,6 +298,16 @@ export async function executeSeoAudit(
       if (progressError) throw progressError;
     }
 
+    // Category and CMS pages: deterministic findings only. A failure here is logged, never fails the product audit.
+    let pageAudits: PageAuditSummary = { categories: 0, pages: 0, findings: 0, error: null };
+    try {
+      pageAudits = await auditCategoryAndCmsPages(db, runId, catalogueSeo ?? []);
+    } catch (error) {
+      pageAudits.error = error instanceof Error ? error.message : "Erreur inattendue.";
+      console.error("[seo] Category/CMS audit failed.", error);
+      await db.from("seo_agent_events").insert({ run_id: runId, event_type: "page_audit_failed", status: "warning", message: `Audit catégories/pages CMS interrompu : ${pageAudits.error}`.slice(0, 2000) });
+    }
+
     const { error: updateError } = await db.from("seo_runs").update({
       status: "completed",
       finished_at: new Date().toISOString(),
@@ -308,6 +328,10 @@ export async function executeSeoAudit(
         ai_max_request_cost_eur: maxRequestCostEur,
         ai_currency_rate_available: usdToEurRate !== null,
         publication: "manual_approval_required",
+        categories_audited: pageAudits.categories,
+        cms_pages_audited: pageAudits.pages,
+        page_findings_count: pageAudits.findings,
+        page_audit_error: pageAudits.error,
       },
     }).eq("id", runId);
     if (updateError) throw updateError;
@@ -326,6 +350,99 @@ export async function executeSeoAudit(
     await db.from("seo_agent_events").insert({ run_id: runId, event_type: "audit_failed", status: "error", message: message.slice(0, 2000) });
     return { ok: false, error: "L'audit SEO a échoué. Consultez l'historique pour plus de détails." };
   }
+}
+
+type PageAuditSummary = { categories: number; pages: number; findings: number; error: string | null };
+
+const hashOf = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+
+/** Audits every visible category page and every published CMS page/post, storing findings in seo_page_audits. */
+async function auditCategoryAndCmsPages(
+  db: SupabaseClient<Database>,
+  runId: string,
+  activeProducts: { category_id: string }[],
+): Promise<PageAuditSummary> {
+  const site = publicEnv.siteUrl;
+  const [{ data: categories, error: categoriesError }, { data: published, error: pagesError }] = await Promise.all([
+    db.from("categories").select("id, name, slug, parent_id, sort_order, description, intro, image_url, seo_title, seo_description, seo_focus_keyword").eq("is_active", true),
+    db.from("published_pages").select("id, kind, slug, content"),
+  ]);
+  if (categoriesError) throw categoriesError;
+  if (pagesError) throw pagesError;
+
+  const rows: Database["public"]["Tables"]["seo_page_audits"]["Insert"][] = [];
+
+  // Categories: same visibility rule as the public catalogue (a hidden parent hides its subtree).
+  const tree = categoryTree(categories ?? []);
+  const productsPerCategory = new Map<string, number>();
+  for (const product of activeProducts) productsPerCategory.set(product.category_id, (productsPerCategory.get(product.category_id) ?? 0) + 1);
+  const countBy = (values: (string | null)[]) => {
+    const counts = new Map<string, number>();
+    for (const value of values) if (value?.trim()) counts.set(normalizeForMatch(value), (counts.get(normalizeForMatch(value)) ?? 0) + 1);
+    return (value: string | null) => Boolean(value?.trim() && (counts.get(normalizeForMatch(value)) ?? 0) > 1);
+  };
+  const sharedCategoryTitle = countBy(tree.list.map((c) => c.seo_title));
+  const sharedCategoryFocus = countBy(tree.list.map((c) => c.seo_focus_keyword));
+  const similarCategories = findNearDuplicates(tree.list.map((c) => ({ key: c.id, text: `${plainText(c.description)} ${plainText(c.intro)}` })));
+  const categoryNames = new Map(tree.list.map((c) => [c.id, c.name]));
+  for (const category of tree.list) {
+    const activeCount = tree.descendantIds(category.id).reduce((total, id) => total + (productsPerCategory.get(id) ?? 0), 0);
+    const audit = auditCategorySeo({ ...category, activeProducts: activeCount }, {
+      duplicateTitle: sharedCategoryTitle(category.seo_title),
+      duplicateFocusKeyword: sharedCategoryFocus(category.seo_focus_keyword),
+      similarTo: categoryNames.get(similarCategories.get(category.id)?.key ?? "") ?? null,
+    });
+    rows.push({
+      run_id: runId,
+      category_id: category.id,
+      url: `${site}/catalogue?categorie=${category.slug}`,
+      page_type: "category",
+      score: audit.score,
+      observed_title: category.seo_title,
+      observed_description: category.seo_description,
+      observed_h1: category.name,
+      source_hash: hashOf([category.name, category.description, category.intro, category.seo_title, category.seo_description, category.seo_focus_keyword, activeCount]),
+      findings: audit.findings,
+    });
+  }
+
+  // CMS pages and blog posts (published snapshots only, never drafts).
+  const pages = (published ?? []).flatMap((page) => page.id && page.kind && page.slug
+    ? [{ id: page.id, kind: page.kind, slug: page.slug, content: readContent(page.content) }]
+    : []);
+  const sharedPageTitle = countBy(pages.map((p) => p.content.seo_title || p.content.title));
+  const similarPages = findNearDuplicates(pages.map((p) => ({ key: p.id, text: `${p.content.excerpt} ${cmsOutline(p.content.blocks).text}` })));
+  const pageTitles = new Map(pages.map((p) => [p.id, p.content.title]));
+  for (const page of pages) {
+    const audit = auditCmsSeo({ kind: page.kind, ...page.content }, {
+      duplicateTitle: sharedPageTitle(page.content.seo_title || page.content.title),
+      similarTo: pageTitles.get(similarPages.get(page.id)?.key ?? "") ?? null,
+    });
+    const path = page.kind === "post" ? `/blog/${page.slug}` : page.slug === HOME_SLUG ? "/" : `/${page.slug}`;
+    rows.push({
+      run_id: runId,
+      page_id: page.id,
+      url: `${site}${path}`,
+      page_type: page.kind,
+      score: audit.score,
+      observed_title: page.content.seo_title || page.content.title,
+      observed_description: page.content.description || null,
+      observed_h1: page.content.title,
+      source_hash: hashOf(page.content),
+      findings: audit.findings,
+    });
+  }
+
+  for (let i = 0; i < rows.length; i += 100) {
+    const { error } = await db.from("seo_page_audits").insert(rows.slice(i, i + 100));
+    if (error) throw error;
+  }
+  return {
+    categories: tree.list.length,
+    pages: pages.length,
+    findings: rows.reduce((total, row) => total + (Array.isArray(row.findings) ? row.findings.length : 0), 0),
+    error: null,
+  };
 }
 
 export async function runSeoAuditSystem(): Promise<ActionResult<{ runId: string }>> {

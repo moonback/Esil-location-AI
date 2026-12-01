@@ -10,6 +10,8 @@ import { treeOptions } from "@/lib/categories";
 import { getCategories, getCategoryTree, getFilterOptions, searchProducts, type CatalogSort, type FeatureFilter } from "@/lib/data/catalog";
 import { categoryHref } from "@/lib/data/navigation";
 import { getSettings } from "@/lib/data/settings";
+import { fit } from "@/lib/seo/audit";
+import { siteOpenGraph } from "@/lib/seo/metadata";
 import { slugify } from "@/lib/slug";
 import { cn } from "@/lib/utils";
 
@@ -38,16 +40,32 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
   const filtered = Object.keys(params).some((key) => key !== "categorie" && key !== "page");
   const name = category?.name.toLocaleLowerCase("fr-FR");
   const base = category ? categoryHref(category.slug) : "/catalogue";
+  const pageSuffix = page > 1 ? ` – page ${page}` : "";
+  const seoTitle = category?.seo_title?.trim();
+  // Distinct title per paginated page avoids duplicate-title warnings.
+  const title = seoTitle
+    ? { absolute: `${seoTitle}${pageSuffix}` }
+    : `${category ? `Location ${name}` : "Catalogue de location de matériel événementiel"}${pageSuffix}`;
+  // The category description may hold up to 1000 characters: Google shows ≈ 160.
+  const description = category?.seo_description?.trim()
+    || (category?.description ? fit(category.description, 160) : undefined)
+    || (category
+      ? `Location ${name} pour vos événements : découvrez notre sélection, louez à la journée et demandez un devis personnalisé.`
+      : "Tout notre matériel événementiel à la location : mobilier, sonorisation, éclairage, décoration. Tarifs à la journée et devis personnalisé.");
+  const canonical = page > 1 ? `${base}${base.includes("?") ? "&" : "?"}page=${page}` : base;
   return {
-    // Distinct title per paginated page avoids duplicate-title warnings.
-    title: `${category ? `Location ${name}` : "Catalogue de location de matériel événementiel"}${page > 1 ? ` – page ${page}` : ""}`,
-    description: category?.description
-      ?? (category
-        ? `Location ${name} pour vos événements : découvrez notre sélection, louez à la journée et demandez un devis personnalisé.`
-        : "Tout notre matériel événementiel à la location : mobilier, sonorisation, éclairage, décoration. Tarifs à la journée et devis personnalisé."),
-    alternates: { canonical: page > 1 ? `${base}${base.includes("?") ? "&" : "?"}page=${page}` : base },
+    title,
+    description,
+    alternates: { canonical },
     robots: filtered ? { index: false, follow: true } : undefined,
-    openGraph: category?.image_url ? { images: [{ url: category.image_url }] } : undefined,
+    openGraph: {
+      ...siteOpenGraph,
+      type: "website",
+      title: typeof title === "string" ? title : title.absolute,
+      description,
+      url: canonical,
+      images: category?.image_url ? [{ url: category.image_url, alt: category.name }] : undefined,
+    },
   };
 }
 
