@@ -48,6 +48,7 @@ export default async function AdminSeoPage() {
   const monthlySpendEur = (monthUsage ?? []).filter((item) => item.cost_status === "reported").reduce((total, item) => total + Number(item.cost_eur), 0);
   const monthlyBudgetEur = Number(settings?.monthly_ai_budget_eur ?? 5);
   const aiBudgetHeld = (monthUsage ?? []).some((item) => item.cost_status !== "reported");
+  const hasUnknownBlockingUsage = (monthUsage ?? []).some((item) => item.cost_status === "unknown_blocking");
 
   const proposalProducts = proposals?.length
     ? await db.from("products").select("id, name, slug").in("id", proposals.map((proposal) => proposal.product_id))
@@ -59,7 +60,11 @@ export default async function AdminSeoPage() {
       <AdminHeader
         title="SEO intelligent"
         description="Audits des fiches de matériel événementiel et propositions à valider."
-        actions={<ActionButton action={runSeoAudit} size="lg"><FileSearch /> Lancer un audit</ActionButton>}
+        actions={<><OpenRouterModelSettings
+          selectedModel={settings?.openrouter_model ?? "openai/gpt-4.1-mini"}
+          models={models}
+          apiKeyConfigured={Boolean(process.env.OPENROUTER_API_KEY)}
+        /><ActionButton action={runSeoAudit} size="lg"><FileSearch /> Lancer un audit</ActionButton></>}
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -83,15 +88,6 @@ export default async function AdminSeoPage() {
         </Panel>
       </div>
 
-      <Panel title="Fournisseur IA — OpenRouter" className="mt-6">
-        <OpenRouterModelSettings
-          selectedModel={settings?.openrouter_model ?? "openai/gpt-4.1-mini"}
-          models={models}
-          apiKeyConfigured={Boolean(process.env.OPENROUTER_API_KEY)}
-        />
-        {models.length === 0 && <p className="mt-2 text-xs text-muted-foreground">Impossible de charger le catalogue OpenRouter pour le moment. Le modèle enregistré reste conservé ; réessayez plus tard.</p>}
-      </Panel>
-
       <Panel title="Mode de fonctionnement" className="mt-6">
         <div className="flex items-start gap-3">
           <Sparkles className="text-brass mt-0.5 size-5 shrink-0" />
@@ -100,7 +96,7 @@ export default async function AdminSeoPage() {
             <p className="text-muted-foreground">Les propositions IA sont fondées sur les informations du catalogue. En cas d’indisponibilité OpenRouter, l’audit conserve les suggestions déterministes. Chaque modification doit être validée explicitement ; aucune publication automatique.</p>
             <p className="text-muted-foreground">Budget IA mensuel : {monthlySpendEur.toFixed(2)} € consommés sur {monthlyBudgetEur.toFixed(2)} €. Les nouveaux appels IA sont suspendus dès que le plafond est atteint ; l’audit déterministe continue.</p>
             <p className="text-muted-foreground">Limite par audit : {settings?.max_products_per_run ?? 25} fiches. Automatisation quotidienne Netlify : à configurer après validation et déploiement.</p>
-            {(monthUsage ?? []).some((item) => item.cost_status === "unknown_blocking") && <p className="text-amber-700">Une requête IA n’a pas fourni son coût : le budget est bloqué par précaution jusqu’au mois prochain.</p>
+            {hasUnknownBlockingUsage ? <p className="text-amber-700">Une requête IA n’a pas fourni son coût : le budget est bloqué par précaution jusqu’au mois prochain.</p> : null}
           </div>
         </div>
       </Panel>
