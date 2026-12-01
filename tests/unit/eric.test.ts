@@ -35,6 +35,8 @@ describe("outils d'Eric", () => {
   it("déclare chaque outil sous le nom utilisé par Gemini", () => {
     for (const name of ERIC_TOOL_NAMES) expect(ERIC_TOOLS[name].declaration.name).toBe(name);
     expect(isEricToolName("supprimer_produit")).toBe(false);
+    expect(isEricToolName("lister_categories")).toBe(true);
+    expect(isEricToolName("naviguer_site")).toBe(true);
   });
 
   it("trouve le guide correspondant à une demande parlée", () => {
