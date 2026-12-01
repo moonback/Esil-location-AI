@@ -49,7 +49,7 @@ export async function estimateOpenRouterRequestMaxCostUsd(model: string): Promis
       const reasoning = Number(pricing.internal_reasoning ?? selected.pricing?.internal_reasoning ?? 0);
       if (![prompt, completion, request, reasoning].every((value) => Number.isFinite(value) && value >= 0)) return Number.POSITIVE_INFINITY;
       // Catalogue prices are USD per token/request. Bound input generously and output/reasoning to 500 tokens.
-      return Math.max(maximum, prompt * 15000 + completion * 500 + request + reasoning * 500);
+      return Math.max(maximum, prompt * 15000 + completion * 500 + request + reasoning * 15000);
     }, 0);
     return Number.isFinite(maxCost) ? maxCost : null;
   } catch {
