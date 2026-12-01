@@ -1,19 +1,54 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { fail, type ActionResult } from "@/lib/errors";
 import { hashSeoProductSource, type SeoProductInput } from "@/lib/seo/audit";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { executeSeoAudit } from "@/lib/seo/run-audit";
 
 const uuid = z.uuid();
 
 export async function runSeoAudit(): Promise<ActionResult<{ runId: string }>> {
   await requireAdmin();
-  const db = await createClient();
-  return executeSeoAudit(db, "manual");
+  const db = createAdminClient();
+  if (!db) return { ok: false, error: "SUPABASE_SECRET_KEY est manquante pour lancer l'audit en arrière-plan." };
+
+  const runId = crypto.randomUUID();
+  const { error } = await db.from("seo_runs").insert({
+    id: runId,
+    trigger_source: "manual",
+    status: "queued",
+    idempotency_key: `manual:${runId}`,
+  });
+  if (error) return fail(error);
+
+  after(async () => {
+    try {
+      const result = await executeSeoAudit(db, "manual", runId);
+      if (!result.ok) {
+        console.error("[seo/audit] Background execution failed.", runId, result.error);
+        await db.from("seo_runs").update({
+          status: "failed",
+          finished_at: new Date().toISOString(),
+          error_message: result.error,
+        }).eq("id", runId).eq("status", "queued");
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Erreur inattendue pendant l'audit SEO.";
+      console.error("[seo/audit] Background execution crashed.", runId, error);
+      await db.from("seo_runs").update({
+        status: "failed",
+        finished_at: new Date().toISOString(),
+        error_message: message,
+      }).eq("id", runId).eq("status", "queued");
+    }
+  });
+
+  return { ok: true, data: { runId }, message: "Audit SEO placé en arrière-plan." };
 }
 
 export async function getLatestSeoAuditProgress(): Promise<ActionResult<{
