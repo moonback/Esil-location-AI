@@ -16,6 +16,7 @@ export const ERIC_TOOLS = {
   resume_activite: { label: "Résumé de l'activité", declaration: { name: "resume_activite", description: "Synthèse des demandes, devis, locations et produits sans stock.", parametersJsonSchema: { type: "object", properties: {} } } },
 } satisfies Record<string, { label: string; declaration: FunctionDeclaration }>;
 
+export type EricToolName = keyof typeof ERIC_TOOLS;
 export const ERIC_TOOL_GROUPS = {
   catalogue: { label: "Catalogue et stock", tools: ["chercher_produit","fiche_produit","disponibilite","historique_stock"] },
   commercial: { label: "Commercial", tools: ["rechercher_demande","rechercher_devis"] },
@@ -23,8 +24,7 @@ export const ERIC_TOOL_GROUPS = {
   administration: { label: "Administration et pilotage", tools: ["resume_tableau_de_bord","resume_activite"] },
   contenu: { label: "CMS et SEO", tools: ["rechercher_page","etat_seo"] },
   support: { label: "Documentation et support", tools: ["guide_admin"] },
-} as const;
-export type EricToolName = keyof typeof ERIC_TOOLS;
+} as const satisfies Record<string, { label: string; tools: readonly EricToolName[] }>;
 export const ERIC_TOOL_NAMES = Object.keys(ERIC_TOOLS) as EricToolName[];
 export const isEricToolName = (value: string): value is EricToolName => Object.hasOwn(ERIC_TOOLS, value);
 export const ERIC_DEFAULT_MODEL = "gemini-3.8-live";
