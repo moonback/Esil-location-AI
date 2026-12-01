@@ -95,7 +95,7 @@ export async function saveProduct(id: string | null, input: unknown): Promise<Ac
   const parsed = productSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const v = parsed.data;
-  const values = { ...v, short_description: v.short_description || null, description: sanitizeProductHtml(v.description) || null };
+  const values = { ...v, short_description: v.short_description || null, description: sanitizeProductHtml(v.description) || null, seo_title: v.seo_title || null, seo_description: v.seo_description || null };
   const { data, error } = id
     ? await db.from("products").update(values).eq("id", id).select("id").single()
     : await db.from("products").insert(values).select("id").single();

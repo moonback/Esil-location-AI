@@ -118,6 +118,8 @@ export const productSchema = z.object({
   slug: slugField,
   short_description: optionalText(300),
   description: optionalText(20_000),
+  seo_title: optionalText(70),
+  seo_description: optionalText(170),
   features: z.array(featureSchema).max(30),
   daily_price_cents: cents,
   stock_quantity: z.number().int().min(0).max(100_000),

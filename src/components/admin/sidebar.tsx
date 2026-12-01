@@ -19,6 +19,7 @@ import {
   Package,
   Settings,
   Users,
+  SearchCheck,
 } from "lucide-react";
 import { signOut } from "@/app/actions/auth";
 import { cn } from "@/lib/utils";
@@ -35,6 +36,7 @@ export const ADMIN_LINKS = [
   { href: "/admin/pages", label: "Pages", icon: PanelsTopLeft },
   { href: "/admin/navigation", label: "Navigation", icon: Menu },
   { href: "/admin/blog", label: "Blog", icon: Newspaper },
+  { href: "/admin/seo", label: "SEO intelligent", icon: SearchCheck },
   { href: "/admin/medias", label: "Médiathèque", icon: Images },
   { href: "/admin/faq", label: "FAQ", icon: CircleHelp },
   { href: "/admin/temoignages", label: "Témoignages", icon: MessageSquareQuote },

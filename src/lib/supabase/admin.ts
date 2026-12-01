@@ -4,7 +4,7 @@ import type { Database } from "@/types/database";
 import { publicEnv } from "@/lib/env";
 
 /**
- * Service-role client: bypasses RLS. Server-only, used solely for the notification log.
+ * Service-role client: bypasses RLS. Server-only, used by notification logging and scheduled SEO runs.
  * Returns null when SUPABASE_SECRET_KEY is not configured.
  */
 export function createAdminClient() {

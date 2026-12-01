@@ -77,6 +77,12 @@ export function ProductForm({ id, defaults, categories }: { id: string | null; d
         </div>
         <Field label="Description courte" optional className="md:col-span-2" error={e.short_description?.message}><Input {...form.register("short_description")} /></Field>
         <Field label="Description enrichie" optional className="md:col-span-2" error={e.description?.message}><RichTextEditor value={description.field.value} onChange={description.field.onChange} onBlur={description.field.onBlur} invalid={!!e.description} /></Field>
+        <Field label="Titre SEO" optional hint="70 caractères maximum. Laissez vide pour utiliser le titre automatique." error={e.seo_title?.message}>
+          <Input maxLength={70} {...form.register("seo_title")} />
+        </Field>
+        <Field label="Description SEO" optional hint="170 caractères maximum. Laissez vide pour utiliser la description automatique." error={e.seo_description?.message}>
+          <Input maxLength={170} {...form.register("seo_description")} />
+        </Field>
       </div>
 
       <fieldset className="space-y-3">
