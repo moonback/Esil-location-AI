@@ -135,8 +135,16 @@ export function ProductBundleBuilder({ products }: { products: CatalogProduct[] 
           <p className="text-sm font-semibold">{selected.length} produit{selected.length > 1 ? "s" : ""} sélectionné{selected.length > 1 ? "s" : ""}</p>
           {selected.length > 0 && (
             <p className="text-brass-deep mt-1 text-lg font-bold">
-              {estimate !== null ? formatEuros(estimate) : formatEuros(dailyTotal)}
-              <span className="text-muted-foreground ml-1 text-xs font-normal">{cart.days ? "estimés pour la période" : "/ jour au tarif catalogue"}</span>
+              {pricedProducts.length === 0
+                ? "Sur devis"
+                : hasQuoteOnly
+                  ? `À partir de ${formatEuros(estimate ?? dailyTotal)}`
+                  : formatEuros(estimate ?? dailyTotal)}
+              {pricedProducts.length > 0 && (
+                <span className="text-muted-foreground ml-1 text-xs font-normal">
+                  {cart.days ? "estimés pour la période" : "/ jour au tarif catalogue"}
+                </span>
+              )}
             </p>
           )}
           <p className="text-muted-foreground mt-1 max-w-lg text-xs">
