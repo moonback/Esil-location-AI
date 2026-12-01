@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadEricMarkdownPrompt } from "./prompts";
+import { loadEricMarkdownPrompt } from "../../src/lib/eric/prompts";
 
 describe("loadEricMarkdownPrompt", () => {
   it("charge les sections Markdown dans un prompt complet", () => {
