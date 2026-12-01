@@ -1,52 +1,101 @@
 "use client";
 
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
+import { useEffect, useState } from "react";
+import { addMonths, eachDayOfInterval, endOfMonth, format, getDay, startOfMonth, subMonths } from "date-fns";
+import { fr } from "date-fns/locale";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { parseDate, toISODate } from "@/lib/pricing";
 import { cartActions, useCart } from "./use-cart";
 
-/** One rental period for the whole cart, chosen here or on any product page. */
+/** One inclusive rental period shared by every item in the cart. */
 export function PeriodFields({ idPrefix = "period" }: { idPrefix?: string }) {
   const { startDate, endDate, days } = useCart();
   const today = toISODate(new Date());
+  const [month, setMonth] = useState(() => startOfMonth(parseDate(startDate ?? "") ?? new Date()));
 
-  function onStart(value: string) {
-    const start = parseDate(value) ? value : null;
-    // Keep the end date valid when the start moves past it.
-    const end = start && endDate && endDate < start ? start : endDate;
-    cartActions.setPeriod(start, end ?? start);
+  useEffect(() => {
+    if (startDate) {
+      const parsed = parseDate(startDate);
+      if (parsed) setMonth(startOfMonth(parsed));
+    }
+  }, [startDate]);
+
+  const first = startOfMonth(month);
+  const last = endOfMonth(month);
+  const offset = (getDay(first) + 6) % 7;
+  const cells: (Date | null)[] = [
+    ...Array.from({ length: offset }, () => null),
+    ...eachDayOfInterval({ start: first, end: last }),
+  ];
+  while (cells.length % 7) cells.push(null);
+
+  function choose(date: Date) {
+    const value = toISODate(date);
+    if (!startDate || (startDate && endDate) || value < startDate) {
+      cartActions.setPeriod(value, value);
+      return;
+    }
+    cartActions.setPeriod(startDate, value);
   }
 
   return (
-    <fieldset className="grid grid-cols-2 gap-3">
-      <legend className="mb-2 text-sm font-medium">Période de location</legend>
-      <div className="space-y-1.5">
-        <Label htmlFor={`${idPrefix}-start`}>Du</Label>
-        <Input
-          id={`${idPrefix}-start`}
-          type="date"
-          min={today}
-          value={startDate ?? ""}
-          onChange={(e) => onStart(e.target.value)}
-        />
+    <fieldset className="space-y-3">
+      <legend className="mb-1 text-sm font-semibold">Période de location</legend>
+      <div className="flex items-center justify-between rounded-xl border border-[#e9e4da] bg-[#fffefa] px-3 py-2">
+        <button type="button" onClick={() => setMonth((value) => subMonths(value, 1))} className="rounded-lg p-2 hover:bg-muted" aria-label="Mois précédent">
+          <ChevronLeft className="size-4" />
+        </button>
+        <p className="text-sm font-semibold capitalize" aria-live="polite">{format(month, "MMMM yyyy", { locale: fr })}</p>
+        <button type="button" onClick={() => setMonth((value) => addMonths(value, 1))} className="rounded-lg p-2 hover:bg-muted" aria-label="Mois suivant">
+          <ChevronRight className="size-4" />
+        </button>
       </div>
-      <div className="space-y-1.5">
-        <Label htmlFor={`${idPrefix}-end`}>Au</Label>
-        <Input
-          id={`${idPrefix}-end`}
-          type="date"
-          min={startDate ?? today}
-          value={endDate ?? ""}
-          onChange={(e) => cartActions.setPeriod(startDate, parseDate(e.target.value) ? e.target.value : null)}
-        />
+      <div className="grid grid-cols-7 gap-1 text-center">
+        {["L", "M", "M", "J", "V", "S", "D"].map((day, index) => (
+          <span key={index} className="py-1 text-xs font-medium text-muted-foreground" aria-hidden>{day}</span>
+        ))}
+        {cells.map((date, index) => {
+          if (!date) return <span key={`empty-${index}`} />;
+          const value = toISODate(date);
+          const isStart = value === startDate;
+          const isEnd = value === endDate;
+          const inRange = !!startDate && !!endDate && value >= startDate && value <= endDate;
+          const disabled = value < today;
+          return (
+            <button
+              key={value}
+              type="button"
+              disabled={disabled}
+              aria-label={format(date, "EEEE d MMMM yyyy", { locale: fr })}
+              aria-pressed={inRange}
+              onClick={() => choose(date)}
+              className={[
+                "mx-auto flex size-9 items-center justify-center rounded-full text-sm transition-colors",
+                disabled ? "cursor-not-allowed text-muted-foreground/35" : "hover:bg-[#eee7d8]",
+                inRange ? "bg-[#f1e7d2] text-[#5b4520]" : "",
+                isStart || isEnd ? "bg-[#9b793d] font-semibold text-white hover:bg-[#84652f]" : "",
+              ].join(" ")}
+            >
+              {format(date, "d")}
+            </button>
+          );
+        })}
       </div>
-      <p className="text-muted-foreground col-span-2 text-xs" aria-live="polite">
-        {days
-          ? `${days} jour${days > 1 ? "s" : ""} facturé${days > 1 ? "s" : ""} (dates incluses).`
-          : startDate && endDate
-            ? "La date de fin doit suivre la date de début."
-            : "Choisissez vos dates pour estimer le montant et vérifier la disponibilité."}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <p className="text-muted-foreground" aria-live="polite">
+          {days
+            ? `${format(parseDate(startDate!)!, "d MMM", { locale: fr })} – ${format(parseDate(endDate!)!, "d MMM yyyy", { locale: fr })} · ${days} jour${days > 1 ? "s" : ""} facturé${days > 1 ? "s" : ""}`
+            : startDate
+              ? "Sélectionnez une date de fin."
+              : "Sélectionnez le premier jour, puis le dernier."}
+        </p>
+        {startDate && (
+          <button type="button" onClick={() => cartActions.setPeriod(null, null)} className="underline underline-offset-2 hover:text-foreground">
+            Effacer les dates
+          </button>
+        )}
+      </div>
+      <p className="sr-only" id={`${idPrefix}-period-help`}>Les dates de début et de fin sont incluses dans la durée de location.</p>
     </fieldset>
   );
 }
