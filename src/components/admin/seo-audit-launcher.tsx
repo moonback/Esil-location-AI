@@ -36,6 +36,7 @@ export function SeoAuditLauncher({ placement }: Props) {
         const result = await getLatestSeoAuditProgress();
         if (!cancelled && result.ok) {
           const next = result.data;
+          if (next.status === "idle") return;
           setProgress(next);
           if (next.status === "queued" || next.status === "running") {
             activeRef.current = true;
