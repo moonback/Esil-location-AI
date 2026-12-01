@@ -22,7 +22,9 @@ create index seo_ai_usage_run_idx on public.seo_ai_usage (run_id);
 
 alter table public.seo_ai_usage enable row level security;
 revoke all on public.seo_ai_usage from anon, authenticated;
-grant select on public.seo_ai_usage to authenticated;
+grant select, insert on public.seo_ai_usage to authenticated;
 grant all on public.seo_ai_usage to service_role;
 create policy seo_ai_usage_admin_read on public.seo_ai_usage for select to authenticated
   using ((select private.is_admin()));
+create policy seo_ai_usage_admin_insert on public.seo_ai_usage for insert to authenticated
+  with check ((select private.is_admin()));
