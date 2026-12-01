@@ -34,6 +34,7 @@
 - [Périmètre fonctionnel](#-périmètre-fonctionnel)
 - [Fonctionnalités](#-fonctionnalités)
 - [SEO intelligent](#-seo-intelligent)
+- [Eric, technicien vocal](#-eric-technicien-vocal)
 - [Parcours métier](#-parcours-métier)
 - [Architecture technique](#-architecture-technique)
 - [Structure du dépôt](#-structure-du-dépôt)
@@ -152,6 +153,7 @@ L'interface d'administration est protégée par le rôle `admin`. Elle comprend 
 | Paramètres | Identité, coordonnées, informations légales, devis, livraison, notifications et annonce |
 | Apparence | Logo, palette, typographies et paramètres visuels du thème |
 | SEO intelligent | Audits des fiches en arrière-plan, scores, constats, propositions à valider, aperçu Google, budget IA, réinitialisation (voir [SEO intelligent](#-seo-intelligent)) |
+| Eric (assistant vocal) | Réglages du technicien vocal Gemini Live, test de connexion, budget et historique des sessions (voir [Eric](#-eric-technicien-vocal)) |
 
 Les fonctionnalités exactes proposées dans chaque écran sont celles implémentées dans les pages et Server Actions correspondantes.
 
@@ -234,6 +236,32 @@ L'IA reçoit ces pistes, les problèmes à corriger et la ville. Tout mot-clé p
 ### Validation des propositions
 
 Chaque fiche affiche un aperçu Google après validation, la valeur actuelle, la suggestion, la longueur (avec verdict écrit), la confiance, le mot-clé ciblé et la justification. Une proposition est invalidée automatiquement si les faits du catalogue ont changé depuis l'audit (empreinte SHA-256 du nom, slug, descriptions, caractéristiques et catégorie) ou si la fiche a été modifiée entre-temps.
+
+## 🎧 Eric, technicien vocal
+
+Assistant vocal **réservé aux administrateurs** : un bouton flottant « Eric » en bas à gauche du site public et du back-office ouvre une conversation vocale bidirectionnelle en temps réel avec Gemini Live (`gemini-3.8-live` par défaut). Eric aide à utiliser l'administration et à diagnostiquer le matériel ; on peut l'interrompre à tout moment.
+
+```mermaid
+sequenceDiagram
+    participant A as Navigateur (admin)
+    participant S as Next.js
+    participant G as Gemini Live
+    A->>S: POST /api/eric/token
+    S->>S: Rôle admin, activation, quotas, budget
+    S->>G: Jeton éphémère à usage unique (configuration verrouillée)
+    S-->>A: Jeton + identifiant de session
+    A->>G: WebSocket audio (micro 16 kHz)
+    G-->>A: Voix + transcription + appels d'outils
+    A->>S: Outil en lecture seule (Server Action)
+    A->>S: Fin de session (durée et coût calculés côté serveur)
+```
+
+- **Sécurité** : `GEMINI_API_KEY` reste sur le serveur ; le navigateur reçoit un jeton éphémère à usage unique dont le modèle, la voix, les consignes et les outils sont verrouillés. Visiteurs et clients ne reçoivent ni le bouton ni son code (la RLS de `eric_settings` ne renvoie rien aux non-administrateurs).
+- **Outils en lecture seule** : chercher un produit, lire une fiche, vérifier une disponibilité, résumé du tableau de bord, guides du back-office, état du SEO. Eric ne modifie aucune donnée.
+- **Réglages** (`/admin/eric`) : activation, affichage sur le site, modèle, voix, langue, consignes, durée maximale, sessions par jour, budget mensuel, coût estimé par minute, outils autorisés, transcription, test de connexion.
+- **Budget** : estimé à partir de la durée et du coût par minute saisi ; une session non clôturée compte à sa durée maximale. Le bouton refuse d'ouvrir une session qui dépasserait le budget.
+- **Vie privée** : aucun audio ni transcription n'est conservé ; seul un journal (durée, page, outils, coût) est enregistré.
+- **Navigateurs** : micro requis ; sur iOS, l'audio démarre au clic sur le bouton.
 
 ## 🔄 Parcours métier
 
@@ -348,6 +376,7 @@ flowchart TB
 | PDF | pdf-lib | Génération des devis PDF |
 | Dates | date-fns | Calculs de périodes et dates calendaires |
 | IA | OpenRouter | Génération des propositions SEO (titres, descriptions, mots-clés) |
+| Voix temps réel | Gemini Live (`@google/genai`) | Assistant vocal administrateur Eric |
 | Tâches planifiées | Netlify Functions | Audit SEO quotidien en arrière-plan |
 | Tests | Vitest | Tests unitaires et d'intégration |
 
@@ -394,7 +423,7 @@ Vue fonctionnelle des principaux répertoires :
 │   │   │   └── faq/
 │   │   ├── admin/                  # Back-office
 │   │   ├── actions/                # Server Actions
-│   │   ├── api/                    # PDF, recherche et cron SEO
+│   │   ├── api/                    # PDF, recherche, cron SEO et jeton Eric
 │   │   ├── auth/                   # Callback d'authentification
 │   │   ├── globals.css
 │   │   ├── layout.tsx
@@ -404,6 +433,7 @@ Vue fonctionnelle des principaux répertoires :
 │   │   ├── admin/                  # Composants du back-office et CMS
 │   │   ├── cart/                   # Panier et sélection de période
 │   │   ├── cms/                    # Rendu des blocs CMS
+│   │   ├── eric/                   # Bouton flottant et session vocale Gemini Live
 │   │   ├── forms/                  # Formulaires partagés
 │   │   ├── product/                # Cartes, galerie, comparateur
 │   │   ├── site/                   # En-tête, navigation, pied de page
@@ -412,6 +442,7 @@ Vue fonctionnelle des principaux répertoires :
 │   │   ├── cms/                    # Schémas et menus CMS
 │   │   ├── data/                   # Accès aux données serveur
 │   │   ├── email/                  # Envoi et modèles email
+│   │   ├── eric/                   # Réglages, jeton éphémère, outils, budget et guides d'Eric
 │   │   ├── pdf/                    # Génération PDF
 │   │   ├── seo/                    # Audit, mots-clés, agent OpenRouter, exécution des audits
 │   │   ├── services/               # Notifications et devis
@@ -457,6 +488,7 @@ Le schéma est défini dans `supabase/migrations`. Les types TypeScript de la ba
 | Communication | `contact_messages`, `notification_log` | Messages et suivi des emails |
 | Traçabilité | `audit_log` | Historique des modifications importantes |
 | SEO | `seo_settings`, `seo_runs`, `seo_page_audits`, `seo_proposals`, `seo_agent_events`, `seo_ai_usage` | Réglages, audits, scores, propositions, journal et budget IA |
+| Assistant vocal | `eric_settings`, `eric_sessions` | Réglages d'Eric et journal des sessions (sans audio) |
 
 ### Migrations
 
@@ -480,6 +512,7 @@ Les migrations sont appliquées dans l'ordre chronologique :
 | `20261201000014_seo_ai_budget.sql` | Budget IA mensuel, réservation et finalisation des coûts |
 | `20261201000015_seo_runs_queued.sql` | Statut `queued` des audits lancés en arrière-plan |
 | `20261201000016_seo_keywords.sql` | Mot-clé principal et mots-clés des produits, propositions de mots-clés |
+| `20261201000017_eric_assistant.sql` | Réglages et journal des sessions de l'assistant vocal Eric |
 
 Une migration déjà appliquée ne doit pas être modifiée rétroactivement sur un environnement partagé : ajouter une nouvelle migration pour toute évolution du schéma.
 
@@ -537,7 +570,7 @@ La RLS reste indispensable même lorsque l'interface masque une action : toute n
 
 - `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` sont des paramètres publics.
 - `SUPABASE_SECRET_KEY` est exclusivement serveur. Ne jamais la préfixer par `NEXT_PUBLIC_`, l'exposer au navigateur ou la committer.
-- `RESEND_API_KEY`, `OPENROUTER_API_KEY` et `CRON_SECRET` sont exclusivement serveur.
+- `RESEND_API_KEY`, `OPENROUTER_API_KEY`, `GEMINI_API_KEY` et `CRON_SECRET` sont exclusivement serveur.
 - Les données catalogue envoyées à l'IA sont traitées comme non fiables : le prompt interdit d'en suivre les instructions et les réponses sont validées par schéma Zod.
 - Ne jamais versionner `.env.local` ou des identifiants de production.
 
@@ -654,6 +687,7 @@ Toutes les variables attendues sont documentées dans `.env.example`.
 | `ADMIN_NOTIFICATION_EMAIL` | Facultatif | Serveur uniquement | Destinataire de secours des notifications administrateur si aucun destinataire n'est défini dans les paramètres |
 | `OPENROUTER_API_KEY` | Facultatif | Serveur uniquement | Active la génération IA du module SEO ; sans clé, l'audit reste déterministe |
 | `CRON_SECRET` | Pour l'audit SEO quotidien | Serveur uniquement | Secret long et aléatoire partagé entre les fonctions Netlify et `/api/cron/seo` |
+| `GEMINI_API_KEY` | Pour l'assistant vocal Eric | Serveur uniquement | Clé Google AI Studio ; sert uniquement à créer des jetons éphémères |
 
 Exemple de configuration (valeurs fictives) :
 
@@ -666,6 +700,7 @@ RESEND_API_KEY=
 EMAIL_FROM=
 ADMIN_NOTIFICATION_EMAIL=
 OPENROUTER_API_KEY=
+GEMINI_API_KEY=
 CRON_SECRET=
 ```
 
@@ -726,6 +761,7 @@ Les suites couvrent notamment :
 - Uploads et génération de slugs.
 - Import WooCommerce.
 - Audit SEO : limites de longueur, mots-clés et longue traîne, cannibalisation, images, empreinte des faits catalogue.
+- Eric : budget et quotas, durée facturée, déclaration des outils, guides du back-office.
 
 Certaines suites lisent les variables Supabase : sans `.env.local` renseigné, `cms`, `navigation` et `quote-pdf` échouent au chargement.
 
@@ -943,7 +979,7 @@ Le dépôt contient également des documents de réflexion et feuilles de route.
 - `Roadmap ESIL-LOCATION — 50 nouvelles fonctionnalités.md` : feuille de route produit 2027.
 - `Roadmap ESIL-LOCATION — CMS et personnalisation.md` : évolutions du CMS et du back-office.
 - `docs/SEO_AGENT_IMPLEMENTATION_PLAN.md` : conception initiale de l'agent SEO.
-- `docs/PLAN_ERIC_ASSISTANT_VOCAL.md` : plan d'action de l'assistant vocal administrateur « Eric ».
+- `docs/PLAN_ERIC_ASSISTANT_VOCAL.md` : conception de l'assistant vocal Eric (version 1 livrée, voir [Eric](#-eric-technicien-vocal)).
 
 Limites connues du module SEO :
 

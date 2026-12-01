@@ -16,6 +16,7 @@
     "import:woocommerce": "node scripts/import-woocommerce.mjs"
   },
   "dependencies": {
+    "@google/genai": "^3.6.1",
     "@hookform/resolvers": "^7.0.10",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",

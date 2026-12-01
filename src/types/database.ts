@@ -311,6 +311,18 @@ isOneToOne: false
                   Update: { "enabled"?: boolean,"id"?: number,"max_products_per_run"?: number,"monthly_ai_budget_eur"?: number,"openrouter_model"?: string,"updated_at"?: string,"updated_by"?: string | null }
                   Relationships: []
                   },
+                "eric_settings": {
+                  Row: { "allowed_tools": (string)[],"cost_per_minute_eur": number,"enabled": boolean,"id": number,"instructions": string,"language_code": string,"max_session_minutes": number,"max_sessions_per_day": number,"model": string,"monthly_budget_eur": number,"show_on_site": boolean,"show_transcript": boolean,"updated_at": string,"updated_by": string | null,"voice": string }
+                  Insert: { "allowed_tools"?: (string)[],"cost_per_minute_eur"?: number,"enabled"?: boolean,"id"?: number,"instructions"?: string,"language_code"?: string,"max_session_minutes"?: number,"max_sessions_per_day"?: number,"model"?: string,"monthly_budget_eur"?: number,"show_on_site"?: boolean,"show_transcript"?: boolean,"updated_at"?: string,"updated_by"?: string | null,"voice"?: string }
+                  Update: { "allowed_tools"?: (string)[],"cost_per_minute_eur"?: number,"enabled"?: boolean,"id"?: number,"instructions"?: string,"language_code"?: string,"max_session_minutes"?: number,"max_sessions_per_day"?: number,"model"?: string,"monthly_budget_eur"?: number,"show_on_site"?: boolean,"show_transcript"?: boolean,"updated_at"?: string,"updated_by"?: string | null,"voice"?: string }
+                  Relationships: []
+                  },
+                "eric_sessions": {
+                  Row: { "admin_id": string,"duration_seconds": number | null,"end_reason": string | null,"ended_at": string | null,"estimated_cost_eur": number | null,"id": string,"input_tokens": number | null,"max_minutes": number,"model": string,"output_tokens": number | null,"page_path": string,"started_at": string,"tools_used": (string)[] }
+                  Insert: { "admin_id": string,"duration_seconds"?: number | null,"end_reason"?: string | null,"ended_at"?: string | null,"estimated_cost_eur"?: number | null,"id"?: string,"input_tokens"?: number | null,"max_minutes": number,"model": string,"output_tokens"?: number | null,"page_path"?: string,"started_at"?: string,"tools_used"?: (string)[] }
+                  Update: { "admin_id"?: string,"duration_seconds"?: number | null,"end_reason"?: string | null,"ended_at"?: string | null,"estimated_cost_eur"?: number | null,"id"?: string,"input_tokens"?: number | null,"max_minutes"?: number,"model"?: string,"output_tokens"?: number | null,"page_path"?: string,"started_at"?: string,"tools_used"?: (string)[] }
+                  Relationships: []
+                  },
                 "seo_ai_usage": {
                   Row: { "cost_eur": number,"cost_status": string,"cost_usd": number | null,"created_at": string,"id": string,"input_tokens": number | null,"model": string,"output_tokens": number | null,"product_id": string | null,"run_id": string | null,"usd_to_eur_rate": number | null }
                   Insert: { "cost_eur": number,"cost_status"?: string,"cost_usd"?: number | null,"created_at"?: string,"id"?: string,"input_tokens"?: number | null,"model": string,"output_tokens"?: number | null,"product_id"?: string | null,"run_id"?: string | null,"usd_to_eur_rate"?: number | null }

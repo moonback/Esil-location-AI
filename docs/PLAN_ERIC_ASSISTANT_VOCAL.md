@@ -1,6 +1,8 @@
 # Plan d'action — Eric, technicien vocal (Gemini Live)
 
-1er décembre 2026 · statut : **à valider avant développement** · roadmap n° 51
+1er décembre 2026 · statut : **version 1 implémentée** (lots 1 à 5 ; la recette multi-navigateurs du lot 6 reste à faire) · roadmap n° 51
+
+Écart avec le plan : le coût est estimé à partir de la durée et d'un coût par minute saisi dans les réglages (pas de tarif Gemini Live codé en dur).
 
 ## 1. Objectif
 

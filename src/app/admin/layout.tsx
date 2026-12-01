@@ -5,7 +5,9 @@ import { MobileAdminNav } from "@/components/admin/mobile-admin-nav";
 import { NotificationsMenu } from "@/components/admin/notifications";
 import { AdminNav } from "@/components/admin/sidebar";
 import { Logo } from "@/components/site/logo";
+import { EricButton } from "@/components/eric/eric-button";
 import { requireAdmin } from "@/lib/auth";
+import { getEricSettings } from "@/lib/eric/server";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: { default: "Administration", template: "%s | Admin ESIL-LOCATION" }, robots: { index: false, follow: false } };
@@ -14,10 +16,11 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   // Every admin page is behind this check; each Server Action re-checks the role too, and RLS backs both.
   const { profile } = await requireAdmin();
   const db = await createClient();
-  const [pending, accepted, messages] = await Promise.all([
+  const [pending, accepted, messages, eric] = await Promise.all([
     db.from("quote_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
     db.from("quotes").select("id, rentals(id)", { count: "exact" }).eq("status", "accepted"),
     db.from("contact_messages").select("id", { count: "exact", head: true }).eq("is_read", false),
+    getEricSettings(db),
   ]);
   const toConfirm = (accepted.data ?? []).filter((q) => !q.rentals).length; // rentals.quote_id is unique: one-to-one
   const initials = ((profile.first_name?.[0] ?? "") + (profile.last_name?.[0] ?? "")).toUpperCase() || "A";
@@ -49,6 +52,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         </aside>
         <main id="contenu" className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
+      {eric?.enabled ? <EricButton placement="admin" /> : null}
     </div>
   );
 }

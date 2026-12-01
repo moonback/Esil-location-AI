@@ -12,6 +12,7 @@ La plateforme actuelle couvre déjà le catalogue, le panier, les devis, l'espac
 | Mots-clés et longue traîne | Mot-clé principal et mots-clés secondaires par fiche, recherche de longue traîne fondée sur le catalogue, détection de cannibalisation et de titres en double |
 | Agent IA OpenRouter | Titres, descriptions et mots-clés générés selon une méthode SEO, garde-fou contre les mots-clés inventés, budget mensuel, modèles gratuits sans décompte |
 | SEO technique | Données structurées entreprise, site, produit et fil d'Ariane ; recherche et filtres en noindex ; pagination avec titre et URL canonique propres |
+| Eric, technicien vocal (v1) | Bouton flottant admin sur le site et le back-office, voix bidirectionnelle Gemini Live, 6 outils en lecture seule, réglages, budget et historique dans `/admin/eric` |
 
 ## Vue d'ensemble
 
@@ -103,7 +104,7 @@ Objectif : faire du référencement naturel le premier canal d'acquisition et ou
 
 | N° | Fonctionnalité | Valeur pour l'activité | Effort |
 | --- | --- | --- | --- |
-| 51 | **Eric, technicien vocal** : bouton flottant réservé aux administrateurs (site et back-office), conversation vocale bidirectionnelle Gemini Live, réglages dans l'administration — voir `docs/PLAN_ERIC_ASSISTANT_VOCAL.md` | Aide immédiate à la manipulation de l'admin et au diagnostic, mains libres | L — plus de 3 semaines |
+| 51 | ✅ *Version 1 livrée le 1er décembre 2026.* **Eric, technicien vocal** : bouton flottant réservé aux administrateurs (site et back-office), conversation vocale bidirectionnelle Gemini Live, réglages dans l'administration — voir `docs/PLAN_ERIC_ASSISTANT_VOCAL.md` | Aide immédiate à la manipulation de l'admin et au diagnostic, mains libres | L — plus de 3 semaines |
 | 52 | Audit SEO des pages catégories, pages CMS et articles de blog | Couvre tout le site, pas seulement les fiches | M — 1 à 3 semaines |
 | 53 | Connexion Google Search Console : positions, clics, impressions par page et par requête | Priorise sur des données réelles | M — 1 à 3 semaines |
 | 54 | Volumes de recherche des mots-clés (API d'outil SEO) | Choisit les mots-clés qui apportent du trafic | M — 1 à 3 semaines |
