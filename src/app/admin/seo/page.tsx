@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { CheckCircle2, Clock3, FileSearch, Sparkles } from "lucide-react";
-import { applySeoProposal, rejectSeoProposal, runSeoAudit } from "@/app/actions/admin-seo";
+import { applySeoProposal, rejectSeoProposal } from "@/app/actions/admin-seo";
 import { ActionButton } from "@/components/admin/action-button";
+import { SeoAuditLauncher } from "@/components/admin/seo-audit-launcher";
 import { AdminHeader, DataTable, Panel } from "@/components/admin/ui";
 import { createClient } from "@/lib/supabase/server";
 import { OpenRouterModelSettings, type OpenRouterModelOption } from "@/components/admin/openrouter-model-settings";
@@ -64,7 +65,7 @@ export default async function AdminSeoPage() {
           selectedModel={settings?.openrouter_model ?? "openai/gpt-4.1-mini"}
           models={models}
           apiKeyConfigured={Boolean(process.env.OPENROUTER_API_KEY)}
-        /><ActionButton action={runSeoAudit} size="lg"><FileSearch /> Lancer un audit</ActionButton></>}
+        /><SeoAuditLauncher placement="header" /></>}
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -108,9 +109,7 @@ export default async function AdminSeoPage() {
               <p className="text-sm text-muted-foreground">Comparez la valeur actuelle à la suggestion IA avant de décider.</p>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full bg-brass/10 px-3 py-1 text-xs font-semibold text-brass">{proposals.length} à examiner</span>
-                <ActionButton action={runSeoAudit} size="lg" variant="outline">
-                  <FileSearch /> Relancer un audit
-                </ActionButton>
+                <SeoAuditLauncher placement="proposals" />
               </div>
             </div>
             <div className="space-y-4">
