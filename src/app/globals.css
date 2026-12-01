@@ -396,3 +396,48 @@
     transform: none;
   }
 }
+
+
+/* Two-tone ESIL-LOCATION wordmark with a sequential letter reveal. */
+@layer components {
+  .esil-brand-name {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+
+  .esil-brand-word {
+    display: inline-block;
+    white-space: nowrap;
+  }
+
+  .esil-brand-letter {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(9px);
+    filter: blur(3px);
+    animation: esil-letter-reveal 520ms cubic-bezier(0.2, 0.75, 0.25, 1) forwards;
+  }
+
+  .esil-brand-separator {
+    color: var(--brass);
+    display: inline-block;
+    opacity: 0;
+    animation: esil-brand-reveal 450ms ease 520ms forwards;
+  }
+}
+
+@keyframes esil-letter-reveal {
+  from { opacity: 0; transform: translateY(9px); filter: blur(3px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esil-brand-letter,
+  .esil-brand-separator {
+    animation: none !important;
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
