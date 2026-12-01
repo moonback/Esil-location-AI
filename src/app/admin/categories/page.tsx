@@ -58,12 +58,12 @@ export default async function AdminCategoriesPage() {
                 </div>
               </td>
               <td>
-                <div className="bg-linen relative h-10 w-14 overflow-hidden rounded-md">
+                <div className="relative h-12 w-[4.25rem] overflow-hidden rounded-lg border border-[#e9e4da] bg-[#f1eee8]">
                   {c.image_url ? <Image src={c.image_url} alt="" fill sizes="56px" className="object-cover" /> : <ImageOff className="text-sand absolute inset-0 m-auto size-4" />}
                 </div>
               </td>
-              <td className="font-medium" style={{ paddingLeft: `${0.5 + depth(c.id) * 1.5}rem` }}>{depth(c.id) > 0 && <span className="text-muted-foreground" aria-hidden>↳ </span>}{c.name}</td>
-              <td className="text-muted-foreground">{c.slug}</td>
+              <td className="font-semibold text-[#29261f]" style={{ paddingLeft: `${0.5 + depth(c.id) * 1.5}rem` }}>{depth(c.id) > 0 && <span className="text-muted-foreground" aria-hidden>↳ </span>}{c.name}</td>
+              <td className="font-mono text-xs text-[#8a847a]">{c.slug}</td>
               <td>{c.products[0]?.count ?? 0}</td>
               <td>
                 <span className={c.is_active ? "rounded bg-[#e7f3e8] px-2 py-0.5 text-[#24622b]" : "bg-muted text-muted-foreground rounded px-2 py-0.5"}>{c.is_active ? "Active" : "Masquée"}</span>
