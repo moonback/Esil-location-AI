@@ -17,13 +17,47 @@ export async function executeSeoAudit(
   if (settingsError || !settings) return fail(settingsError ?? { message: "Paramètres SEO introuvables." });
 
   const idempotencyKey = `${triggerSource}:${triggerSource === "cron" ? new Date().toISOString().slice(0, 10) : crypto.randomUUID()}`;
-  const { data: run, error: runError } = await db.from("seo_runs").insert({
+  const startedAt = new Date().toISOString();
+  const { data: insertedRun, error: runError } = await db.from("seo_runs").insert({
     trigger_source: triggerSource,
     status: "running",
     idempotency_key: idempotencyKey,
-    started_at: new Date().toISOString(),
+    started_at: startedAt,
   }).select("id").single();
-  if (runError || !run) return fail(runError ?? { message: "Impossible de démarrer l'audit SEO." });
+
+  let runId = insertedRun?.id;
+  if (runError?.code === "23505" && triggerSource === "cron") {
+    const { data: existingRun, error: existingError } = await db.from("seo_runs")
+      .select("id, status, started_at")
+      .eq("idempotency_key", idempotencyKey)
+      .maybeSingle();
+    if (existingError || !existingRun) return fail(existingError ?? runError);
+
+    if (existingRun.status === "completed") {
+      return { ok: true, data: { runId: existingRun.id }, message: "L'audit SEO quotidien a déjà été effectué." };
+    }
+    const isRecentRun = existingRun.status === "running" && existingRun.started_at &&
+      Date.now() - new Date(existingRun.started_at).getTime() < 2 * 60 * 1000;
+    if (isRecentRun) {
+      return { ok: true, data: { runId: existingRun.id }, message: "L'audit SEO quotidien est déjà en cours." };
+    }
+
+    const { data: restartedRun, error: restartError } = await db.from("seo_runs")
+      .update({ status: "running", started_at: startedAt, finished_at: null, error_message: null, summary: {} })
+      .eq("id", existingRun.id)
+      .eq("status", existingRun.status)
+      .select("id")
+      .maybeSingle();
+    if (restartError) return fail(restartError);
+    runId = restartedRun?.id;
+    if (!runId) {
+      return { ok: true, data: { runId: existingRun.id }, message: "L'audit SEO quotidien est déjà en cours." };
+    }
+  } else if (runError || !insertedRun) {
+    return fail(runError ?? { message: "Impossible de démarrer l'audit SEO." });
+  }
+
+  if (!runId) return fail({ message: "Identifiant d'exécution SEO manquant." });
 
   try {
     const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
@@ -82,7 +116,7 @@ export async function executeSeoAudit(
       let aiSuggestions: typeof audit.suggestions = [];
       if (process.env.OPENROUTER_API_KEY && usdToEurRate !== null && maxRequestCostEur !== null && !budgetBlocked && aiCallsThisRun < maxAiCallsPerRun) {
         const { data: reservationId, error: reservationError } = await db.rpc("reserve_seo_ai_usage", {
-          p_run_id: run.id,
+          p_run_id: runId,
           p_product_id: product.id,
           p_model: settings.openrouter_model,
           p_max_cost_eur: maxRequestCostEur,
@@ -142,7 +176,7 @@ export async function executeSeoAudit(
         : audit.suggestions;
       const sourceHash = hashSeoProductSource(normalized);
       const { data: savedAudit, error: auditError } = await db.from("seo_page_audits").insert({
-        run_id: run.id,
+        run_id: runId,
         product_id: product.id,
         url: `${publicEnv.siteUrl}/produits/${product.slug}`,
         page_type: "product",
@@ -201,21 +235,21 @@ export async function executeSeoAudit(
         ai_currency_rate_available: usdToEurRate !== null,
         publication: "manual_approval_required",
       },
-    }).eq("id", run.id);
+    }).eq("id", runId);
     if (updateError) throw updateError;
 
     await db.from("seo_agent_events").insert({
-      run_id: run.id,
+      run_id: runId,
       event_type: "audit_completed",
       status: "success",
       message: `Audit terminé : ${products?.length ?? 0} fiche(s), ${findingsCount} constat(s), ${proposalsCount} proposition(s), ${aiFailures} échec(s) IA. Budget IA : ${monthlySpendEur.toFixed(2)} € / ${monthlyBudgetEur.toFixed(2)} € ce mois.`,
     });
     revalidatePath("/admin/seo");
-    return { ok: true, data: { runId: run.id }, message: `Audit terminé : ${products?.length ?? 0} fiche(s) analysée(s), ${proposalsCount} proposition(s) à examiner. Budget IA : ${monthlySpendEur.toFixed(2)} € / ${monthlyBudgetEur.toFixed(2)} € ce mois.` };
+    return { ok: true, data: { runId: runId }, message: `Audit terminé : ${products?.length ?? 0} fiche(s) analysée(s), ${proposalsCount} proposition(s) à examiner. Budget IA : ${monthlySpendEur.toFixed(2)} € / ${monthlyBudgetEur.toFixed(2)} € ce mois.` };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Erreur inattendue pendant l'audit SEO.";
-    await db.from("seo_runs").update({ status: "failed", finished_at: new Date().toISOString(), error_message: message }).eq("id", run.id);
-    await db.from("seo_agent_events").insert({ run_id: run.id, event_type: "audit_failed", status: "error", message: message.slice(0, 2000) });
+    await db.from("seo_runs").update({ status: "failed", finished_at: new Date().toISOString(), error_message: message }).eq("id", runId);
+    await db.from("seo_agent_events").insert({ run_id: runId, event_type: "audit_failed", status: "error", message: message.slice(0, 2000) });
     return { ok: false, error: "L'audit SEO a échoué. Consultez l'historique pour plus de détails." };
   }
 }
