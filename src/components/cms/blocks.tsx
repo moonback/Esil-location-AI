@@ -49,18 +49,18 @@ function SectionHead({ id, title, link }: { id: string; title: string; link?: { 
   );
 }
 
-async function BlockView({ block, first }: { block: Block; first: boolean }) {
+async function BlockView({ block, first, home }: { block: Block; first: boolean; home: boolean }) {
   const anchor = block.anchor || undefined;
   const titleId = `b-${block.id}`;
   switch (block.type) {
     case "hero":
       return (
-        <section id={anchor} className="cms-hero bg-ink relative isolate min-h-[34rem] scroll-mt-20 overflow-hidden sm:min-h-[40rem]">
+        <section id={anchor} className={cn("cms-hero bg-ink relative isolate scroll-mt-20 overflow-hidden", home ? "min-h-[29rem] sm:min-h-[34rem] lg:min-h-[37rem]" : "min-h-[34rem] sm:min-h-[40rem]")}>
           {block.image && <Picture image={block.image} sizes="100vw" priority={first} className="cms-hero__image -z-20 opacity-60" />}
           <div className="cms-hero__shade absolute inset-0 -z-10" aria-hidden />
           <div className="cms-hero__glow cms-hero__glow--one" aria-hidden />
           <div className="cms-hero__glow cms-hero__glow--two" aria-hidden />
-          <div className="cms-hero__content text-paper relative mx-auto flex min-h-[34rem] max-w-7xl flex-col justify-center px-4 py-20 sm:min-h-[40rem] sm:px-6 sm:py-28">
+          <div className={cn("cms-hero__content text-paper relative mx-auto flex max-w-7xl flex-col justify-center px-4 sm:px-6", home ? "min-h-[29rem] py-16 sm:min-h-[34rem] sm:py-20 lg:min-h-[37rem]" : "min-h-[34rem] py-20 sm:min-h-[40rem] sm:py-28")}>
             {block.eyebrow && <p className="cms-hero__eyebrow text-brass mb-4 flex items-center gap-3 text-sm"><span className="bg-brass h-px w-8" aria-hidden /> {block.eyebrow}</p>}
             {first ? <h1 className="cms-hero__title max-w-3xl text-[2.7rem] leading-[1.02] tracking-[-0.04em] sm:text-7xl"><Highlight text={block.title} /></h1> : <h2 className="cms-hero__title max-w-3xl text-[2.4rem] leading-[1.04] tracking-[-0.035em] sm:text-6xl"><Highlight text={block.title} /></h2>}
             {block.text && <p className="cms-hero__text text-paper/80 mt-6 max-w-2xl text-base leading-8 sm:text-lg">{block.text}</p>}
@@ -77,7 +77,7 @@ async function BlockView({ block, first }: { block: Block; first: boolean }) {
 
     case "text":
       return (
-        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className={cn("mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6", block.image && "grid items-center gap-12 lg:grid-cols-2")}>
+        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className={cn("mx-auto max-w-7xl scroll-mt-20 px-4 sm:px-6", home ? "py-14 sm:py-16 lg:py-20" : "py-16", block.image && "grid items-center gap-10 lg:grid-cols-2")}>
           {block.image && (
             <div className={cn("relative aspect-[4/3] overflow-hidden rounded-lg", block.image_side === "right" && "lg:order-2")}>
               <Picture image={block.image} sizes="(min-width: 1024px) 50vw, 100vw" />
@@ -131,7 +131,7 @@ async function BlockView({ block, first }: { block: Block; first: boolean }) {
 
     case "cta":
       return (
-        <section id={anchor} aria-labelledby={titleId} className="bg-ink text-paper scroll-mt-20 py-16">
+        <section id={anchor} aria-labelledby={titleId} className={cn("bg-ink text-paper scroll-mt-20", home ? "py-12 sm:py-14" : "py-16")}>
           <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
             <h2 id={titleId} className="text-3xl sm:text-4xl">{block.title}</h2>
             {block.text && <p className="text-paper/75 mt-4 text-lg">{block.text}</p>}
@@ -181,16 +181,16 @@ async function BlockView({ block, first }: { block: Block; first: boolean }) {
         );
       }
       return (
-        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6">
+        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className={cn("mx-auto max-w-7xl scroll-mt-20 px-4 sm:px-6", home ? "py-12 sm:py-14 lg:py-16" : "py-16")}>
           <SectionHead id={titleId} title={block.title} link={{ label: block.link_label, href: block.link_href }} />
-          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+          <ul className={cn("grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6", home && "gap-3 sm:gap-4")}>
             {categories.map((c) => (
               <li key={c.id}>
-                <Link href={`/catalogue?categorie=${c.slug}`} className="group block overflow-hidden rounded-lg border bg-white">
-                  <div className="bg-linen relative aspect-[4/3] overflow-hidden">
-                    {c.image_url && <Image src={c.image_url} alt="" fill sizes="(min-width: 1024px) 16vw, 50vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />}
+                <Link href={`/catalogue?categorie=${c.slug}`} className={cn("group block overflow-hidden rounded-xl border border-border/70 bg-white shadow-[0_8px_24px_rgba(27,24,18,0.035)] transition-all duration-300 hover:-translate-y-1 hover:border-brass/60 hover:shadow-[0_18px_36px_rgba(27,24,18,0.09)]", home && "rounded-2xl")}>
+                  <div className={cn("bg-linen relative aspect-[4/3] overflow-hidden", home && "aspect-[5/4] sm:aspect-[4/5]")}>
+                    {c.image_url ? <Image src={c.image_url} alt="" fill sizes="(min-width: 1024px) 16vw, 50vw" className="object-cover transition-transform duration-700 group-hover:scale-110" /> : <div className="grid h-full place-items-center bg-[radial-gradient(ellipse_at_center,var(--color-card),var(--color-linen))]"><CategoryIcon slug={c.slug} className="size-12 text-brass/70" /></div>}
                   </div>
-                  <p className="group-hover:text-brass-deep px-3 py-3 text-center text-sm font-medium">{c.name}</p>
+                  <p className="group-hover:text-brass-deep px-3 py-3 text-center text-sm font-semibold tracking-[-0.01em] sm:py-4">{c.name}</p>
                 </Link>
               </li>
             ))}
@@ -204,7 +204,7 @@ async function BlockView({ block, first }: { block: Block; first: boolean }) {
         return (
           <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="bg-ink text-paper scroll-mt-20 py-16">
             <div className="mx-auto max-w-7xl px-4 sm:px-6">
-              {block.title && <h2 id={titleId} className="mb-12 text-center text-3xl">{block.title}</h2>}
+              {block.title && <h2 id={titleId} className={cn("text-center", home ? "mb-9 text-2xl sm:mb-10 sm:text-3xl" : "mb-12 text-3xl")}>{block.title}</h2>}
               <ol className="relative grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
                 {block.items.map((step, i) => (
                   <li key={i} className="relative text-center">
@@ -219,8 +219,8 @@ async function BlockView({ block, first }: { block: Block; first: boolean }) {
         );
       }
       return (
-        <section id={anchor} aria-label={block.title || undefined} className="scroll-mt-20 border-b bg-white">
-          <ul className="mx-auto grid max-w-7xl gap-6 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+        <section id={anchor} aria-label={block.title || undefined} className={cn("scroll-mt-20 border-b bg-white", home && "border-t border-border/60")}>
+          <ul className={cn("mx-auto grid max-w-7xl gap-6 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-4", home && "gap-5 py-8 lg:py-9")}>
             {block.items.map(({ icon, title, text }, i) => {
               const Icon = ICONS[icon];
               return (
@@ -435,12 +435,12 @@ export function FaqList({ items }: { items: { id: string; question: string; answ
 }
 
 /** Renders a page's blocks, adding an h1 from `title` when the page does not open with a hero. */
-export function Blocks({ blocks, title }: { blocks: Block[]; title?: string }) {
+export function Blocks({ blocks, title, home = false }: { blocks: Block[]; title?: string; home?: boolean }) {
   const needsTitle = !!title && blocks[0]?.type !== "hero";
   return (
-    <>
+    <div className={home ? "cms-home" : undefined}>
       {needsTitle && <h1 className="mx-auto max-w-7xl px-4 pt-12 text-4xl sm:px-6 sm:text-5xl">{title}</h1>}
-      {blocks.map((block, i) => <BlockView key={block.id} block={block} first={i === 0 && !needsTitle} />)}
-    </>
+      {blocks.map((block, i) => <BlockView key={block.id} block={block} first={i === 0 && !needsTitle} home={home} />)}
+    </div>
   );
 }
