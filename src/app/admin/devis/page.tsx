@@ -33,9 +33,9 @@ export default async function AdminQuotesPage({ searchParams }: PageProps<"/admi
       <Panel>
         <form className="mb-4 flex flex-wrap gap-2" action="/admin/devis">
           <label htmlFor="q-q" className="sr-only">Rechercher par numéro de devis</label>
-          <input id="q-q" name="q" defaultValue={q} placeholder="Numéro de devis…" className="border-input h-9 min-w-56 flex-1 rounded-md border bg-white px-3 text-sm" />
+          <input id="q-q" name="q" defaultValue={q} placeholder="Numéro de devis…" className="border-input h-11 min-w-56 flex-1 rounded-lg border border-[#e4ded2] bg-[#fffefa] px-3 text-sm shadow-sm focus-visible:ring-2 focus-visible:ring-[#c7a45b]/30" />
           <label htmlFor="q-st" className="sr-only">Statut</label>
-          <select id="q-st" name="statut" defaultValue={status ?? ""} className="border-input h-9 rounded-md border bg-white px-2 text-sm">
+          <select id="q-st" name="statut" defaultValue={status ?? ""} className="border-input h-11 rounded-lg border border-[#e4ded2] bg-[#fffefa] px-3 text-sm shadow-sm">
             <option value="">Tous statuts</option>
             {Object.entries(quoteStatus).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
           </select>
@@ -44,7 +44,7 @@ export default async function AdminQuotesPage({ searchParams }: PageProps<"/admi
         <DataTable head={["N° devis", "Client", "Date", "Validité", "Statut", "Total", "Actions"]} empty={quotes?.length ? undefined : "Aucun devis ne correspond."}>
           {(quotes ?? []).map((qt) => (
             <tr key={qt.id}>
-              <td className="font-medium">{qt.quote_number}</td>
+              <td className="font-semibold text-[#29261f]">{qt.quote_number}</td>
               <td>{qt.quote_requests.first_name} {qt.quote_requests.last_name}</td>
               <td className="whitespace-nowrap">{frDate(qt.issue_date)}</td>
               <td className="whitespace-nowrap">{frDate(qt.valid_until)}</td>
