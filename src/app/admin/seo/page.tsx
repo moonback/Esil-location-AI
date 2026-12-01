@@ -19,11 +19,15 @@ export default async function AdminSeoPage() {
   const [{ data: settings }, { data: runs }, { data: proposals }, { count: pendingCount }, { count: productCount }] = await Promise.all([
     db.from("seo_settings").select("*").eq("id", 1).maybeSingle(),
     db.from("seo_runs").select("id, status, created_at, finished_at, products_audited, findings_count, proposals_count").order("created_at", { ascending: false }).limit(10),
-    db.from("seo_proposals").select("id, field_name, current_value, proposed_value, rationale, priority, confidence, created_at, products(name, slug)").eq("status", "pending").order("created_at", { ascending: false }).limit(50),
+    db.from("seo_proposals").select("id, product_id, field_name, current_value, proposed_value, rationale, priority, confidence, created_at").eq("status", "pending").order("created_at", { ascending: false }).limit(50),
     db.from("seo_proposals").select("id", { count: "exact", head: true }).eq("status", "pending"),
     db.from("products").select("id", { count: "exact", head: true }).eq("is_active", true),
   ]);
 
+  const proposalProducts = proposals?.length
+    ? await db.from("products").select("id, name, slug").in("id", proposals.map((proposal) => proposal.product_id))
+    : { data: [] as { id: string; name: string; slug: string }[] };
+  const productById = new Map((proposalProducts.data ?? []).map((product) => [product.id, product]));
   const lastRun = runs?.[0];
   return (
     <>
@@ -68,7 +72,7 @@ export default async function AdminSeoPage() {
       <Panel title="Propositions en attente" className="mt-6">
         <DataTable head={["Fiche", "Champ", "Valeur actuelle", "Proposition", "Priorité", "Action"]} empty={proposals?.length ? undefined : "Aucune proposition à valider. Lancez un audit pour analyser les fiches actives."}>
           {(proposals ?? []).map((proposal) => {
-            const product = Array.isArray(proposal.products) ? proposal.products[0] : proposal.products;
+            const product = productById.get(proposal.product_id);
             return (
               <tr key={proposal.id}>
                 <td className="min-w-40">
