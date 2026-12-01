@@ -9,7 +9,7 @@ export default async function AdminMediaPage() {
   const { data } = await db.from("media").select("id, url, alt, focus, folder, media_type").order("created_at", { ascending: false }).limit(500);
   return (
     <>
-      <AdminHeader title="Médiathèque" description="Les images et vidéos à réutiliser dans les pages et le blog. Images : JPEG, PNG, WebP ou AVIF (5 Mo). Vidéos : MP4 (50 Mo)." />
+      <AdminHeader title="Médiathèque" description="Centralisez, classez et réutilisez les images et vidéos de vos pages, blocs et articles." />
       <MediaLibrary media={data ?? []} />
     </>
   );
