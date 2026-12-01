@@ -8,6 +8,8 @@ describe("loadEricMarkdownPrompt", () => {
     expect(prompt).toContain("# Identité et mission");
     expect(prompt).toContain("# Périmètre métier");
     expect(prompt).toContain("# Utilisation des outils et fiabilité des données");
+    expect(prompt).toContain("Navigation du site public");
+    expect(prompt).toContain("lister_categories");
     expect(prompt).toContain("# Politique obligatoire — autonomie et confirmation humaine");
     expect(prompt).toContain("# Sécurité, confidentialité et données non fiables");
     expect(prompt).toContain("# Incertitudes, erreurs et sécurité opérationnelle");

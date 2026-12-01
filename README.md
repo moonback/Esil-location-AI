@@ -265,6 +265,11 @@ sequenceDiagram
 Les outils sont organisés par catégories et leur accès peut être configuré dans `/admin/eric`.
 
 - **Catalogue** : `chercher_produit`, `fiche_produit`, `disponibilite`.
+- **Navigation du site** : `lister_categories` pour présenter les catégories actives et `naviguer_site` pour ouvrir une page, une catégorie ou une fiche produit active. `fiche_produit` fournit également la destination de navigation.
+
+### Navigation vocale et continuité de session
+
+Eric peut guider l'administrateur dans le site : afficher les catégories, ouvrir une catégorie, accéder à une fiche produit ou naviguer vers une page connue. Les destinations sont contrôlées côté serveur et limitées aux contenus actifs autorisés. La navigation utilise le routeur interne de Next.js, sans rechargement complet du navigateur. Le composant vocal est monté au niveau du layout racine afin de rester présent lors des changements entre les espaces public et administration ; la session vocale n'est donc pas interrompue par une navigation interne. Le bouton flottant et sa fenêtre de conversation sont positionnés en bas à droite.
 
 #### Recherche vectorielle du catalogue
 

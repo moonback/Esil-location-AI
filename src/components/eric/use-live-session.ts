@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { LiveServerMessage, Session } from "@google/genai";
 import { endEricSession, runEricToolAction } from "@/app/actions/eric";
 
@@ -28,6 +29,7 @@ const rateOf = (mimeType: string | undefined) => Number(/rate=(\d+)/.exec(mimeTy
 
 /** One Gemini Live voice session: microphone in, audio out, barge-in, transcripts and server-side tools. */
 export function useEricSession() {
+  const router = useRouter();
   const [status, setStatus] = useState<EricStatus>("idle");
   const [error, setError] = useState<string | null>(null);
   const [lines, setLines] = useState<EricLine[]>([]);
@@ -144,9 +146,15 @@ export function useEricSession() {
         const output = await runEricToolAction(sessionId, call.name ?? "", call.args ?? {}).catch(() => ({ erreur: "Outil indisponible." }));
         return { id: call.id, name: call.name, response: output };
       }));
-      if (!endingRef.current) sessionRef.current?.sendToolResponse({ functionResponses: responses });
+      const destination = responses
+        .map((item) => item.response.navigateTo)
+        .find((value): value is string => typeof value === "string" && value.startsWith("/") && !value.startsWith("//"));
+      if (!endingRef.current) {
+        sessionRef.current?.sendToolResponse({ functionResponses: responses });
+        if (destination) window.setTimeout(() => router.push(destination), 700);
+      }
     }
-  }, [appendLine, play, stopPlayback]);
+  }, [appendLine, play, router, stopPlayback]);
 
   const start = useCallback(async () => {
     if (startingRef.current || sessionRef.current) return;
