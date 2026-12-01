@@ -10,15 +10,15 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         <Logo />
       </header>
       <main className="mx-auto grid w-full max-w-6xl flex-1 items-center px-4 pb-12 sm:px-6">
-        <div className="grid overflow-hidden rounded-xl bg-white shadow-2xl lg:grid-cols-2">
-          <div className="bg-ink relative isolate hidden flex-col items-center justify-center p-12 text-center lg:flex">
+        <div className="grid overflow-hidden rounded-[1.5rem] border border-white/10 bg-[#fffefa] shadow-[0_28px_90px_rgba(0,0,0,0.28)] lg:grid-cols-2">
+          <div className="bg-ink relative isolate hidden min-h-[38rem] flex-col items-center justify-center p-12 text-center lg:flex">
             <Image src="https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?w=1400&q=75" alt="" fill sizes="50vw" className="-z-10 object-cover opacity-40" />
             <Emblem className="size-20" />
             <p className="font-heading text-paper mt-5 text-3xl font-bold">ESIL-LOCATION</p>
             <p className="text-paper/70 mt-1 text-sm">Location de matériel événementiel</p>
             <p className="text-paper/85 mt-10 max-w-xs">Connectez-vous pour accéder à votre espace client : demandes, devis et suivi.</p>
           </div>
-          <div className="p-6 sm:p-10">
+          <div className="p-6 sm:p-12">
             <AuthTabs />
             <div className="mt-8">{children}</div>
           </div>
