@@ -79,10 +79,12 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
   const titleId = `b-${block.id}`;
   switch (block.type) {
     case "hero": {
-      const heroImages = block.images.length ? block.images : block.image ? [block.image] : [];
+      const mediaMode = block.media_mode ?? "image";
+      const heroImages = mediaMode === "carousel" ? block.images : mediaMode === "image" && block.image ? [block.image] : [];
+      const heroVideo = mediaMode === "video" ? block.video : null;
       return (
         <section id={anchor} className={cn("cms-hero bg-ink relative isolate scroll-mt-20 overflow-hidden", home ? "min-h-[29rem] sm:min-h-[34rem] lg:min-h-[37rem]" : "min-h-[34rem] sm:min-h-[40rem]")}>
-          <HeroMedia images={heroImages} video={block.video} autoplay={block.autoplay} interval={block.interval} priority={first} />
+          <HeroMedia images={heroImages} video={heroVideo} autoplay={block.autoplay} interval={block.interval} priority={first} />
           <div className="cms-hero__shade absolute inset-0 -z-10" aria-hidden />
           <div className="cms-hero__glow cms-hero__glow--one" aria-hidden />
           <div className="cms-hero__glow cms-hero__glow--two" aria-hidden />
