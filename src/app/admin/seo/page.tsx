@@ -91,8 +91,8 @@ export default async function AdminSeoPage() {
         <div className="flex items-start gap-3">
           <Sparkles className="text-brass mt-0.5 size-5 shrink-0" />
           <div className="space-y-1 text-sm">
-            <p className="font-medium">OpenRouter sélectionnable ; génération IA pas encore activée dans le moteur d’audit.</p>
-            <p className="text-muted-foreground">Les contrôles utilisent les informations déjà présentes dans le catalogue. Chaque modification SEO doit être validée explicitement ci-dessous. L'agent ne publie rien de lui-même.</p>
+            <p className="font-medium">{process.env.OPENROUTER_API_KEY ? `Génération IA active avec OpenRouter (${settings?.openrouter_model ?? "modèle par défaut"}).` : "OpenRouter configuré ; ajoutez la clé API serveur pour activer la génération IA."}</p>
+            <p className="text-muted-foreground">Les propositions IA sont fondées sur les informations du catalogue. En cas d’indisponibilité OpenRouter, l’audit conserve les suggestions déterministes. Chaque modification doit être validée explicitement ; aucune publication automatique.</p>
             <p className="text-muted-foreground">Automatisation cloud : non configurée à cette étape · Limite par audit : {settings?.max_products_per_run ?? 25} fiches.</p>
           </div>
         </div>
