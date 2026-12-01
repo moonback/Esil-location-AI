@@ -46,17 +46,17 @@ export default async function AdminNavigationPage() {
     <>
       <AdminHeader title="Navigation" description="Menu principal (méga menu), pied de page, filtres du catalogue et bouton de contact." />
       <div className="space-y-6">
-        <Panel title="Menu principal">
+        <Panel title="Menu principal" description="Structurez les entrées et sous-menus visibles dans l’en-tête du site.">
           {!main.success && <p className="text-destructive mb-3 text-sm">Le menu enregistré était illisible : il a été remplacé par le menu par défaut.</p>}
           <MainMenuEditor initial={main.success ? main.data : FALLBACK_MAIN} opts={opts} />
         </Panel>
-        <Panel title="Pied de page">
+        <Panel title="Pied de page" description="Organisez les liens utiles et les rubriques du pied de page.">
           <FooterMenuEditor initial={footer.success ? footer.data : FALLBACK_FOOTER} opts={opts} />
         </Panel>
-        <Panel title="Filtres du catalogue">
+        <Panel title="Filtres du catalogue" description="Choisissez les caractéristiques proposées comme filtres aux visiteurs.">
           <FiltersEditor available={featureLabels} initial={settings?.catalog_filters ?? []} />
         </Panel>
-        <Panel title="Bouton de contact flottant">
+        <Panel title="Bouton de contact flottant" description="Configurez le raccourci de contact affiché sur les pages publiques.">
           <ContactEditor initial={floatingContactSchema.safeParse(settings?.floating_contact).data ?? floatingContactSchema.parse({})} />
         </Panel>
       </div>
