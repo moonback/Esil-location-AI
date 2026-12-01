@@ -8,6 +8,7 @@ import { AdminHeader, DataTable, Pagination, Panel, pageRange, queryHref, readPa
 import { Button } from "@/components/ui/button";
 import { formatEuros } from "@/lib/pricing";
 import { createClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const metadata = { title: "Produits" };
 
@@ -34,6 +35,24 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
     query,
     db.from("categories").select("id, name, slug, parent_id, sort_order").order("sort_order").order("name"),
   ]);
+  const productIds = (products ?? []).map((product) => product.id);
+  const vectorDb = db as unknown as SupabaseClient;
+  let vectorStatusAvailable = true;
+  const embeddingsByProduct = new Map<string, { updated_at: string }>();
+  const jobsByProduct = new Map<string, { last_error: string | null; attempts: number }>();
+  if (productIds.length) {
+    const [embeddingResult, jobResult] = await Promise.all([
+      vectorDb.from("product_embeddings").select("product_id, updated_at").in("product_id", productIds),
+      vectorDb.from("product_embedding_jobs").select("product_id, last_error, attempts").in("product_id", productIds),
+    ]);
+    vectorStatusAvailable = !embeddingResult.error && !jobResult.error;
+    for (const embedding of embeddingResult.data ?? []) {
+      embeddingsByProduct.set(embedding.product_id, { updated_at: embedding.updated_at });
+    }
+    for (const job of jobResult.data ?? []) {
+      jobsByProduct.set(job.product_id, { last_error: job.last_error, attempts: job.attempts });
+    }
+  }
   const href = (p: number) => queryHref("/admin/produits", { q, categorie: category, statut: status, page: p });
 
   return (
@@ -44,6 +63,11 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
         actions={<Button asChild><Link href="/admin/produits/nouveau"><Plus /> Ajouter un produit</Link></Button>}
       />
       <Panel>
+        {!vectorStatusAvailable && (
+          <p role="status" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            Statuts d&apos;indexation indisponibles. Vérifiez que les migrations de recherche vectorielle sont appliquées.
+          </p>
+        )}
         <form className="mb-5 flex flex-wrap gap-2 rounded-xl border border-[#eee9df] bg-[#f9f7f2] p-3" action="/admin/produits">
           <label htmlFor="p-q" className="sr-only">Rechercher</label>
           <input id="p-q" name="q" defaultValue={q} placeholder="Rechercher un produit…" className="border-input h-11 min-w-56 flex-1 rounded-lg border bg-[#fffefa] px-3 text-sm shadow-sm transition-shadow focus-visible:ring-2 focus-visible:ring-[#c7a45b]/30" />
@@ -60,8 +84,21 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
           </select>
           <Button type="submit" variant="dark">Filtrer</Button>
         </form>
-        <DataTable head={["Image", "Nom", "Catégorie", "Prix / jour", "Stock", "Statut", "Actions"]} empty={products?.length ? undefined : "Aucun produit ne correspond."}>
-          {(products ?? []).map((p) => (
+        <DataTable head={["Image", "Nom", "Catégorie", "Prix / jour", "Stock", "Statut", "Indexation", "Vectorisation", "Actions"]} empty={products?.length ? undefined : "Aucun produit ne correspond."}>
+          {(products ?? []).map((p) => {
+            const embedding = embeddingsByProduct.get(p.id);
+            const job = jobsByProduct.get(p.id);
+            const indexingLabel = !vectorStatusAvailable ? "Indisponible" : job ? (job.last_error ? "Erreur" : "En attente") : embedding ? "Indexé" : "Non indexé";
+            const vectorLabel = !vectorStatusAvailable ? "Indisponible" : job ? (embedding ? "À actualiser" : "À vectoriser") : embedding ? "Vectorisé" : "Absent";
+            const statusClass = (kind: "success" | "warning" | "danger" | "neutral") => ({
+              success: "bg-[#e7f3e8] text-[#24622b]",
+              warning: "bg-[#fff3d8] text-[#805b12]",
+              danger: "bg-[#fde8e7] text-[#a12b24]",
+              neutral: "bg-muted text-muted-foreground",
+            })[kind];
+            const indexingKind = !vectorStatusAvailable ? "neutral" : job?.last_error ? "danger" : job ? "warning" : embedding ? "success" : "neutral";
+            const vectorKind = !vectorStatusAvailable ? "neutral" : job?.last_error ? "danger" : job ? "warning" : embedding ? "success" : "neutral";
+            return (
             <tr key={p.id}>
               <td>
                 <div className="relative size-14 overflow-hidden rounded-xl border border-[#e9e4da] bg-[#f1eee8]">
@@ -78,7 +115,23 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
                 </ActionButton>
               </td>
               <td>
-                <div className="flex gap-1">
+                <span
+                  className={"rounded px-2 py-1 text-xs font-medium " + statusClass(indexingKind)}
+                  title={job?.last_error ? "Erreur après " + job.attempts + " tentative(s) : " + job.last_error : undefined}
+                >
+                  {indexingLabel}
+                </span>
+              </td>
+              <td>
+                <span
+                  className={"rounded px-2 py-1 text-xs font-medium " + statusClass(vectorKind)}
+                  title={embedding ? "Dernière vectorisation : " + new Date(embedding.updated_at).toLocaleString("fr-FR") : job?.last_error ?? undefined}
+                >
+                  {vectorLabel}
+                </span>
+              </td>
+              <td>
+                <div className="flex gap-1>
                   <Button asChild size="icon-sm" variant="ghost" aria-label={`Modifier ${p.name}`}><Link href={`/admin/produits/${p.id}`}><Pencil /></Link></Button>
                   <ActionButton
                     action={deleteProduct.bind(null, p.id)}
@@ -92,7 +145,8 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
                 </div>
               </td>
             </tr>
-          ))}
+            );
+          })}
         </DataTable>
         <Pagination page={page} pageCount={Math.ceil((count ?? 0) / ADMIN_PAGE_SIZE)} href={href} />
       </Panel>
