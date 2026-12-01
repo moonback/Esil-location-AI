@@ -57,9 +57,9 @@ export function EricProductVectorIndexer({ stats }: { stats: { products: number;
         <div className="rounded-lg bg-muted/50 p-3"><p className="text-muted-foreground text-xs">Vecteurs générés</p><p className="text-2xl font-semibold tabular-nums">{progress.indexed}</p></div>
         <div className="rounded-lg bg-muted/50 p-3"><p className="text-muted-foreground text-xs">À indexer</p><p className="text-2xl font-semibold tabular-nums">{progress.pending}</p></div>
       </div>
-      {!progress.available ? <p className="text-sm text-destructive">La base vectorielle n'est pas disponible. Appliquez la migration 20261201000023_product_vector_search.sql.</p> : (
+      {!progress.available ? <p className="text-sm text-destructive">La base vectorielle n&apos;est pas disponible. Appliquez la migration 20261201000023_product_vector_search.sql.</p> : (
         <>
-          <p className="text-muted-foreground text-sm">Les nouveaux produits et les modifications de nom, description, caractéristiques, catégorie ou visibilité sont ajoutés automatiquement à la file. Le traitement utilise Gemini Embedding et s'effectue par lots de 8 produits.</p>
+          <p className="text-muted-foreground text-sm">Les nouveaux produits et les modifications de nom, description, caractéristiques, catégorie ou visibilité sont ajoutés automatiquement à la file. Le traitement utilise Gemini Embedding et s&apos;effectue par lots de 8 produits.</p>
           <div className="flex flex-wrap gap-3">
             <Button type="button" onClick={() => startIndexing(false)} disabled={running || progress.pending === 0}>
               {running ? <RefreshCw className="animate-spin" /> : <Database />}
