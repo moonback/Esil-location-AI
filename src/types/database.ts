@@ -322,7 +322,7 @@ isOneToOne: false
                   Insert: { "admin_id": string,"duration_seconds"?: number | null,"end_reason"?: string | null,"ended_at"?: string | null,"estimated_cost_eur"?: number | null,"id"?: string,"input_tokens"?: number | null,"max_minutes": number,"model": string,"output_tokens"?: number | null,"page_path"?: string,"started_at"?: string,"tools_used"?: (string)[] }
                   Update: { "admin_id"?: string,"duration_seconds"?: number | null,"end_reason"?: string | null,"ended_at"?: string | null,"estimated_cost_eur"?: number | null,"id"?: string,"input_tokens"?: number | null,"max_minutes"?: number,"model"?: string,"output_tokens"?: number | null,"page_path"?: string,"started_at"?: string,"tools_used"?: (string)[] }
                   Relationships: []
-                  },,
+                  },
                 "eric_action_requests": {
                   Row: { "action_type": string,"approved_by": string | null,"created_at": string,"error": string | null,"executed_at": string | null,"expires_at": string,"id": string,"payload": NonNullable<Json>,"requested_by": string,"result": Json | null,"session_id": string | null,"status": string,"summary": NonNullable<Json> }
                   Insert: { "action_type": string,"approved_by"?: string | null,"created_at"?: string,"error"?: string | null,"executed_at"?: string | null,"expires_at"?: string,"id"?: string,"payload": NonNullable<Json>,"requested_by": string,"result"?: Json | null,"session_id"?: string | null,"status"?: string,"summary": NonNullable<Json> }
@@ -607,6 +607,8 @@ isOneToOne: false
                 }
           }
           Functions: {
+            "eric_create_quote_draft": { Args: { "p_request_id": string }; Returns: string },
+            "expire_eric_action_requests": { Args: Record<PropertyKey, never>; Returns: number },
             "confirm_rental":
 { Args: { "p_quote_id": string }; Returns: string
                            },
