@@ -4,7 +4,8 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Clapperboard, Film, LoaderCircle, Plus, Sparkles, WandSparkles } from "lucide-react";
 import { toast } from "sonner";
-import { createMotionProject, generateMotionComposition, type MotionComposition } from "@/app/actions/admin-motion";
+import { createMotionProject, generateMotionComposition } from "@/app/actions/admin-motion";
+import type { MotionComposition } from "@/lib/motion/schema";
 
 type Project = {
   id: string;
@@ -13,7 +14,7 @@ type Project = {
   aspect_ratio: "16:9" | "9:16" | "1:1";
   duration_seconds: number;
   prompt: string;
-  composition: MotionComposition | Record<string, never>;
+  composition: MotionComposition | null;
   updated_at: string;
 };
 type Product = {
