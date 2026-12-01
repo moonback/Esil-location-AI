@@ -23,6 +23,12 @@ export const imageSchema = z.object({
 }, { error: (issue) => (issue.input == null ? "Choisissez une image." : undefined) });
 export type CmsImage = z.infer<typeof imageSchema>;
 
+export const videoSchema = z.object({
+  url: z.string().trim().max(1000).refine((url) => url.startsWith(publicEnv.supabaseUrl + "/storage/v1/object/public/catalog/"), "Choisissez une vidéo MP4 de la médiathèque."),
+  alt: z.string().trim().min(1, "La description est obligatoire.").max(200),
+});
+export type CmsVideo = z.infer<typeof videoSchema>;
+
 const base = {
   id: z.string().min(1).max(40),
   anchor: z.string().trim().max(60).regex(/^([a-z0-9-]*)$/, "Ancre : minuscules, chiffres et tirets.").default(""),
@@ -40,6 +46,10 @@ export const blockSchema = z.discriminatedUnion("type", [
     title: z.string().trim().min(1, "Le titre est requis.").max(160),
     text: str(400),
     image: imageSchema.nullable().default(null),
+    images: z.array(imageSchema).max(10, "10 images maximum.").default([]),
+    video: videoSchema.nullable().default(null),
+    autoplay: z.union([z.boolean(), z.enum(["true", "false"]).transform((v) => v === "true")]).default(true),
+    interval: z.coerce.number().int().min(3).max(12).default(5),
     primary_label: str(60),
     primary_href: href,
     secondary_label: str(60),
@@ -220,7 +230,7 @@ export const AI_BLOCK_TYPES = ["hero", "text", "custom", "cta", "features", "pro
 export function emptyBlock(type: BlockType): Block {
   const id = crypto.randomUUID().slice(0, 8);
   const seed: Record<BlockType, Record<string, unknown>> = {
-    hero: { title: "Nouveau titre" },
+    hero: { title: "Nouveau titre", images: [], video: null, autoplay: true, interval: 5 },
     text: {},
     custom: { title: "Mon bloc personnalisé", variant: "soft" },
     image: { image: null, caption: "" },
