@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, PackagePlus } from "lucide-react";
@@ -113,9 +112,6 @@ export function ProductBundleBuilder({ products }: { products: CatalogProduct[] 
                     ? free && free > 0 ? `${free} disponible${free > 1 ? "s" : ""} sur vos dates` : "Indisponible sur vos dates"
                     : product.stock_quantity > 0 ? `${product.stock_quantity} en stock` : "Sur demande"}
                 </span>
-                <Link href={`/produits/${product.slug}`} className="mt-1 inline-block text-xs underline underline-offset-2" onClick={(event) => event.stopPropagation()}>
-                  Voir la fiche
-                </Link>
               </span>
               {checked && <Check className="text-brass-deep mt-1 size-4 shrink-0" aria-hidden />}
             </label>
