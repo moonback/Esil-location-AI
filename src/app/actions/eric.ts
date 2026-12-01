@@ -32,38 +32,32 @@ const actionUuid = z.uuid();
 
 /** Claim and execute a proposal only after an explicit authenticated admin click. */
 export async function approveEricAction(proposalId: string): Promise<ActionResult> {
-  const { user } = await requireAdmin();
+  await requireAdmin();
   if (!actionUuid.safeParse(proposalId).success) return { ok: false, error: "Proposition invalide." };
   const db = await createClient();
-  const actionDb = db;
-  const now = new Date().toISOString();
-  const { data: proposal, error: claimError } = await actionDb.from("eric_action_requests")
-    .update({ status: "executing", approved_by: user.id })
-    .eq("id", proposalId).eq("status", "pending").gt("expires_at", now)
-    .select("id,action_type,payload,summary").maybeSingle();
+  const { data: claimed, error: claimError } = await db.rpc("claim_eric_action_request", { p_id: proposalId });
   if (claimError) return fail(claimError);
-  if (!proposal) {
-    await actionDb.from("eric_action_requests").update({ status: "expired" })
-      .eq("id", proposalId).eq("status", "pending").lte("expires_at", now);
-    return { ok: false, error: "Cette proposition a expiré, a déjà été traitée ou n'est plus disponible." };
-  }
+  if (!claimed) return { ok: false, error: "Cette proposition a expiré, a déjà été traitée ou n'est plus disponible." };
+  const proposal = claimed as { id: string; action_type: string; payload: Json };
 
   try {
     let result: Record<string, unknown>;
     if (proposal.action_type === "create_quote_draft") {
-      const payload = proposal.payload as { request_id?: string };\n      const requestId = z.uuid().parse(payload.request_id);
-      const { data: quoteId, error } = await actionDb.rpc("eric_create_quote_draft", { p_request_id: requestId });
+      const payload = proposal.payload as { request_id?: string };
+      const requestId = z.uuid().parse(payload.request_id);
+      const { data: quoteId, error } = await db.rpc("eric_create_quote_draft", { p_request_id: requestId });
       if (error || !quoteId) throw new Error(error?.message ?? "Création du devis impossible.");
-      const { data: quote } = await actionDb.from("quotes").select("quote_number").eq("id", quoteId).maybeSingle();
+      const { data: quote } = await db.from("quotes").select("quote_number").eq("id", quoteId).maybeSingle();
       result = { quoteId, quoteNumber: quote?.quote_number ?? null };
       revalidatePath("/admin/demandes", "layout");
       revalidatePath("/admin/devis", "layout");
     } else if (proposal.action_type === "confirm_rental") {
-      const payload = proposal.payload as { quote_id?: string };\n      const quoteId = z.uuid().parse(payload.quote_id);
+      const payload = proposal.payload as { quote_id?: string };
+      const quoteId = z.uuid().parse(payload.quote_id);
       const { data: rentalId, error } = await db.rpc("confirm_rental", { p_quote_id: quoteId });
       if (error || !rentalId) throw new Error(error?.message ?? "Confirmation de la location impossible.");
       await notifyRentalConfirmed(rentalId);
-      const { data: rental } = await actionDb.from("rentals").select("rental_number").eq("id", rentalId).maybeSingle();
+      const { data: rental } = await db.from("rentals").select("rental_number").eq("id", rentalId).maybeSingle();
       result = { rentalId, rentalNumber: rental?.rental_number ?? null };
       revalidatePath("/admin/locations", "layout");
       revalidatePath("/admin/devis", "layout");
@@ -72,17 +66,13 @@ export async function approveEricAction(proposalId: string): Promise<ActionResul
       throw new Error("Type de proposition non pris en charge.");
     }
 
-    const { error: completeError } = await actionDb.from("eric_action_requests")
-      .update({ status: "completed", executed_at: new Date().toISOString(), result: result as Json, error: null })
-      .eq("id", proposalId).eq("status", "executing");
-    if (completeError) throw completeError;
+    const { data: completed, error: completeError } = await db.rpc("complete_eric_action_request", { p_id: proposalId, p_result: result as Json });
+    if (completeError || !completed) throw new Error(completeError?.message ?? "Impossible d'enregistrer le résultat de l'action.");
     revalidatePath("/admin/eric");
     return { ok: true, data: undefined, message: "Action exécutée avec succès." };
   } catch (cause) {
     const message = cause instanceof Error ? cause.message.slice(0, 500) : "Erreur d'exécution inconnue.";
-    await actionDb.from("eric_action_requests")
-      .update({ status: "failed", executed_at: new Date().toISOString(), error: message })
-      .eq("id", proposalId).eq("status", "executing");
+    await db.rpc("fail_eric_action_request", { p_id: proposalId, p_error: message });
     revalidatePath("/admin/eric");
     return { ok: false, error: `Échec de l'exécution : ${message}` };
   }
@@ -90,13 +80,10 @@ export async function approveEricAction(proposalId: string): Promise<ActionResul
 
 /** Reject a pending proposal without performing any business write. */
 export async function rejectEricAction(proposalId: string): Promise<ActionResult> {
-  const { user } = await requireAdmin();
+  await requireAdmin();
   if (!actionUuid.safeParse(proposalId).success) return { ok: false, error: "Proposition invalide." };
   const db = await createClient();
-  const actionDb = db as unknown as SupabaseClient<any>;
-  const { data, error } = await actionDb.from("eric_action_requests")
-    .update({ status: "rejected", approved_by: user.id })
-    .eq("id", proposalId).eq("status", "pending").select("id").maybeSingle();
+  const { data, error } = await db.rpc("reject_eric_action_request", { p_id: proposalId });
   if (error) return fail(error);
   if (!data) return { ok: false, error: "Cette proposition a déjà été traitée." };
   revalidatePath("/admin/eric");
