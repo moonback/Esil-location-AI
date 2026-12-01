@@ -575,7 +575,9 @@ Un rapport du lendemain peut confirmer que le crawl, l'audit et les propositions
 - Journal des coûts par requête dans `seo_ai_usage` : coût OpenRouter en USD, conversion USD/EUR utilisée, modèle, tokens, fiche et exécution.
 - Le taux USD/EUR est récupéré au moment du run via Frankfurter. Si le taux est indisponible, les appels IA sont suspendus ; l'audit déterministe continue.
 - Le coût est lu depuis `usage.cost` retourné par OpenRouter. Si le fournisseur ne renvoie pas ce coût, une ligne bloquante est enregistrée par précaution.
-- Une marge de 0,20 € est conservée avant chaque nouvel appel ; le traitement limite également à cinq appels IA par run. Les audits déterministes continuent après suspension IA.
+- Avant chaque appel, le prix du modèle est lu dans le catalogue OpenRouter et un coût maximal est estimé sur une enveloppe prudente de 15 000 tokens d'entrée et 500 tokens de sortie. Si le prix ou le taux de change manque, l'IA est désactivée pour ce run.
+- Une fonction SQL réserve atomiquement le budget restant avant chaque appel ; une seule requête IA peut être en vol à la fois, même entre audit manuel et cron. Le coût réel remplace ensuite la réservation. Une requête dont le coût ne peut pas être confirmé bloque le budget par précaution.
+- Le traitement limite également à cinq appels IA par run. Les audits déterministes continuent après suspension IA.
 - L'interface SEO affiche la consommation du mois et le plafond. Les propositions restent en attente de validation humaine.
 - Netlify : deux fonctions planifiées UTC (06:00 et 07:00) vérifient le fuseau `Europe/Paris` et ne déclenchent le job qu'à 08:00 locale. Une fonction d'arrière-plan lance ensuite la route serveur protégée.
 - Secrets Netlify requis : `OPENROUTER_API_KEY`, `SUPABASE_SECRET_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` et `CRON_SECRET`. Ne jamais placer ces valeurs dans le dépôt.
