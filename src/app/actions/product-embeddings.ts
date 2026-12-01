@@ -92,7 +92,7 @@ export async function processProductEmbeddingBatch(): Promise<{ ok: boolean; dat
 
 export async function getProductEmbeddingStats() {
   await requireAdmin();
-  const db = (await createClient()) as any;
+  const db = (await createClient()) as unknown as SupabaseClient;
   const [products, indexed, jobs] = await Promise.all([
     db.from("products").select("id", { count: "exact", head: true }),
     db.from("product_embeddings").select("product_id", { count: "exact", head: true }),
