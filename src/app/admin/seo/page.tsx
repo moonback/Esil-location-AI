@@ -9,6 +9,15 @@ import { OpenRouterModelSettings, type OpenRouterModelOption } from "@/component
 
 export const metadata = { title: "SEO intelligent" };
 
+function plainText(value: string | null | undefined): string {
+  return (value ?? "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/\\s+/g, " ")
+    .trim();
+}
+
 const priorityLabel: Record<string, string> = {
   critical: "Critique",
   high: "Haute",
@@ -52,7 +61,7 @@ export default async function AdminSeoPage() {
   const hasUnknownBlockingUsage = (monthUsage ?? []).some((item) => item.cost_status === "unknown_blocking");
 
   const proposalProducts = proposals?.length
-    ? await db.from("products").select("id, name, slug").in("id", proposals.map((proposal) => proposal.product_id))
+    ? await db.from("products").select("id, name, slug, seo_title, seo_description, short_description, description, categories(name)").in("id", proposals.map((proposal) => proposal.product_id))
     : { data: [] as { id: string; name: string; slug: string }[] };
   const productById = new Map((proposalProducts.data ?? []).map((product) => [product.id, product]));
   const lastRun = runs?.[0];
@@ -116,6 +125,18 @@ export default async function AdminSeoPage() {
               {proposals.map((proposal) => {
                 const product = productById.get(proposal.product_id);
                 const isTitle = proposal.field_name === "seo_title";
+                const liveSeoValue = isTitle ? product?.seo_title : product?.seo_description;
+                const category = Array.isArray(product?.categories)
+                  ? product.categories[0]?.name
+                  : product?.categories?.name;
+                const fallbackValue = isTitle
+                  ? product ? `Location ${product.name}` : null
+                  : product
+                    ? plainText(product.short_description) ||
+                      plainText(product.description) ||
+                      `Location de ${product.name}${category ? ` (${category.toLocaleLowerCase("fr-FR")})` : ""}. Consultez les caractéristiques et demandez un devis personnalisé.`
+                    : null;
+                const currentDisplayValue = liveSeoValue?.trim() || fallbackValue;
                 return (
                   <article key={proposal.id} className="space-y-4 rounded-xl border border-border p-5">
                     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -132,8 +153,12 @@ export default async function AdminSeoPage() {
 
                     <div className="grid gap-4 md:grid-cols-2">
                       <section className="min-w-0 rounded-lg bg-muted/50 p-4">
-                        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Valeur actuelle</p>
-                        <p className="whitespace-pre-wrap break-words text-sm leading-6">{proposal.current_value || "Aucune valeur définie — repli automatique"}</p>
+                        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                          {liveSeoValue?.trim() ? "Ancienne valeur SEO personnalisée" : "Valeur actuellement utilisée (repli automatique)"}
+                        </p>
+                        <p className="whitespace-pre-wrap break-words text-sm leading-6">
+                          {currentDisplayValue || proposal.current_value || "Valeur indisponible — fiche supprimée"}
+                        </p>
                       </section>
                       <section className="min-w-0 rounded-lg border border-brass/40 bg-brass/5 p-4">
                         <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-brass">Proposition suggérée</p>
