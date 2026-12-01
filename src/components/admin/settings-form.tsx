@@ -44,7 +44,7 @@ function Section({ id, title, description, children }: { id: string; title: stri
 function Group({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
     <div className="space-y-4">
-      {title && <h3 className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-[#9a8968]">{title}</h3>}
+      {title && <h3 className="font-sans text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-[#9a8968]">{title}</h3>}
       <div className="grid gap-5 sm:grid-cols-2">{children}</div>
     </div>
   );
@@ -238,7 +238,8 @@ export function SettingsForm({ defaults, logoUrl }: { defaults: Values; logoUrl:
             </div>
           </Section>
 
-          <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e9e4da] bg-[#fffefa]/95 p-3 shadow-[0_8px_28px_rgba(27,24,18,0.1)] backdrop-blur sm:bottom-4 sm:p-4">
+          {/* Clears the fixed Eric button (bottom-4 right-4, h-12): above it on phones, beside it from sm. */}
+          <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e9e4da] bg-[#fffefa]/95 p-3 shadow-[0_8px_28px_rgba(27,24,18,0.1)] backdrop-blur sm:bottom-4 sm:mr-24 sm:p-4">
             <p role="status" className="flex items-center gap-2 text-xs text-[#817a6e]">
               <span className={dirty ? "size-2 rounded-full bg-[#c7a45b]" : "size-2 rounded-full bg-[#b9c4a8]"} aria-hidden />
               {dirty ? "Modifications non enregistrées" : "Aucune modification en attente"}
