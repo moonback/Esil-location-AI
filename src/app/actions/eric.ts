@@ -31,7 +31,7 @@ export async function runEricToolAction(sessionId: string, name: string, args: u
 const actionUuid = z.uuid();
 
 /** Claim and execute a proposal only after an explicit authenticated admin click. */
-export async function approveEricAction(proposalId: string): Promise<ActionResult> {
+export async function approveEricAction(proposalId: string): Promise<ActionResult<Record<string, unknown>>> {
   await requireAdmin();
   if (!actionUuid.safeParse(proposalId).success) return { ok: false, error: "Proposition invalide." };
   const db = await createClient();
@@ -69,7 +69,7 @@ export async function approveEricAction(proposalId: string): Promise<ActionResul
     const { data: completed, error: completeError } = await db.rpc("complete_eric_action_request", { p_id: proposalId, p_result: result as Json });
     if (completeError || !completed) throw new Error(completeError?.message ?? "Impossible d'enregistrer le résultat de l'action.");
     revalidatePath("/admin/eric");
-    return { ok: true, data: undefined, message: "Action exécutée avec succès." };
+    return { ok: true, data: result, message: "Action exécutée avec succès." };
   } catch (cause) {
     const message = cause instanceof Error ? cause.message.slice(0, 500) : "Erreur d'exécution inconnue.";
     await db.rpc("fail_eric_action_request", { p_id: proposalId, p_error: message });
