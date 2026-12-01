@@ -19,7 +19,10 @@ export function ProductBundleBuilder({ product, products }: { product: CatalogPr
   const grid = useDurationGrid();
   const [selectedIds, setSelectedIds] = useState<string[]>([product.id]);
   const [availability, setAvailability] = useState<{ key: string; values: Record<string, number> } | null>(null);
-  const bundleProducts = useMemo(() => [product, ...products.filter((item) => item.id !== product.id)], [product, products]);
+  const bundleProducts = useMemo(
+    () => [product, ...products.filter((item) => item.id !== product.id)],
+    [product, products],
+  );
   const ids = useMemo(() => bundleProducts.map((item) => item.id), [bundleProducts]);
   const idsKey = ids.join(",");
   const periodKey = cart.days ? `${cart.startDate}_${cart.endDate}_${idsKey}` : null;
@@ -37,33 +40,31 @@ export function ProductBundleBuilder({ product, products }: { product: CatalogPr
 
   const currentAvailability = availability?.key === periodKey ? availability.values : null;
   const selected = bundleProducts.filter((item) => selectedIds.includes(item.id));
-  const hasQuoteOnly = selected.some((product) => product.daily_price_cents <= 0);
-  const pricedProducts = selected.filter((product) => product.daily_price_cents > 0);
-  const dailyTotal = pricedProducts.reduce((sum, product) => sum + product.daily_price_cents, 0);
-  const unavailableSelected = selected.some((product) =>
-    product.stock_quantity <= 0 || currentAvailability?.[product.id] === 0,
+  const hasQuoteOnly = selected.some((item) => item.daily_price_cents <= 0);
+  const pricedProducts = selected.filter((item) => item.daily_price_cents > 0);
+  const dailyTotal = pricedProducts.reduce((sum, item) => sum + item.daily_price_cents, 0);
+  const unavailableSelected = selected.some((item) =>
+    item.stock_quantity <= 0 || currentAvailability?.[item.id] === 0,
   );
   const estimate = cart.days
-    ? estimateTotalCents(pricedProducts.map((product) => ({
+    ? estimateTotalCents(pricedProducts.map((item) => ({
         quantity: 1,
-        dailyPriceCents: product.daily_price_cents,
-        degressive: product.degressive_pricing ?? true,
+        dailyPriceCents: item.daily_price_cents,
+        degressive: item.degressive_pricing ?? true,
       })), cart.days, grid)
     : null;
 
-  if (bundleProducts.length === 0) return null;
-
   function addPack(goToQuote: boolean) {
     if (selected.length === 0 || unavailableSelected) return;
-    for (const product of selected) {
+    for (const item of selected) {
       cartActions.add({
-        productId: product.id,
-        slug: product.slug,
-        name: product.name,
-        imageUrl: product.product_images[0]?.url ?? null,
-        dailyPriceCents: product.daily_price_cents,
-        stock: product.stock_quantity,
-        degressive: product.degressive_pricing ?? true,
+        productId: item.id,
+        slug: item.slug,
+        name: item.name,
+        imageUrl: item.product_images[0]?.url ?? null,
+        dailyPriceCents: item.daily_price_cents,
+        stock: item.stock_quantity,
+        degressive: item.degressive_pricing ?? true,
       }, 1);
     }
     toast.success(`${selected.length} produit${selected.length > 1 ? "s" : ""} ajouté${selected.length > 1 ? "s" : ""} à votre sélection`);
@@ -76,17 +77,18 @@ export function ProductBundleBuilder({ product, products }: { product: CatalogPr
       <div className="max-w-2xl">
         <p className="text-brass-deep text-xs font-semibold tracking-[0.16em] uppercase">Composez votre sélection</p>
         <h2 id="bundle-title" className="mt-2 text-2xl tracking-[-0.03em]">Complétez votre location</h2>
-        <p className="text-muted-foreground mt-2 text-sm">Ajoutez des produits complémentaires à ce matériel pour préparer votre pack événementiel.</p>
+        <p className="text-muted-foreground mt-2 text-sm">Le produit consulté est inclus. Ajoutez les équipements complémentaires pour composer votre pack.</p>
       </div>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        {products.map((product) => {
-          const checked = selectedIds.includes(product.id);
-          const free = currentAvailability?.[product.id];
-          const unavailable = product.stock_quantity <= 0 || free === 0;
+        {bundleProducts.map((item, index) => {
+          const isMainProduct = index === 0;
+          const checked = selectedIds.includes(item.id);
+          const free = currentAvailability?.[item.id];
+          const unavailable = item.stock_quantity <= 0 || free === 0;
           return (
             <div
-              key={product.id}
+              key={item.id}
               className={[
                 "flex gap-3 rounded-xl border p-3 transition-colors",
                 checked ? "border-[#9b793d] bg-[#faf6ed]" : "border-[#e9e4da]",
@@ -95,35 +97,38 @@ export function ProductBundleBuilder({ product, products }: { product: CatalogPr
             >
               <input
                 type="checkbox"
-                id={`bundle-${product.id}`}
+                id={`bundle-${item.id}`}
                 checked={checked}
-                disabled={unavailable}
+                disabled={unavailable || isMainProduct}
                 onChange={(event) => setSelectedIds((current) =>
                   event.target.checked
-                    ? [...current, product.id]
-                    : current.filter((id) => id !== product.id),
+                    ? [...current, item.id]
+                    : current.filter((id) => id !== item.id),
                 )}
                 className="mt-1 size-4 shrink-0 accent-[#9b793d]"
-                aria-label={isMainProduct ? `${product.name}, produit principal du pack` : `Ajouter ${product.name} au pack`}
+                aria-label={isMainProduct ? `${item.name}, produit principal du pack` : `Ajouter ${item.name} au pack`}
               />
               <span className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-[#f1eee8]">
-                {product.product_images[0]?.url ? (
-                  <Image src={product.product_images[0].url} alt="" fill sizes="64px" className="object-cover" />
+                {item.product_images[0]?.url ? (
+                  <Image src={item.product_images[0].url} alt="" fill sizes="64px" className="object-cover" />
                 ) : null}
               </span>
               <div className="min-w-0 flex-1">
-                <label htmlFor={`bundle-${product.id}`} className="block cursor-pointer text-sm font-semibold leading-snug">{product.name}</label>\n                {isMainProduct && <span className="text-muted-foreground block text-[11px]">Produit principal</span>}
+                <label htmlFor={`bundle-${item.id}`} className="block cursor-pointer text-sm font-semibold leading-snug">{item.name}</label>
+                {isMainProduct && <span className="text-muted-foreground block text-[11px]">Produit principal</span>}
                 <span className="text-brass-deep mt-1 block text-sm font-semibold">
-                  {product.daily_price_cents > 0 ? `${formatEuros(product.daily_price_cents)} / jour` : "Sur devis"}
+                  {item.daily_price_cents > 0 ? `${formatEuros(item.daily_price_cents)} / jour` : "Sur devis"}
                 </span>
                 <span className="text-muted-foreground mt-1 block text-xs">
                   {cart.days && currentAvailability
                     ? free !== undefined && free > 0 ? `${free} disponible${free > 1 ? "s" : ""} sur vos dates` : "Indisponible sur vos dates"
-                    : product.stock_quantity > 0 ? `${product.stock_quantity} en stock` : "Sur demande"}
+                    : item.stock_quantity > 0 ? `${item.stock_quantity} en stock` : "Sur demande"}
                 </span>
-                <Link href={`/produits/${product.slug}`} className="mt-1 inline-block text-xs underline underline-offset-2 hover:text-brass-deep">
-                  Voir la fiche
-                </Link>
+                {!isMainProduct && (
+                  <Link href={`/produits/${item.slug}`} className="mt-1 inline-block text-xs underline underline-offset-2 hover:text-brass-deep">
+                    Voir la fiche
+                  </Link>
+                )}
               </div>
               {checked && <Check className="text-brass-deep mt-1 size-4 shrink-0" aria-hidden />}
             </div>
