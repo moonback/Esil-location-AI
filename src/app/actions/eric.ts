@@ -5,10 +5,12 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { fail, type ActionResult } from "@/lib/errors";
 import { closingDurationSeconds } from "@/lib/eric/budget";
+import { notifyRentalConfirmed } from "@/lib/services/notifications";
 import { ERIC_TOOL_NAMES, isEricToolName } from "@/lib/eric/config";
 import { buildEricInstructions, createEricToken, ericApiKeyConfigured, getEricSettings } from "@/lib/eric/server";
 import { runEricTool } from "@/lib/eric/tools";
 import { createClient } from "@/lib/supabase/server";
+import type { Json } from "@/types/database";
 
 const uuid = z.uuid();
 
@@ -23,7 +25,69 @@ export async function runEricToolAction(sessionId: string, name: string, args: u
   ]);
   if (!session) return { erreur: "Session terminée." };
   if (!settings?.allowed_tools.includes(name)) return { erreur: "Cet outil est désactivé dans les réglages." };
-  return runEricTool(db, name, args);
+  return runEricTool(db, name, args, { adminId: user.id, sessionId });
+}
+
+const actionUuid = z.uuid();
+
+/** Claim and execute a proposal only after an explicit authenticated admin click. */
+export async function approveEricAction(proposalId: string): Promise<ActionResult<Record<string, unknown>>> {
+  await requireAdmin();
+  if (!actionUuid.safeParse(proposalId).success) return { ok: false, error: "Proposition invalide." };
+  const db = await createClient();
+  const { data: claimed, error: claimError } = await db.rpc("claim_eric_action_request", { p_id: proposalId });
+  if (claimError) return fail(claimError);
+  if (!claimed) return { ok: false, error: "Cette proposition a expiré, a déjà été traitée ou n'est plus disponible." };
+  const proposal = claimed as { id: string; action_type: string; payload: Json };
+
+  try {
+    let result: Record<string, unknown>;
+    if (proposal.action_type === "create_quote_draft") {
+      const payload = proposal.payload as { request_id?: string };
+      const requestId = z.uuid().parse(payload.request_id);
+      const { data: quoteId, error } = await db.rpc("eric_create_quote_draft", { p_request_id: requestId });
+      if (error || !quoteId) throw new Error(error?.message ?? "Création du devis impossible.");
+      const { data: quote } = await db.from("quotes").select("quote_number").eq("id", quoteId).maybeSingle();
+      result = { quoteId, quoteNumber: quote?.quote_number ?? null };
+      revalidatePath("/admin/demandes", "layout");
+      revalidatePath("/admin/devis", "layout");
+    } else if (proposal.action_type === "confirm_rental") {
+      const payload = proposal.payload as { quote_id?: string };
+      const quoteId = z.uuid().parse(payload.quote_id);
+      const { data: rentalId, error } = await db.rpc("confirm_rental", { p_quote_id: quoteId });
+      if (error || !rentalId) throw new Error(error?.message ?? "Confirmation de la location impossible.");
+      await notifyRentalConfirmed(rentalId).catch((notificationError) => { console.error("[eric] Rental notification failed after confirmation.", notificationError); });
+      const { data: rental } = await db.from("rentals").select("rental_number").eq("id", rentalId).maybeSingle();
+      result = { rentalId, rentalNumber: rental?.rental_number ?? null };
+      revalidatePath("/admin/locations", "layout");
+      revalidatePath("/admin/devis", "layout");
+      revalidatePath("/admin/demandes", "layout");
+    } else {
+      throw new Error("Type de proposition non pris en charge.");
+    }
+
+    const { data: completed, error: completeError } = await db.rpc("complete_eric_action_request", { p_id: proposalId, p_result: result as Json });
+    if (completeError || !completed) throw new Error(completeError?.message ?? "Impossible d'enregistrer le résultat de l'action.");
+    revalidatePath("/admin/eric");
+    return { ok: true, data: result, message: "Action exécutée avec succès." };
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message.slice(0, 500) : "Erreur d'exécution inconnue.";
+    await db.rpc("fail_eric_action_request", { p_id: proposalId, p_error: message });
+    revalidatePath("/admin/eric");
+    return { ok: false, error: `Échec de l'exécution : ${message}` };
+  }
+}
+
+/** Reject a pending proposal without performing any business write. */
+export async function rejectEricAction(proposalId: string): Promise<ActionResult> {
+  await requireAdmin();
+  if (!actionUuid.safeParse(proposalId).success) return { ok: false, error: "Proposition invalide." };
+  const db = await createClient();
+  const { data, error } = await db.rpc("reject_eric_action_request", { p_id: proposalId });
+  if (error) return fail(error);
+  if (!data) return { ok: false, error: "Cette proposition a déjà été traitée." };
+  revalidatePath("/admin/eric");
+  return { ok: true, data: undefined, message: "Proposition refusée." };
 }
 
 const endSchema = z.object({

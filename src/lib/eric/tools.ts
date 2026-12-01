@@ -1,5 +1,4 @@
 import "server-only";
-
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
@@ -8,7 +7,6 @@ import { findGuide } from "@/lib/eric/guides";
 import { plainText } from "@/lib/seo/audit";
 
 type Db = SupabaseClient<Database>;
-
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date attendue au format AAAA-MM-JJ.");
 const argsSchemas = {
   chercher_produit: z.object({ requete: z.string().trim().min(2).max(80) }),
@@ -17,91 +15,162 @@ const argsSchemas = {
   resume_tableau_de_bord: z.object({}),
   guide_admin: z.object({ sujet: z.string().trim().max(120).optional() }),
   etat_seo: z.object({}),
+  rechercher_demande: z.object({ requete: z.string().trim().min(2).max(100).optional(), statut: z.enum(["pending","in_review","quoted","accepted","declined","rejected","confirmed","cancelled"]).optional() }),
+  rechercher_devis: z.object({ requete: z.string().trim().min(2).max(100).optional(), statut: z.enum(["draft","sent","accepted","refused","cancelled"]).optional() }),
+  rechercher_location: z.object({ requete: z.string().trim().min(2).max(100).optional(), statut: z.enum(["confirmed","preparing","delivered","returned","closed","cancelled"]).optional() }),
+  planning_locations: z.object({ debut: isoDate, fin: isoDate }),
+  historique_stock: z.object({ slug: z.string().trim().min(1).max(160).optional() }),
+  rechercher_page: z.object({ requete: z.string().trim().min(2).max(100).optional() }),
+  resume_activite: z.object({}),
+  preparer_devis_brouillon: z.object({ numero_demande: z.string().trim().min(3).max(40) }),
+  proposer_confirmation_location: z.object({ numero_devis: z.string().trim().min(3).max(40) }),
 } satisfies Record<EricToolName, z.ZodType>;
-
 const euros = (cents: number) => `${(cents / 100).toFixed(2).replace(".", ",")} €`;
+const fullName = (first: string, last: string) => [first,last].filter(Boolean).join(" ");
+const cleanLike = (value: string) => value.replace(/[^\p{L}\p{N}@ -]/gu, " ").trim();
 
-/** Runs one read-only tool. Returns a small JSON payload meant to be spoken; errors are returned, not thrown. */
-export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown): Promise<Record<string, unknown>> {
+/** Executes read-only lookups and creates inert approval proposals; it never performs business writes. */
+export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, context?: { adminId: string; sessionId: string }): Promise<Record<string, unknown>> {
   const parsed = argsSchemas[name].safeParse(rawArgs ?? {});
   if (!parsed.success) return { erreur: `Paramètres invalides : ${parsed.error.issues[0]?.message ?? "format inattendu"}.` };
-  const args = parsed.data as Record<string, string | undefined>;
-
+  const args = parsed.data as Record<string,string|undefined>;
   switch (name) {
     case "chercher_produit": {
-      // Escape LIKE wildcards: the query comes from speech, not from a trusted source.
-      const pattern = `%${args.requete!.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
-      const { data, error } = await db.from("products")
-        .select("name, slug, stock_quantity, daily_price_cents, is_active, categories(name)")
-        .ilike("name", pattern)
-        .order("is_active", { ascending: false })
-        .limit(6);
-      if (error) return { erreur: "Recherche impossible pour le moment." };
-      if (!data.length) return { resultats: [], message: `Aucun produit ne contient « ${args.requete} ».` };
-      return {
-        resultats: data.map((product) => ({
-          nom: product.name,
-          slug: product.slug,
-          categorie: (Array.isArray(product.categories) ? product.categories[0] : product.categories)?.name ?? null,
-          stock: product.stock_quantity,
-          prixParJour: product.daily_price_cents > 0 ? euros(product.daily_price_cents) : "sur devis",
-          visibleSurLeSite: product.is_active,
-        })),
-      };
+      const pattern = `%${args.requete!.replace(/[%_\\]/g,c=>`\\${c}`)}%`;
+      const {data,error}=await db.from("products").select("name,slug,stock_quantity,daily_price_cents,is_active,categories(name)").ilike("name",pattern).order("is_active",{ascending:false}).limit(6);
+      if(error)return {erreur:"Recherche impossible pour le moment."};
+      return {resultats:data.map(p=>({nom:p.name,slug:p.slug,categorie:(Array.isArray(p.categories)?p.categories[0]:p.categories)?.name??null,stock:p.stock_quantity,prixParJour:p.daily_price_cents>0?euros(p.daily_price_cents):"sur devis",visibleSurLeSite:p.is_active}))};
     }
     case "fiche_produit": {
-      const { data } = await db.from("products")
-        .select("name, slug, short_description, description, features, stock_quantity, daily_price_cents, is_active, categories(name)")
-        .eq("slug", args.slug!)
-        .maybeSingle();
-      if (!data) return { erreur: `Aucune fiche avec le slug « ${args.slug} ».` };
-      return {
-        nom: data.name,
-        categorie: (Array.isArray(data.categories) ? data.categories[0] : data.categories)?.name ?? null,
-        stock: data.stock_quantity,
-        prixParJour: data.daily_price_cents > 0 ? euros(data.daily_price_cents) : "sur devis",
-        visibleSurLeSite: data.is_active,
-        caracteristiques: Array.isArray(data.features) ? data.features.slice(0, 20) : [],
-        description: (plainText(data.short_description) + " " + plainText(data.description)).trim().slice(0, 1500),
-      };
+      const {data}=await db.from("products").select("name,slug,short_description,description,features,stock_quantity,daily_price_cents,is_active,categories(name)").eq("slug",args.slug!).maybeSingle();
+      if(!data)return {erreur:"Produit introuvable."};
+      return {nom:data.name,categorie:(Array.isArray(data.categories)?data.categories[0]:data.categories)?.name??null,stock:data.stock_quantity,prixParJour:data.daily_price_cents>0?euros(data.daily_price_cents):"sur devis",visibleSurLeSite:data.is_active,caracteristiques:Array.isArray(data.features)?data.features.slice(0,20):[],description:(plainText(data.short_description)+" "+plainText(data.description)).trim().slice(0,1500)};
     }
     case "disponibilite": {
-      if (args.fin! < args.debut!) return { erreur: "La date de fin précède la date de début." };
-      const { data: product } = await db.from("products").select("id, name").eq("slug", args.slug!).maybeSingle();
-      if (!product) return { erreur: `Aucune fiche avec le slug « ${args.slug} ».` };
-      const { data, error } = await db.rpc("product_availability", { p_product_ids: [product.id], p_start: args.debut!, p_end: args.fin! });
-      if (error || !data?.[0]) return { erreur: "Disponibilité impossible à calculer pour cette période." };
-      return { produit: product.name, du: args.debut, au: args.fin, stockTotal: data[0].stock_quantity, disponibles: data[0].available };
+      if(args.fin!<args.debut!)return {erreur:"La date de fin précède la date de début."};
+      const {data:p}=await db.from("products").select("id,name").eq("slug",args.slug!).maybeSingle();
+      if(!p)return {erreur:"Produit introuvable."};
+      const {data,error}=await db.rpc("product_availability",{p_product_ids:[p.id],p_start:args.debut!,p_end:args.fin!});
+      if(error||!data?.[0])return {erreur:"Disponibilité impossible à calculer."};
+      return {produit:p.name,du:args.debut,au:args.fin,stockTotal:data[0].stock_quantity,disponibles:data[0].available};
     }
     case "resume_tableau_de_bord": {
-      const [pending, accepted, messages] = await Promise.all([
-        db.from("quote_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
-        db.from("quotes").select("id, rentals(id)").eq("status", "accepted"),
-        db.from("contact_messages").select("id", { count: "exact", head: true }).eq("is_read", false),
+      const [pending,accepted,messages]=await Promise.all([
+        db.from("quote_requests").select("id",{count:"exact",head:true}).eq("status","pending"),
+        db.from("quotes").select("id,rentals(id)").eq("status","accepted"),
+        db.from("contact_messages").select("id",{count:"exact",head:true}).eq("is_read",false),
       ]);
-      return {
-        demandesEnAttente: pending.count ?? 0,
-        devisAcceptesAConfirmer: (accepted.data ?? []).filter((quote) => !quote.rentals || (Array.isArray(quote.rentals) && quote.rentals.length === 0)).length,
-        messagesNonLus: messages.count ?? 0,
-      };
+      return {demandesEnAttente:pending.count??0,devisAcceptesAConfirmer:(accepted.data??[]).filter(q=>!q.rentals||(Array.isArray(q.rentals)&&q.rentals.length===0)).length,messagesNonLus:messages.count??0};
     }
-    case "guide_admin":
-      return findGuide(args.sujet);
+    case "guide_admin": return findGuide(args.sujet);
     case "etat_seo": {
-      const [{ data: run }, { count: pending }] = await Promise.all([
-        db.from("seo_runs").select("id, created_at").eq("status", "completed").order("created_at", { ascending: false }).limit(1).maybeSingle(),
-        db.from("seo_proposals").select("id", { count: "exact", head: true }).eq("status", "pending"),
+      const [{data:run},{count:pending}]=await Promise.all([
+        db.from("seo_runs").select("id,created_at").eq("status","completed").order("created_at",{ascending:false}).limit(1).maybeSingle(),
+        db.from("seo_proposals").select("id",{count:"exact",head:true}).eq("status","pending"),
       ]);
-      if (!run) return { message: "Aucun audit SEO terminé pour l'instant.", propositionsEnAttente: pending ?? 0 };
-      const { data: audits } = await db.from("seo_page_audits").select("score").eq("run_id", run.id);
-      const scores = (audits ?? []).map((audit) => audit.score);
-      return {
-        dernierAudit: run.created_at.slice(0, 10),
-        fichesAuditees: scores.length,
-        scoreMoyen: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null,
-        fichesAAmeliorer: scores.filter((score) => score < 100).length,
-        propositionsEnAttente: pending ?? 0,
-      };
+      if(!run)return {message:"Aucun audit SEO terminé.",propositionsEnAttente:pending??0};
+      const {data:audits}=await db.from("seo_page_audits").select("score").eq("run_id",run.id);
+      const scores=(audits??[]).map(a=>a.score);
+      return {dernierAudit:run.created_at.slice(0,10),fichesAuditees:scores.length,scoreMoyen:scores.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length):null,fichesAAmeliorer:scores.filter(s=>s<100).length,propositionsEnAttente:pending??0};
+    }
+    case "rechercher_demande": {
+      let q=db.from("quote_requests").select("request_number,first_name,last_name,email,start_date,end_date,status,estimated_total_cents,created_at").order("created_at",{ascending:false}).limit(8);
+      if(args.statut)q=q.eq("status",args.statut as Database["public"]["Enums"]["quote_request_status"]);
+      if(args.requete){const s=cleanLike(args.requete);q=q.or(`request_number.ilike.%${s}%,first_name.ilike.%${s}%,last_name.ilike.%${s}%,email.ilike.%${s}%`);}
+      const {data,error}=await q;if(error)return {erreur:"Recherche des demandes impossible."};
+      return {resultats:(data??[]).map(r=>({numero:r.request_number,client:fullName(r.first_name,r.last_name),email:r.email,du:r.start_date,au:r.end_date,statut:r.status,montantEstime:euros(Number(r.estimated_total_cents))}))};
+    }
+    case "rechercher_devis": {
+      let q=db.from("quotes").select("quote_number,quote_request_id,status,start_date,end_date,total_cents,valid_until").order("created_at",{ascending:false}).limit(8);
+      if(args.statut)q=q.eq("status",args.statut as Database["public"]["Enums"]["quote_status"]);
+      if(args.requete)q=q.ilike("quote_number",`%${cleanLike(args.requete)}%`);
+      const {data,error}=await q;if(error)return {erreur:"Recherche des devis impossible."};
+      const ids=[...new Set((data??[]).map(x=>x.quote_request_id))];
+      const {data:clients}=ids.length?await db.from("quote_requests").select("id,first_name,last_name").in("id",ids):{data:[]};
+      const names=new Map((clients??[]).map(c=>[c.id,fullName(c.first_name,c.last_name)]));
+      return {resultats:(data??[]).map(x=>({numero:x.quote_number,client:names.get(x.quote_request_id)??"Client",statut:x.status,du:x.start_date,au:x.end_date,validite:x.valid_until,montant:euros(Number(x.total_cents))}))};
+    }
+    case "rechercher_location": {
+      let q=db.from("rentals").select("rental_number,quote_request_id,status,start_date,end_date,delivery_address").order("start_date").limit(10);
+      if(args.statut)q=q.eq("status",args.statut as Database["public"]["Enums"]["rental_status"]);
+      if(args.requete)q=q.ilike("rental_number",`%${cleanLike(args.requete)}%`);
+      const {data,error}=await q;if(error)return {erreur:"Recherche des locations impossible."};
+      const ids=[...new Set((data??[]).map(x=>x.quote_request_id))];
+      const {data:clients}=ids.length?await db.from("quote_requests").select("id,first_name,last_name").in("id",ids):{data:[]};
+      const names=new Map((clients??[]).map(c=>[c.id,fullName(c.first_name,c.last_name)]));
+      return {resultats:(data??[]).map(x=>({numero:x.rental_number,client:names.get(x.quote_request_id)??"Client",statut:x.status,du:x.start_date,au:x.end_date,adresseLivraison:x.delivery_address}))};
+    }
+    case "planning_locations": {
+      if(args.fin!<args.debut!)return {erreur:"La date de fin précède la date de début."};
+      const {data,error}=await db.from("rentals").select("rental_number,quote_request_id,status,start_date,end_date").lte("start_date",args.fin!).gte("end_date",args.debut!).neq("status","cancelled").order("start_date").limit(30);
+      if(error)return {erreur:"Lecture du planning impossible."};
+      const ids=[...new Set((data??[]).map(x=>x.quote_request_id))];
+      const {data:clients}=ids.length?await db.from("quote_requests").select("id,first_name,last_name").in("id",ids):{data:[]};
+      const names=new Map((clients??[]).map(c=>[c.id,fullName(c.first_name,c.last_name)]));
+      return {debut:args.debut,fin:args.fin,locations:(data??[]).map(x=>({numero:x.rental_number,client:names.get(x.quote_request_id)??"Client",statut:x.status,du:x.start_date,au:x.end_date}))};
+    }
+    case "historique_stock": {
+      let productId:string|undefined;
+      if(args.slug){const {data:p}=await db.from("products").select("id").eq("slug",args.slug).maybeSingle();if(!p)return {erreur:"Produit introuvable."};productId=p.id;}
+      let q=db.from("stock_movements").select("product_id,quantity_delta,stock_after,reason,note,created_at").order("created_at",{ascending:false}).limit(12);
+      if(productId)q=q.eq("product_id",productId);
+      const {data,error}=await q;if(error)return {erreur:"Historique du stock indisponible."};
+      const ids=[...new Set((data??[]).map(x=>x.product_id))];
+      const {data:products}=ids.length?await db.from("products").select("id,name,slug").in("id",ids):{data:[]};
+      const names=new Map((products??[]).map(p=>[p.id,p]));
+      return {mouvements:(data??[]).map(x=>({produit:names.get(x.product_id)?.name??"Produit",slug:names.get(x.product_id)?.slug,variation:x.quantity_delta,stockApres:x.stock_after,motif:x.reason,note:x.note,date:x.created_at.slice(0,10)}))};
+    }
+    case "rechercher_page": {
+      let q=db.from("pages").select("kind,slug,draft,is_active,updated_at").order("updated_at",{ascending:false}).limit(10);
+      if(args.requete)q=q.ilike("slug",`%${cleanLike(args.requete)}%`);
+      const {data,error}=await q;if(error)return {erreur:"Recherche CMS impossible."};
+      return {resultats:(data??[]).map(p=>({type:p.kind==="post"?"article":"page",titre:(p.draft as {title?:string})?.title??p.slug,slug:p.slug,actif:p.is_active,modifieLe:p.updated_at.slice(0,10)}))};
+    }
+    case "preparer_devis_brouillon": {
+      if (!context) return { erreur: "Contexte administrateur manquant." };
+      const actionDb = db as unknown as SupabaseClient<Database>;
+      const { data: request, error } = await actionDb.from("quote_requests")
+        .select("id,request_number,first_name,last_name,email,start_date,end_date,status,estimated_total_cents,quote_items(id,quantity)")
+        .eq("request_number", args.numero_demande!).maybeSingle();
+      if (error || !request) return { erreur: "Demande introuvable." };
+      if (["confirmed","cancelled","rejected","declined"].includes(request.status)) return { erreur: "Cette demande n'est plus éligible à la création d'un devis." };
+      const { data: existing } = await actionDb.from("quotes").select("id,quote_number,status").eq("quote_request_id", request.id).in("status", ["draft","sent","accepted"]).limit(1);
+      if (existing?.length) return { erreur: `Un devis actif existe déjà pour cette demande : ${existing[0].quote_number} (${existing[0].status}).` };
+      const { data: proposal, error: insertError } = await actionDb.from("eric_action_requests").insert({
+        session_id: context.sessionId, requested_by: context.adminId, action_type: "create_quote_draft",
+        payload: { request_id: request.id },
+        summary: { title: "Créer un devis brouillon", reference: request.request_number, client: fullName(request.first_name, request.last_name), email: request.email, start_date: request.start_date, end_date: request.end_date, estimated_total_cents: Number(request.estimated_total_cents), item_count: request.quote_items?.length ?? 0 },
+      }).select("id").single();
+      if (insertError || !proposal) return { erreur: "Impossible de préparer la demande de validation." };
+      return { propositionEnAttente: true, id: proposal.id, reference: request.request_number, message: "La proposition de devis est en attente de confirmation dans Administration > Eric. Aucun devis n'a encore été créé." };
+    }
+    case "proposer_confirmation_location": {
+      if (!context) return { erreur: "Contexte administrateur manquant." };
+      const actionDb = db as unknown as SupabaseClient<Database>;
+      const { data: quote, error } = await actionDb.from("quotes")
+        .select("id,quote_number,status,start_date,end_date,total_cents,quote_request_id,quote_request:quote_requests(first_name,last_name,email),quote_items_pricing(id,quantity)")
+        .eq("quote_number", args.numero_devis!).maybeSingle();
+      if (error || !quote) return { erreur: "Devis introuvable." };
+      if (quote.status !== "accepted") return { erreur: "Seuls les devis acceptés peuvent être proposés à la confirmation." };
+      const { data: existing } = await actionDb.from("rentals").select("id,rental_number").eq("quote_id", quote.id).maybeSingle();
+      if (existing) return { erreur: `Ce devis possède déjà la location ${existing.rental_number}.` };
+      const client = Array.isArray(quote.quote_request) ? quote.quote_request[0] : quote.quote_request;
+      const { data: proposal, error: insertError } = await actionDb.from("eric_action_requests").insert({
+        session_id: context.sessionId, requested_by: context.adminId, action_type: "confirm_rental",
+        payload: { quote_id: quote.id },
+        summary: { title: "Confirmer une location", reference: quote.quote_number, client: client ? fullName(client.first_name, client.last_name) : "Client", email: client?.email ?? null, start_date: quote.start_date, end_date: quote.end_date, total_cents: Number(quote.total_cents), item_count: quote.quote_items_pricing?.length ?? 0 },
+      }).select("id").single();
+      if (insertError || !proposal) return { erreur: "Impossible de préparer la demande de validation." };
+      return { propositionEnAttente: true, id: proposal.id, reference: quote.quote_number, message: "La proposition de confirmation est en attente de validation dans Administration > Eric. Aucune location n'a encore été créée." };
+    }
+    case "resume_activite": {
+      const [requests,quotes,rentals,products]=await Promise.all([
+        db.from("quote_requests").select("id",{count:"exact",head:true}).eq("status","pending"),
+        db.from("quotes").select("id",{count:"exact",head:true}).eq("status","accepted"),
+        db.from("rentals").select("id",{count:"exact",head:true}).in("status",["confirmed","preparing","delivered"]),
+        db.from("products").select("id",{count:"exact",head:true}).or("stock_quantity.lte.0,is_active.eq.false"),
+      ]);
+      return {demandesEnAttente:requests.count??0,devisAcceptes:quotes.count??0,locationsActives:rentals.count??0,produitsSansStockOuInactifs:products.count??0};
     }
   }
 }
