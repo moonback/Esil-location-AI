@@ -60,7 +60,11 @@ export default async function AdminSeoPage() {
       <AdminHeader
         title="SEO intelligent"
         description="Audits des fiches de matériel événementiel et propositions à valider."
-        actions={<><OpenRouterModelSettings\n          selectedModel={settings?.openrouter_model ?? "openai/gpt-4.1-mini"}\n          models={models}\n          apiKeyConfigured={Boolean(process.env.OPENROUTER_API_KEY)}\n        /><ActionButton action={runSeoAudit} size="lg"><FileSearch /> Lancer un audit</ActionButton></>}
+        actions={<><OpenRouterModelSettings
+          selectedModel={settings?.openrouter_model ?? "openai/gpt-4.1-mini"}
+          models={models}
+          apiKeyConfigured={Boolean(process.env.OPENROUTER_API_KEY)}
+        /><ActionButton action={runSeoAudit} size="lg"><FileSearch /> Lancer un audit</ActionButton></>}
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
