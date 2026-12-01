@@ -349,9 +349,9 @@ function BlockFields({ block, onChange, errors, opts }: { block: Loose; onChange
                 <legend className="text-sm font-medium">{f.label}</legend>
                 <ul className="flex flex-wrap gap-3">
                   {list.map((img, i) => (
-                    <li key={i} className="w-24 space-y-1">
+                    <li key={i} className="w-28 space-y-1">
                       <Thumb image={img} />
-                      <Button type="button" variant="ghost" size="sm" className="w-full" onClick={() => set(f.key, list.filter((_, j) => j !== i))} aria-label={`Retirer ${img.alt}`}><X /> Retirer</Button>
+                      <RowActions index={i} count={list.length} label={`l’image ${i + 1}`} onMove={(to) => set(f.key, moveItem(list, i, to))} onRemove={() => set(f.key, list.filter((_, j) => j !== i))} />
                     </li>
                   ))}
                 </ul>
@@ -504,7 +504,7 @@ function BlockFields({ block, onChange, errors, opts }: { block: Loose; onChange
           case "richtext":
             return <Field key={f.key} label={f.label} hint={f.hint} error={err} className={wide}><Textarea rows={f.kind === "richtext" ? 8 : 3} value={String(value ?? "")} onChange={(e) => set(f.key, e.target.value)} /></Field>;
           case "number":
-            return <Field key={f.key} label={f.label} hint={f.hint} error={err}><Input type="number" min={1} max={24} value={Number(value ?? 1)} onChange={(e) => set(f.key, Number(e.target.value))} /></Field>;
+            return <Field key={f.key} label={f.label} hint={f.hint} error={err}><Input type="number" min={f.key === "interval" ? 3 : 1} max={f.key === "interval" ? 12 : 24} value={Number(value ?? 1)} onChange={(e) => set(f.key, Number(e.target.value))} /></Field>;
           default:
             return <Field key={f.key} label={f.label} hint={f.hint} error={err}><Input placeholder={f.kind === "href" ? "/catalogue" : undefined} value={String(value ?? "")} onChange={(e) => set(f.key, e.target.value)} /></Field>;
         }
