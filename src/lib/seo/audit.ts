@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 export type SeoFindingSeverity = "info" | "warning" | "critical";
 
 export type SeoFinding = {
@@ -27,6 +29,7 @@ export type SeoProductInput = {
   features: unknown;
   categories: { name: string; slug: string } | null;
   product_images: { alt: string | null }[];
+  updated_at?: string;
 };
 
 export type SeoProductAudit = {
@@ -112,4 +115,18 @@ export function auditProductSeo(product: SeoProductInput): SeoProductAudit {
 
   const penalty = findings.reduce((total, finding) => total + (finding.severity === "critical" ? 35 : finding.severity === "warning" ? 15 : 5), 0);
   return { score: Math.max(0, 100 - penalty), findings, suggestions };
+}
+
+/** Stable fingerprint of every catalogue fact used by a metadata proposal. */
+export function hashSeoProductSource(product: SeoProductInput): string {
+  const source = {
+    name: product.name,
+    slug: product.slug,
+    short_description: product.short_description,
+    description: product.description,
+    features: product.features,
+    category: product.categories?.name ?? null,
+    updated_at: product.updated_at ?? null,
+  };
+  return createHash("sha256").update(JSON.stringify(source)).digest("hex");
 }
