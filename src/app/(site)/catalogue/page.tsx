@@ -197,7 +197,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Se
                     key={p}
                     href={href({ page: p > 1 ? String(p) : undefined })}
                     aria-current={p === result.page ? "page" : undefined}
-                    className={cn("grid size-10 place-items-center rounded-xl border text-sm transition-all", p === result.page ? "border-[#c7a45b] bg-[#c7a45b] font-semibold text-[#17140e] shadow-sm" : "border-[#e6e0d5] bg-[#fffefa] text-[#625d53] hover:border-[#c7a45b] hover:bg-[#f7f3e9]")}
+                    className={cn("grid size-10 place-items-center rounded-xl border text-sm transition-colors", p === result.page ? "border-[#c7a45b] bg-[#c7a45b] font-semibold text-[#17140e] shadow-sm" : "border-[#e6e0d5] bg-[#fffefa] text-[#625d53] hover:border-[#c7a45b] hover:bg-[#f7f3e9]")}
                   >
                     {p}
                   </Link>

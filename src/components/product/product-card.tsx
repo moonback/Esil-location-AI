@@ -11,7 +11,7 @@ export function ProductCard({ product, priority = false }: { product: CatalogPro
   const href = `/produits/${product.slug}`;
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#e9e4da] bg-[#fffefa] shadow-[0_3px_14px_rgba(27,24,18,0.035)] transition-all duration-300 hover:-translate-y-1 hover:border-[#d8c69f] hover:shadow-[0_16px_38px_rgba(27,24,18,0.09)]">
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#e9e4da] bg-[#fffefa] shadow-[0_3px_14px_rgba(27,24,18,0.035)] transition-[translate,border-color,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:-translate-y-1 hover:border-[#d8c69f] hover:shadow-[0_16px_38px_rgba(27,24,18,0.09)]">
       <Link href={href} className="relative block aspect-[5/4] overflow-hidden bg-[#f1eee8]" tabIndex={-1} aria-hidden>
         {image ? (
           <Image
@@ -20,20 +20,20 @@ export function ProductCard({ product, priority = false }: { product: CatalogPro
             fill
             sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 100vw"
             priority={priority}
-            className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.055]"
+            className="object-cover transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:scale-[1.03]"
           />
         ) : (
           <div className="absolute inset-0 grid place-items-center">
             <ImageOff className="size-9 text-[#c8bdab]" />
           </div>
         )}
-        <span className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/15 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+        <span className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/15 to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
         {product.is_featured && (
           <span className="absolute left-3 top-3 rounded-full border border-white/50 bg-[#fffefa]/95 px-3 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-[#806126] shadow-sm backdrop-blur">
             Sélection
           </span>
         )}
-        <span className="absolute bottom-3 right-3 grid size-9 translate-y-2 place-items-center rounded-full bg-[#fffefa] text-[#17140e] opacity-0 shadow-lg transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+        <span className="absolute bottom-3 right-3 grid size-9 translate-y-2 place-items-center rounded-full bg-[#fffefa] text-[#17140e] opacity-0 shadow-lg transition-[opacity,translate] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:translate-y-0 group-hover:opacity-100">
           <ArrowUpRight className="size-4" aria-hidden />
         </span>
       </Link>
