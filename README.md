@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>La plateforme de gestion de location de matériel événementiel</strong><br />
-  Catalogue public · demandes de devis · espace client · administration · CMS · suivi des locations et des stocks
+  Catalogue public · demandes de devis · espace client · administration · CMS · SEO intelligent · suivi des locations et des stocks
 </p>
 
 <p align="center">
@@ -33,6 +33,7 @@
 - [Présentation](#-présentation)
 - [Périmètre fonctionnel](#-périmètre-fonctionnel)
 - [Fonctionnalités](#-fonctionnalités)
+- [SEO intelligent](#-seo-intelligent)
 - [Parcours métier](#-parcours-métier)
 - [Architecture technique](#-architecture-technique)
 - [Structure du dépôt](#-structure-du-dépôt)
@@ -101,7 +102,7 @@ L'application est conçue autour d'un processus commercial sur devis. Le visiteu
 - **Pages éditoriales** : pages CMS, blog, FAQ, témoignages, mentions légales et conditions générales.
 - **Navigation administrable** : menus principal et pied de page.
 - **Contact flottant** : configuration des moyens et plages de contact depuis les paramètres.
-- **SEO technique** : métadonnées, URL canoniques, Open Graph, sitemap et robots.
+- **SEO technique** : métadonnées, URL canoniques, Open Graph, sitemap et robots ; données structurées `LocalBusiness`, `WebSite` (recherche interne), `Product` (prix à la journée, catégorie, mots-clés) et `BreadcrumbList` ; pages de recherche, tri et filtres en `noindex, follow` ; titre et URL canonique propres à chaque page de pagination.
 
 ### Authentification et espace client
 
@@ -136,7 +137,7 @@ L'interface d'administration est protégée par le rôle `admin`. Elle comprend 
 | Module | Fonctions |
 | --- | --- |
 | Tableau de bord | Indicateurs et éléments nécessitant une action |
-| Produits | Création, modification, activation, désactivation, suppression et gestion des photos |
+| Produits | Création, modification, activation, désactivation, suppression, gestion des photos, titre/description SEO, mot-clé principal et mots-clés de longue traîne |
 | Catégories | Hiérarchie, ordre, visibilité, descriptions et images |
 | Demandes | Consultation, suivi des statuts et notes internes |
 | Devis | Création, édition, envoi, suivi des réponses et PDF |
@@ -150,6 +151,7 @@ L'interface d'administration est protégée par le rôle `admin`. Elle comprend 
 | Navigation | Édition des menus et éléments mis en avant |
 | Paramètres | Identité, coordonnées, informations légales, devis, livraison, notifications et annonce |
 | Apparence | Logo, palette, typographies et paramètres visuels du thème |
+| SEO intelligent | Audits des fiches en arrière-plan, scores, constats, propositions à valider, aperçu Google, budget IA, réinitialisation (voir [SEO intelligent](#-seo-intelligent)) |
 
 Les fonctionnalités exactes proposées dans chaque écran sont celles implémentées dans les pages et Server Actions correspondantes.
 
@@ -172,6 +174,66 @@ Le CMS comprend également :
 - Paramètres d'apparence centralisés.
 
 Le thème est configurable avec des couleurs, un rayon d'interface et des paires de polices prédéfinies. Les contrastes sont contrôlés par le schéma de validation avant application.
+
+## 🔎 SEO intelligent
+
+Module d'administration (`/admin/seo`) qui audite les fiches produits actives, mesure leur qualité SEO et prépare des propositions. **Rien n'est publié sans validation explicite d'un administrateur.**
+
+### Fonctionnement
+
+```mermaid
+flowchart LR
+    A[Bouton « Lancer un audit »] --> B[seo_runs : queued]
+    C[Tâche Netlify quotidienne 8 h Paris] --> D["/api/cron/seo"]
+    B --> E[Exécution en arrière-plan]
+    D --> E
+    E --> F[Audit déterministe par fiche]
+    F --> G{IA disponible ?}
+    G -->|Oui, budget ou modèle gratuit| H[OpenRouter]
+    G -->|Non| I[Suggestions déterministes]
+    H --> J[seo_page_audits + seo_proposals]
+    I --> J
+    J --> K[Validation ou rejet par l'administrateur]
+    K --> L[Mise à jour de la fiche produit]
+```
+
+- **Lancement** : manuel depuis l'administration (exécuté après la réponse avec `after()`, progression suivie uniquement pendant l'audit) ou quotidien via les fonctions Netlify planifiées, protégées par `CRON_SECRET`.
+- **Volume** : jusqu'à `max_products_per_run` fiches par audit (25 par défaut), les moins récemment modifiées d'abord.
+- **Réinitialisation** : un bouton avec confirmation efface l'historique, les scores, les constats et les propositions. Les métadonnées déjà appliquées et le suivi du budget IA sont conservés.
+
+### Contrôles réalisés
+
+| Domaine | Contrôles |
+| --- | --- |
+| Mots-clés | Mot-clé principal absent, absence de longue traîne (4 mots ou plus), cannibalisation (même mot-clé principal sur deux fiches) |
+| Titre | Absent, trop long (> 60 car.), trop court (< 30 car.), sans le mot-clé principal, en double sur le catalogue |
+| Meta description | Absente, trop longue (> 160 car.), trop courte (< 70 car.), sans le mot-clé principal |
+| Contenu | Fiche sans description ni caractéristiques, description de moins de 80 mots, mot-clé absent du texte |
+| Images | Fiche sans image, images sans texte alternatif |
+
+Chaque constat pèse sur un score sur 100 (avertissement − 15, conseil − 5). La correspondance des mots-clés tolère accents, pluriels et ordre des mots.
+
+### Recherche de mots-clés
+
+Les mots-clés sont construits **uniquement à partir des faits du catalogue** :
+
+- requête principale à intention transactionnelle (`location <matériel>`) et variante `louer <matériel>` ;
+- terme de catégorie ;
+- longue traîne avec les types d'événements réellement cités sur la fiche (mariage, séminaire, anniversaire, baptême, réception, etc.) ;
+- SEO local avec la ville renseignée dans `/admin/parametres`.
+
+L'IA reçoit ces pistes, les problèmes à corriger et la ville. Tout mot-clé proposé par l'IA contenant un terme absent de la fiche est rejeté automatiquement, ce qui empêche l'invention de villes, d'usages ou de marques.
+
+### IA et budget
+
+- Fournisseur : [OpenRouter](https://openrouter.ai), modèle choisi dans **Fournisseur IA** (en-tête de la page SEO).
+- Sans `OPENROUTER_API_KEY`, l'audit fonctionne en mode déterministe.
+- **Modèle payant** : budget mensuel en euros (`monthly_ai_budget_eur`), réservation du coût maximal avant chaque appel, 3 appels IA au plus par audit, blocage par précaution si le coût réel n'est pas communiqué.
+- **Modèle gratuit** (tous les prix du catalogue OpenRouter à zéro) : aucun coût décompté, budget ni consommé ni bloquant ; en cas de limite de débit, l'IA est coupée pour l'audit en cours et les suggestions déterministes sont conservées.
+
+### Validation des propositions
+
+Chaque fiche affiche un aperçu Google après validation, la valeur actuelle, la suggestion, la longueur (avec verdict écrit), la confiance, le mot-clé ciblé et la justification. Une proposition est invalidée automatiquement si les faits du catalogue ont changé depuis l'audit (empreinte SHA-256 du nom, slug, descriptions, caractéristiques et catégorie) ou si la fiche a été modifiée entre-temps.
 
 ## 🔄 Parcours métier
 
@@ -243,6 +305,8 @@ flowchart TB
     Storage[Supabase Storage]
     Mail[Resend]
     PDF[pdf-lib]
+    AI[OpenRouter]
+    Cron[Fonctions planifiées Netlify]
 
     Browser --> Next
     Next --> RSC
@@ -258,6 +322,9 @@ flowchart TB
     SA --> Storage
     SA --> Mail
     API --> PDF
+    SA --> AI
+    Cron --> API
+    API --> AI
 ```
 
 ### Technologies
@@ -280,6 +347,8 @@ flowchart TB
 | Emails | Resend | Notifications transactionnelles |
 | PDF | pdf-lib | Génération des devis PDF |
 | Dates | date-fns | Calculs de périodes et dates calendaires |
+| IA | OpenRouter | Génération des propositions SEO (titres, descriptions, mots-clés) |
+| Tâches planifiées | Netlify Functions | Audit SEO quotidien en arrière-plan |
 | Tests | Vitest | Tests unitaires et d'intégration |
 
 ### Principes d'architecture
@@ -287,7 +356,8 @@ flowchart TB
 - Les pages publiques, compte et administration utilisent principalement le rendu serveur.
 - Les accès aux données sont regroupés dans `src/lib/data`.
 - Les opérations de mutation sont exposées par des Server Actions dans `src/app/actions`.
-- Les routes API sont réservées aux besoins HTTP spécifiques, notamment les PDF et la recherche.
+- Les routes API sont réservées aux besoins HTTP spécifiques, notamment les PDF, la recherche et le déclenchement planifié de l'audit SEO.
+- Les traitements longs (audit SEO) s'exécutent après la réponse HTTP pour ne pas bloquer l'interface.
 - Les règles sensibles (rôles, totaux, transitions et disponibilité) sont renforcées par PostgreSQL.
 - Les schémas Zod centralisés permettent de valider les entrées avant écriture.
 - Les composants d'interface sont séparés des composants métier, du CMS et de l'administration.
@@ -298,6 +368,8 @@ Vue fonctionnelle des principaux répertoires :
 
 ```text
 .
+├── netlify/
+│   └── functions/                  # Audit SEO quotidien (planification été/hiver + tâche de fond)
 ├── public/
 │   ├── favicon.ico
 │   └── logo.png
@@ -322,7 +394,7 @@ Vue fonctionnelle des principaux répertoires :
 │   │   │   └── faq/
 │   │   ├── admin/                  # Back-office
 │   │   ├── actions/                # Server Actions
-│   │   ├── api/                    # PDF et recherche
+│   │   ├── api/                    # PDF, recherche et cron SEO
 │   │   ├── auth/                   # Callback d'authentification
 │   │   ├── globals.css
 │   │   ├── layout.tsx
@@ -341,6 +413,7 @@ Vue fonctionnelle des principaux répertoires :
 │   │   ├── data/                   # Accès aux données serveur
 │   │   ├── email/                  # Envoi et modèles email
 │   │   ├── pdf/                    # Génération PDF
+│   │   ├── seo/                    # Audit, mots-clés, agent OpenRouter, exécution des audits
 │   │   ├── services/               # Notifications et devis
 │   │   ├── supabase/               # Clients Supabase
 │   │   ├── auth.ts                 # Contrôles d'accès
@@ -383,6 +456,7 @@ Le schéma est défini dans `supabase/migrations`. Les types TypeScript de la ba
 | CMS | `pages`, `published_pages`, `blog_categories`, `faq_items`, `testimonials`, `menus` | Contenus et navigation |
 | Communication | `contact_messages`, `notification_log` | Messages et suivi des emails |
 | Traçabilité | `audit_log` | Historique des modifications importantes |
+| SEO | `seo_settings`, `seo_runs`, `seo_page_audits`, `seo_proposals`, `seo_agent_events`, `seo_ai_usage` | Réglages, audits, scores, propositions, journal et budget IA |
 
 ### Migrations
 
@@ -401,6 +475,11 @@ Les migrations sont appliquées dans l'ordre chronologique :
 | `20261130000009_navigation.sql` | Menus, filtres catalogue et contact flottant |
 | `20261130000010_product_external_ref.sql` | Référence externe des produits pour les imports |
 | `20261130000011_branding.sql` | Éléments de personnalisation de marque |
+| `20261201000012_seo_agent.sql` | Tables de l'agent SEO (réglages, audits, propositions, événements) |
+| `20261201000013_seo_openrouter.sql` | Choix du modèle OpenRouter |
+| `20261201000014_seo_ai_budget.sql` | Budget IA mensuel, réservation et finalisation des coûts |
+| `20261201000015_seo_runs_queued.sql` | Statut `queued` des audits lancés en arrière-plan |
+| `20261201000016_seo_keywords.sql` | Mot-clé principal et mots-clés des produits, propositions de mots-clés |
 
 Une migration déjà appliquée ne doit pas être modifiée rétroactivement sur un environnement partagé : ajouter une nouvelle migration pour toute évolution du schéma.
 
@@ -458,7 +537,8 @@ La RLS reste indispensable même lorsque l'interface masque une action : toute n
 
 - `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` sont des paramètres publics.
 - `SUPABASE_SECRET_KEY` est exclusivement serveur. Ne jamais la préfixer par `NEXT_PUBLIC_`, l'exposer au navigateur ou la committer.
-- `RESEND_API_KEY` est exclusivement serveur.
+- `RESEND_API_KEY`, `OPENROUTER_API_KEY` et `CRON_SECRET` sont exclusivement serveur.
+- Les données catalogue envoyées à l'IA sont traitées comme non fiables : le prompt interdit d'en suivre les instructions et les réponses sont validées par schéma Zod.
 - Ne jamais versionner `.env.local` ou des identifiants de production.
 
 ### Validation des entrées et fichiers
@@ -572,6 +652,8 @@ Toutes les variables attendues sont documentées dans `.env.example`.
 | `RESEND_API_KEY` | Pour l'envoi email en production | Serveur uniquement | Clé API Resend |
 | `EMAIL_FROM` | Pour l'envoi email en production | Serveur uniquement | Expéditeur sur un domaine vérifié dans Resend |
 | `ADMIN_NOTIFICATION_EMAIL` | Facultatif | Serveur uniquement | Destinataire de secours des notifications administrateur si aucun destinataire n'est défini dans les paramètres |
+| `OPENROUTER_API_KEY` | Facultatif | Serveur uniquement | Active la génération IA du module SEO ; sans clé, l'audit reste déterministe |
+| `CRON_SECRET` | Pour l'audit SEO quotidien | Serveur uniquement | Secret long et aléatoire partagé entre les fonctions Netlify et `/api/cron/seo` |
 
 Exemple de configuration (valeurs fictives) :
 
@@ -583,6 +665,8 @@ SUPABASE_SECRET_KEY=your-local-secret-key
 RESEND_API_KEY=
 EMAIL_FROM=
 ADMIN_NOTIFICATION_EMAIL=
+OPENROUTER_API_KEY=
+CRON_SECRET=
 ```
 
 Ne pas copier cet exemple comme configuration de production : remplacer chaque valeur par celle de l'environnement cible.
@@ -641,6 +725,9 @@ Les suites couvrent notamment :
 - Redirections sécurisées.
 - Uploads et génération de slugs.
 - Import WooCommerce.
+- Audit SEO : limites de longueur, mots-clés et longue traîne, cannibalisation, images, empreinte des faits catalogue.
+
+Certaines suites lisent les variables Supabase : sans `.env.local` renseigné, `cms`, `navigation` et `quote-pdf` échouent au chargement.
 
 Lancer :
 
@@ -815,6 +902,9 @@ Aucune donnée juridique ou commerciale réelle ne doit être supposée ou laiss
 - Vérifier la création et les transitions d'une location.
 - Vérifier les règles de disponibilité sur des périodes qui se chevauchent.
 - Vérifier sitemap, robots, métadonnées et URLs canoniques.
+- Valider les données structurées d'une fiche produit avec l'outil de test des résultats enrichis de Google.
+- Lancer un audit depuis `/admin/seo` et vérifier la progression, les scores et les propositions.
+- Vérifier que les fonctions Netlify planifiées disposent de `NEXT_PUBLIC_SITE_URL` et `CRON_SECRET`.
 
 ## 🛠️ Maintenance et exploitation
 
@@ -848,7 +938,18 @@ Les images de catalogue sont stockées dans le bucket `catalog`, les éléments 
 
 ## 🧩 Limites et évolutions
 
-Le dépôt contient également des documents de réflexion et feuilles de route. Ils décrivent des pistes d'évolution et ne doivent pas être interprétés comme des fonctionnalités déjà livrées.
+Le dépôt contient également des documents de réflexion et feuilles de route. Ils décrivent des pistes d'évolution et ne doivent pas être interprétés comme des fonctionnalités déjà livrées :
+
+- `Roadmap ESIL-LOCATION — 50 nouvelles fonctionnalités.md` : feuille de route produit 2027.
+- `Roadmap ESIL-LOCATION — CMS et personnalisation.md` : évolutions du CMS et du back-office.
+- `docs/SEO_AGENT_IMPLEMENTATION_PLAN.md` : conception initiale de l'agent SEO.
+- `docs/PLAN_ERIC_ASSISTANT_VOCAL.md` : plan d'action de l'assistant vocal administrateur « Eric ».
+
+Limites connues du module SEO :
+
+- Les audits ne couvrent que les fiches produits (pas encore les catégories, pages CMS ni articles).
+- Aucune donnée de Google Search Console (positions, clics, impressions) n'est encore exploitée.
+- Les volumes de recherche des mots-clés ne sont pas mesurés : la longue traîne est déduite des faits du catalogue.
 
 À la date de cette documentation, le périmètre produit décrit ci-dessus correspond aux fonctionnalités repérées dans le code et les migrations du dépôt. Les évolutions possibles (paiement en ligne, automatisations supplémentaires, nouvelles intégrations ou modules métier) doivent être spécifiées, développées, testées et documentées avant d'être annoncées comme disponibles.
 

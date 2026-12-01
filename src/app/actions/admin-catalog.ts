@@ -7,7 +7,7 @@ import { fail, invalid, type ActionResult } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
 import { validateImage } from "@/lib/uploads";
 import { sanitizeProductHtml } from "@/lib/sanitize-html";
-import { categorySchema, productSchema } from "@/lib/validation";
+import { categorySchema, productSchema, splitKeywords } from "@/lib/validation";
 
 const MAX_IMAGE = 5 * 1024 * 1024;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"] as const;
@@ -95,7 +95,7 @@ export async function saveProduct(id: string | null, input: unknown): Promise<Ac
   const parsed = productSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const v = parsed.data;
-  const values = { ...v, short_description: v.short_description || null, description: sanitizeProductHtml(v.description) || null, seo_title: v.seo_title || null, seo_description: v.seo_description || null };
+  const values = { ...v, short_description: v.short_description || null, description: sanitizeProductHtml(v.description) || null, seo_title: v.seo_title || null, seo_description: v.seo_description || null, seo_focus_keyword: v.seo_focus_keyword || null, seo_keywords: splitKeywords(v.seo_keywords) };
   const { data, error } = id
     ? await db.from("products").update(values).eq("id", id).select("id").single()
     : await db.from("products").insert(values).select("id").single();

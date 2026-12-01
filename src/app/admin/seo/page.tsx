@@ -6,7 +6,7 @@ import { SeoAuditLauncher } from "@/components/admin/seo-audit-launcher";
 import { AdminHeader, DataTable, Panel } from "@/components/admin/ui";
 import { publicEnv } from "@/lib/env";
 import { cn } from "@/lib/utils";
-import { plainText, SEO_LIMITS, type SeoFinding } from "@/lib/seo/audit";
+import { isLongTail, parseKeywordSet, plainText, SEO_LIMITS, type SeoFinding } from "@/lib/seo/audit";
 import { createClient } from "@/lib/supabase/server";
 import { OpenRouterModelSettings, type OpenRouterModelOption } from "@/components/admin/openrouter-model-settings";
 
@@ -46,6 +46,29 @@ function LengthMeter({ value, min, max }: { value: string; min: number; max: num
     <span className={cn("text-[11px] font-medium tabular-nums", verdict.className)}>
       {length}/{max} car. · {verdict.label}
     </span>
+  );
+}
+
+/** Keyword set as chips: focus keyword first, long-tail ones labelled. */
+function KeywordChips({ value, muted = false }: { value: string | null; muted?: boolean }) {
+  const set = parseKeywordSet(value);
+  if (!set) return <p className="text-sm text-muted-foreground">—</p>;
+  return (
+    <div className="space-y-2">
+      {set.focus ? (
+        <p className="text-sm"><span className="text-muted-foreground text-xs">Principal : </span><span className={cn("font-semibold", muted && "text-muted-foreground")}>{set.focus}</span></p>
+      ) : null}
+      {set.keywords.length ? (
+        <ul className="flex flex-wrap gap-1.5" aria-label="Mots-clés secondaires et longue traîne">
+          {set.keywords.map((keyword) => (
+            <li key={keyword} className={cn("rounded-full border px-2.5 py-0.5 text-xs", muted ? "text-muted-foreground" : "bg-white")}>
+              {keyword}
+              {isLongTail(keyword) ? <span className="ml-1 text-[10px] font-semibold uppercase text-emerald-700">longue traîne</span> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   );
 }
 
@@ -224,8 +247,11 @@ export default async function AdminSeoPage() {
               const descriptionProposals = productProposals.filter((proposal) => proposal.field_name === "seo_description");
               const path = product ? `/produits/${product.slug}` : "/produits";
 
+              const keywordProposals = productProposals.filter((proposal) => proposal.field_name === "seo_keywords");
+
               const renderProposal = (proposal: (typeof productProposals)[number], isTitle: boolean) => {
-                const current = proposal.current_value?.trim() || liveValue(product, isTitle);
+                const isKeywords = proposal.field_name === "seo_keywords";
+                const current = isKeywords ? proposal.current_value : proposal.current_value?.trim() || liveValue(product, isTitle);
                 const limits = isTitle ? { min: SEO_LIMITS.titleMin, max: SEO_LIMITS.titleMax } : { min: SEO_LIMITS.descriptionMin, max: SEO_LIMITS.descriptionMax };
                 const priority = priorityStyle[proposal.priority] ?? { label: proposal.priority, className: "border-border" };
                 return (
@@ -238,18 +264,22 @@ export default async function AdminSeoPage() {
                     <section className="rounded-md bg-muted/50 p-3">
                       <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                         <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                          {proposal.current_value?.trim() ? "Valeur actuelle" : "Valeur automatique utilisée"}
+                          {proposal.current_value?.trim() ? "Valeur actuelle" : isKeywords ? "Aucun mot-clé défini" : "Valeur automatique utilisée"}
                         </p>
-                        {current ? <LengthMeter value={current} {...limits} /> : null}
+                        {current && !isKeywords ? <LengthMeter value={current} {...limits} /> : null}
                       </div>
-                      <p className="whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{current || "Valeur indisponible — fiche supprimée"}</p>
+                      {isKeywords
+                        ? <KeywordChips value={current} muted />
+                        : <p className="whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{current || "Valeur indisponible — fiche supprimée"}</p>}
                     </section>
                     <section className="rounded-md border border-brass/40 bg-brass/5 p-3">
                       <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                         <p className="text-[11px] font-semibold uppercase tracking-wide text-brass">Suggestion</p>
-                        <LengthMeter value={proposal.proposed_value} {...limits} />
+                        {isKeywords ? null : <LengthMeter value={proposal.proposed_value} {...limits} />}
                       </div>
-                      <p className="whitespace-pre-wrap break-words text-sm font-medium leading-6">{proposal.proposed_value}</p>
+                      {isKeywords
+                        ? <KeywordChips value={proposal.proposed_value} />
+                        : <p className="whitespace-pre-wrap break-words text-sm font-medium leading-6">{proposal.proposed_value}</p>}
                     </section>
                     {proposal.rationale ? (
                       <p className="flex gap-1.5 text-xs leading-5 text-muted-foreground"><Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />{proposal.rationale}</p>
@@ -299,6 +329,12 @@ export default async function AdminSeoPage() {
                       {descriptionProposals.length ? descriptionProposals.map((proposal) => renderProposal(proposal, false)) : <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">La description actuelle est conservée.</p>}
                     </section>
                   </div>
+                  {keywordProposals.length ? (
+                    <section className="min-w-0 space-y-3">
+                      <h4 className="text-sm font-semibold">Mots-clés et longue traîne</h4>
+                      {keywordProposals.map((proposal) => renderProposal(proposal, false))}
+                    </section>
+                  ) : null}
                 </article>
               );
             })}

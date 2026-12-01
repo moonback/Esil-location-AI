@@ -45,35 +45,26 @@ export default async function ProductPage({ params }: { params: Params }) {
 
   const productUrl = `${publicEnv.siteUrl}/produits/${product.slug}`;
   const price = (product.daily_price_cents / 100).toFixed(2);
-  const jsonLd = [
-    {
-      "@context": "https://schema.org",
-      "@type": "Product",
-      name: product.name,
-      description: plainText(product.description) || plainText(product.short_description) || undefined,
-      image: product.product_images.map((i) => i.url),
+  // BreadcrumbList is already emitted by <Breadcrumbs>.
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    description: plainText(product.description) || plainText(product.short_description) || undefined,
+    image: product.product_images.map((i) => i.url),
+    url: productUrl,
+    category: chain.at(-1)?.name,
+    keywords: [product.seo_focus_keyword, ...(product.seo_keywords ?? [])].filter(Boolean).join(", ") || undefined,
+    // A 0 € price would be read by Google as "free"; quote-only products publish no offer.
+    offers: product.daily_price_cents <= 0 ? undefined : {
+      "@type": "Offer",
       url: productUrl,
-      category: chain.at(-1)?.name,
-      // A 0 € price would be read by Google as "free"; quote-only products publish no offer.
-      offers: product.daily_price_cents <= 0 ? undefined : {
-        "@type": "Offer",
-        url: productUrl,
-        priceCurrency: "EUR",
-        price,
-        priceSpecification: { "@type": "UnitPriceSpecification", price, priceCurrency: "EUR", referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitCode: "DAY" } },
-        availability: product.stock_quantity > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-      },
+      priceCurrency: "EUR",
+      price,
+      priceSpecification: { "@type": "UnitPriceSpecification", price, priceCurrency: "EUR", referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitCode: "DAY" } },
+      availability: product.stock_quantity > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
     },
-    {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { name: "Catalogue", href: "/catalogue" },
-        ...chain.map((c) => ({ name: c.name, href: categoryHref(c.slug) })),
-        { name: product.name, href: `/produits/${product.slug}` },
-      ].map((crumb, index) => ({ "@type": "ListItem", position: index + 1, name: crumb.name, item: `${publicEnv.siteUrl}${crumb.href}` })),
-    },
-  ];
+  };
 
   const featureList = (
     <ul className="space-y-2 text-sm">

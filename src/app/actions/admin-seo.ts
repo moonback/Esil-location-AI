@@ -5,12 +5,16 @@ import { after } from "next/server";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { fail, type ActionResult } from "@/lib/errors";
-import { hashSeoProductSource, type SeoProductInput } from "@/lib/seo/audit";
+import { hashSeoProductSource, keywordSetValue, parseKeywordSet, SEO_LIMITS, type SeoProductInput } from "@/lib/seo/audit";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { executeSeoAudit } from "@/lib/seo/run-audit";
 
 const uuid = z.uuid();
+const keywordSetSchema = z.object({
+  focus: z.string().trim().max(100),
+  keywords: z.array(z.string().trim().min(1).max(100)).max(SEO_LIMITS.maxKeywords),
+});
 
 export async function runSeoAudit(): Promise<ActionResult<{ runId: string }>> {
   await requireAdmin();
@@ -87,7 +91,7 @@ export async function applySeoProposal(proposalId: string): Promise<ActionResult
 
   const { data: product, error: productError } = await db
     .from("products")
-    .select("id, name, slug, short_description, description, features, seo_title, seo_description, updated_at, categories(name, slug)")
+    .select("id, name, slug, short_description, description, features, seo_title, seo_description, seo_focus_keyword, seo_keywords, updated_at, categories(name, slug)")
     .eq("id", proposal.product_id)
     .maybeSingle();
   if (productError) return fail(productError);
@@ -98,7 +102,11 @@ export async function applySeoProposal(proposalId: string): Promise<ActionResult
     categories: Array.isArray(product.categories) ? product.categories[0] ?? null : product.categories,
     product_images: [],
   };
-  const currentValue = proposal.field_name === "seo_title" ? product.seo_title : product.seo_description;
+  const currentValue = proposal.field_name === "seo_title"
+    ? product.seo_title
+    : proposal.field_name === "seo_keywords"
+      ? keywordSetValue(product.seo_focus_keyword, product.seo_keywords)
+      : product.seo_description;
   const sourceIsCurrent = hashSeoProductSource(normalized) === proposal.source_hash && currentValue === proposal.current_value;
   if (!sourceIsCurrent) {
     await db.from("seo_proposals").update({ status: "superseded", decided_by: user.id, decided_at: new Date().toISOString() }).eq("id", proposal.id);
@@ -106,9 +114,15 @@ export async function applySeoProposal(proposalId: string): Promise<ActionResult
     return { ok: false, error: "La fiche a changé depuis l'analyse. La proposition a été invalidée ; relancez un audit." };
   }
 
-  const update = proposal.field_name === "seo_title"
-    ? await db.from("products").update({ seo_title: proposal.proposed_value }).eq("id", product.id).eq("updated_at", product.updated_at).select("id").maybeSingle()
-    : await db.from("products").update({ seo_description: proposal.proposed_value }).eq("id", product.id).eq("updated_at", product.updated_at).select("id").maybeSingle();
+  let changes: { seo_title: string } | { seo_description: string } | { seo_focus_keyword: string | null; seo_keywords: string[] };
+  if (proposal.field_name === "seo_keywords") {
+    const parsed = keywordSetSchema.safeParse(parseKeywordSet(proposal.proposed_value));
+    if (!parsed.success) return { ok: false, error: "Cette proposition de mots-clés est illisible ; relancez un audit." };
+    changes = { seo_focus_keyword: parsed.data.focus || null, seo_keywords: parsed.data.keywords };
+  } else {
+    changes = proposal.field_name === "seo_title" ? { seo_title: proposal.proposed_value } : { seo_description: proposal.proposed_value };
+  }
+  const update = await db.from("products").update(changes).eq("id", product.id).eq("updated_at", product.updated_at).select("id").maybeSingle();
   if (update.error) return fail(update.error);
   if (!update.data) {
     await db.from("seo_proposals").update({ status: "superseded", decided_by: user.id, decided_at: new Date().toISOString() }).eq("id", proposal.id);

@@ -7,6 +7,17 @@ const text = (label: string, max: number) =>
   z.string().trim().min(1, `${label} est requis.`).max(max, `${label} : ${max} caractères maximum.`);
 const optionalText = (max: number) => z.string().trim().max(max, `${max} caractères maximum.`);
 
+/** "a, b\nc" → ["a", "b", "c"], trimmed, lowercased duplicates removed. */
+export function splitKeywords(value: string): string[] {
+  const seen = new Set<string>();
+  return value.split(/[,;\n]/).map((item) => item.trim()).filter((item) => {
+    const key = item.toLocaleLowerCase("fr-FR");
+    if (!item || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 export const emailField = z.string().trim().toLowerCase().pipe(z.email("Adresse email invalide."));
 export const phoneField = z
   .string()
@@ -120,6 +131,9 @@ export const productSchema = z.object({
   description: optionalText(20_000),
   seo_title: optionalText(70),
   seo_description: optionalText(170),
+  seo_focus_keyword: optionalText(100),
+  /** Comma- or newline-separated in the form; split into seo_keywords[] on save. */
+  seo_keywords: optionalText(1500).refine((value) => splitKeywords(value).length <= 15, "15 mots-clés maximum."),
   features: z.array(featureSchema).max(30),
   daily_price_cents: cents,
   stock_quantity: z.number().int().min(0).max(100_000),

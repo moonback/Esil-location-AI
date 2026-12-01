@@ -11,6 +11,7 @@ import { saveProduct } from "@/app/actions/admin-catalog";
 import { Field } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { RichTextEditor } from "@/components/admin/rich-text-editor";
 import { centsToEurosInput, eurosToCents } from "@/lib/pricing";
 import { slugify } from "@/lib/slug";
@@ -77,11 +78,17 @@ export function ProductForm({ id, defaults, categories }: { id: string | null; d
         </div>
         <Field label="Description courte" optional className="md:col-span-2" error={e.short_description?.message}><Input {...form.register("short_description")} /></Field>
         <Field label="Description enrichie" optional className="md:col-span-2" error={e.description?.message}><RichTextEditor value={description.field.value} onChange={description.field.onChange} onBlur={description.field.onBlur} invalid={!!e.description} /></Field>
-        <Field label="Titre SEO" optional hint="70 caractères maximum. Laissez vide pour utiliser le titre automatique." error={e.seo_title?.message}>
+        <Field label="Titre SEO" optional hint="Idéalement 30 à 60 caractères, mot-clé principal en tête. Vide = titre automatique." error={e.seo_title?.message}>
           <Input maxLength={70} {...form.register("seo_title")} />
         </Field>
-        <Field label="Description SEO" optional hint="170 caractères maximum. Laissez vide pour utiliser la description automatique." error={e.seo_description?.message}>
+        <Field label="Description SEO" optional hint="Idéalement 120 à 160 caractères, avec le mot-clé principal. Vide = description automatique." error={e.seo_description?.message}>
           <Input maxLength={170} {...form.register("seo_description")} />
+        </Field>
+        <Field label="Mot-clé principal" optional hint="La requête que cette fiche doit cibler, ex. « location chaise pliante ». Unique par fiche." error={e.seo_focus_keyword?.message}>
+          <Input maxLength={100} placeholder="location …" {...form.register("seo_focus_keyword")} />
+        </Field>
+        <Field label="Mots-clés secondaires et longue traîne" optional hint="Séparés par des virgules ou un par ligne (15 maximum). Longue traîne = 4 mots ou plus." error={e.seo_keywords?.message}>
+          <Textarea rows={3} placeholder="louer chaise pliante, location chaise pliante pour mariage" {...form.register("seo_keywords")} />
         </Field>
       </div>
 

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import { fail, type ActionResult } from "@/lib/errors";
-import { auditProductSeo, hashSeoProductSource, type SeoProductInput } from "@/lib/seo/audit";
+import { auditProductSeo, hashSeoProductSource, normalizeForMatch, type SeoProductInput } from "@/lib/seo/audit";
 import { publicEnv } from "@/lib/env";
 import { estimateOpenRouterRequestMaxCostUsd, generateOpenRouterSeoSuggestions } from "@/lib/seo/openrouter";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -117,12 +117,30 @@ export async function executeSeoAudit(
     const categoryIds = (activeCategories ?? []).map((category) => category.id);
     const { data: products, error: productsError } = await db
       .from("products")
-      .select("id, name, slug, short_description, description, seo_title, seo_description, features, updated_at, categories!inner(name, slug), product_images(alt)")
+      .select("id, name, slug, short_description, description, seo_title, seo_description, seo_focus_keyword, seo_keywords, features, updated_at, categories!inner(name, slug), product_images(alt)")
       .eq("is_active", true)
       .in("category_id", categoryIds)
       .order("updated_at", { ascending: true })
       .limit(settings.max_products_per_run);
     if (productsError) throw productsError;
+
+    // Catalogue-wide view for duplicate titles / keyword cannibalisation, plus the city for local SEO.
+    const [{ data: catalogueSeo, error: catalogueError }, { data: company }] = await Promise.all([
+      db.from("products").select("id, seo_title, seo_focus_keyword").eq("is_active", true),
+      db.from("company_settings").select("city").eq("id", 1).maybeSingle(),
+    ]);
+    if (catalogueError) throw catalogueError;
+    const countBy = (values: (string | null)[]) => {
+      const counts = new Map<string, number>();
+      for (const value of values) {
+        const key = value ? normalizeForMatch(value) : "";
+        if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+      return counts;
+    };
+    const titleCounts = countBy((catalogueSeo ?? []).map((item) => item.seo_title));
+    const focusCounts = countBy((catalogueSeo ?? []).map((item) => item.seo_focus_keyword));
+    const isShared = (counts: Map<string, number>, value: string | null) => Boolean(value && (counts.get(normalizeForMatch(value)) ?? 0) > 1);
 
     const discoveredCount = products?.length ?? 0;
     const { error: discoveredProgressError } = await db.from("seo_runs")
@@ -140,11 +158,16 @@ export async function executeSeoAudit(
         categories: Array.isArray(product.categories) ? product.categories[0] ?? null : product.categories,
         product_images: product.product_images ?? [],
       };
-      const audit = auditProductSeo(normalized);
+      const auditContext = {
+        city: company?.city ?? null,
+        duplicateTitle: isShared(titleCounts, product.seo_title),
+        duplicateFocusKeyword: isShared(focusCounts, product.seo_focus_keyword),
+      };
+      const audit = auditProductSeo(normalized, auditContext);
       let aiSuggestions: typeof audit.suggestions = [];
       if (freeModel && !freeModelDisabled && aiCallsThisRun < maxAiCallsPerRun) {
         try {
-          const aiResult = await generateOpenRouterSeoSuggestions(normalized, audit, settings.openrouter_model, { free: true });
+          const aiResult = await generateOpenRouterSeoSuggestions(normalized, audit, settings.openrouter_model, { free: true, context: auditContext });
           aiSuggestions = aiResult.suggestions;
           if (aiResult.warning) aiFailures += 1;
           aiCallsThisRun += 1;
@@ -170,7 +193,7 @@ export async function executeSeoAudit(
         } else {
           let aiResult: Awaited<ReturnType<typeof generateOpenRouterSeoSuggestions>> | null = null;
           try {
-            aiResult = await generateOpenRouterSeoSuggestions(normalized, audit, settings.openrouter_model);
+            aiResult = await generateOpenRouterSeoSuggestions(normalized, audit, settings.openrouter_model, { context: auditContext });
           } catch (error) {
             aiFailures += 1;
             const { error: finalizeError } = await db.rpc("finalize_seo_ai_usage", {

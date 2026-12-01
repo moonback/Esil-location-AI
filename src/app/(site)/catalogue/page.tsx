@@ -30,12 +30,23 @@ const field = "border-input h-10 rounded-md border bg-white px-3 text-sm";
 const filterKey = (label: string) => `f-${slugify(label)}`;
 
 export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
-  const slug = one((await searchParams).categorie);
+  const params = await searchParams;
+  const slug = one(params.categorie);
   const category = slug ? (await getCategories()).find((c) => c.slug === slug) : undefined;
+  const page = Math.max(1, Number.parseInt(one(params.page) ?? "1", 10) || 1);
+  // Search, sort, price and feature filters create near-duplicate pages: keep them out of the index, still crawlable.
+  const filtered = Object.keys(params).some((key) => key !== "categorie" && key !== "page");
+  const name = category?.name.toLocaleLowerCase("fr-FR");
+  const base = category ? categoryHref(category.slug) : "/catalogue";
   return {
-    title: category ? `Location ${category.name.toLowerCase()}` : "Catalogue de location",
-    description: category?.description ?? "Tout notre matériel événementiel à la location : tarifs à la journée et disponibilités.",
-    alternates: { canonical: category ? categoryHref(category.slug) : "/catalogue" },
+    // Distinct title per paginated page avoids duplicate-title warnings.
+    title: `${category ? `Location ${name}` : "Catalogue de location de matériel événementiel"}${page > 1 ? ` – page ${page}` : ""}`,
+    description: category?.description
+      ?? (category
+        ? `Location ${name} pour vos événements : découvrez notre sélection, louez à la journée et demandez un devis personnalisé.`
+        : "Tout notre matériel événementiel à la location : mobilier, sonorisation, éclairage, décoration. Tarifs à la journée et devis personnalisé."),
+    alternates: { canonical: page > 1 ? `${base}${base.includes("?") ? "&" : "?"}page=${page}` : base },
+    robots: filtered ? { index: false, follow: true } : undefined,
     openGraph: category?.image_url ? { images: [{ url: category.image_url }] } : undefined,
   };
 }
