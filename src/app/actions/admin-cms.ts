@@ -8,7 +8,7 @@ import { contentSchema, HOME_SLUG, RESERVED_SLUGS } from "@/lib/cms/schema";
 import { fail, invalid, type ActionResult } from "@/lib/errors";
 import { slugify } from "@/lib/slug";
 import { createClient } from "@/lib/supabase/server";
-import { validateImage, validateVideo } from "@/lib/uploads";
+import { validateImage } from "@/lib/uploads";
 
 const uuid = z.uuid();
 const bad = (what: string) => ({ ok: false as const, error: `${what} invalide.` });
@@ -169,7 +169,6 @@ export async function deleteBlogCategory(id: string): Promise<ActionResult> {
 
 // ------------------------------------------------------------------ media library
 const MAX_IMAGE = 5 * 1024 * 1024;
-const MAX_VIDEO = 50 * 1024 * 1024;
 const mediaSchema = z.object({
   alt: z.string().trim().min(1, "La description du média est obligatoire.").max(200),
   folder: z.string().trim().min(1, "Dossier requis.").max(60),
@@ -195,21 +194,21 @@ export async function uploadMedia(formData: FormData): Promise<ActionResult<{ id
   return { ok: true, data, message: "Image ajoutée à la médiathèque" };
 }
 
-export async function uploadVideo(formData: FormData): Promise<ActionResult<{ id: string }>> {
+export async function registerVideoMedia(input: unknown): Promise<ActionResult<{ id: string }>> {
   const { db, userId } = await adminDb();
-  const meta = mediaSchema.safeParse({ alt: formData.get("alt"), folder: formData.get("folder") || "Général" });
-  if (!meta.success) return invalid(meta.error);
-  const checked = await validateVideo(formData.get("file"), MAX_VIDEO);
-  if (!checked.ok) return checked;
-  const path = "media/" + crypto.randomUUID() + ".mp4";
-  const { error: upErr } = await db.storage.from("catalog").upload(path, checked.video.bytes, { contentType: checked.video.type });
-  if (upErr) return { ok: false, error: "Envoi impossible : " + upErr.message };
-  const url = db.storage.from("catalog").getPublicUrl(path).data.publicUrl;
-  const { data, error } = await db.from("media").insert({ ...meta.data, url, storage_path: path, media_type: "video", created_by: userId }).select("id").single();
-  if (error) {
-    await db.storage.from("catalog").remove([path]);
-    return fail(error);
-  }
+  const parsed = z.object({
+    alt: z.string().trim().min(1, "La description du média est obligatoire.").max(200),
+    folder: z.string().trim().min(1, "Dossier requis.").max(60),
+    storage_path: z.string().regex(/^media\/[0-9a-f-]{36}\.mp4$/i, "Chemin MP4 invalide."),
+  }).safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const fileName = parsed.data.storage_path.slice("media/".length);
+  const { data: objects, error: listError } = await db.storage.from("catalog").list("media", { search: fileName, limit: 10 });
+  if (listError) return { ok: false, error: "Vérification du fichier impossible : " + listError.message };
+  if (!objects.some((object) => object.name === fileName)) return { ok: false, error: "Le fichier MP4 téléversé est introuvable." };
+  const url = db.storage.from("catalog").getPublicUrl(parsed.data.storage_path).data.publicUrl;
+  const { data, error } = await db.from("media").insert({ alt: parsed.data.alt, folder: parsed.data.folder, url, storage_path: parsed.data.storage_path, media_type: "video", created_by: userId }).select("id").single();
+  if (error) return fail(error);
   refreshSite();
   return { ok: true, data, message: "Vidéo MP4 ajoutée à la médiathèque" };
 }
