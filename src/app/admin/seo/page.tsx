@@ -62,7 +62,7 @@ export default async function AdminSeoPage() {
 
   const proposalProducts = proposals?.length
     ? await db.from("products").select("id, name, slug, seo_title, seo_description, short_description, description, categories(name)").in("id", proposals.map((proposal) => proposal.product_id))
-    : { data: [] as { id: string; name: string; slug: string }[] };
+    : { data: [] as { id: string; name: string; slug: string; seo_title: string | null; seo_description: string | null; short_description: string | null; description: string | null; categories: { name: string } | null }[] };
   const productById = new Map((proposalProducts.data ?? []).map((product) => [product.id, product]));
   const lastRun = runs?.[0];
   return (
