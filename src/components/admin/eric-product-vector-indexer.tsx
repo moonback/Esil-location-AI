@@ -96,7 +96,7 @@ export function EricProductVectorIndexer({
         <div className="rounded-lg bg-muted/50 p-3"><p className="text-muted-foreground text-xs">Vecteurs générés</p><p className="text-2xl font-semibold tabular-nums">{progress.indexed}</p></div>
         <div className="rounded-lg bg-muted/50 p-3"><p className="text-muted-foreground text-xs">À indexer</p><p className="text-2xl font-semibold tabular-nums">{progress.pending}</p></div>
       </div>
-      {!progress.available ? <p className="text-sm text-destructive">La base vectorielle n'est pas disponible. Appliquez les migrations 20261201000023 et 20261201000024.</p> : (
+      {!progress.available ? <p className="text-sm text-destructive">La base vectorielle n&apos;est pas disponible. Appliquez les migrations 20261201000023 et 20261201000024.</p> : (
         <>
           <div className="space-y-2 rounded-lg border p-3">
             <label htmlFor="eric-embedding-model" className="block text-sm font-medium">Modèle d'embeddings OpenRouter</label>
@@ -117,7 +117,7 @@ export function EricProductVectorIndexer({
             {modelsError ? (
               <p className="text-sm text-destructive">{modelsError}</p>
             ) : (
-              <p className="text-muted-foreground text-xs">La liste vient de l'API OpenRouter. Le modèle est testé avant activation : seuls ceux qui renvoient exactement 768 dimensions sont acceptés.</p>
+              <p className="text-muted-foreground text-xs">La liste vient de l&apos;API OpenRouter. Le modèle est testé avant activation : seuls ceux qui renvoient exactement 768 dimensions sont acceptés.</p>
             )}
             <div className="flex flex-wrap items-center gap-3">
               <Button type="button" variant="outline" onClick={saveModel} disabled={running || savingModel || selectedModel === progress.model || models.length === 0}>
@@ -126,9 +126,9 @@ export function EricProductVectorIndexer({
               </Button>
               <span className="text-muted-foreground text-xs">Modèle actif : <code>{progress.model}</code></span>
             </div>
-            <p className="text-muted-foreground text-xs">Changer de modèle efface les anciens vecteurs et remet tous les produits en file d'indexation pour éviter de mélanger plusieurs espaces vectoriels.</p>
+            <p className="text-muted-foreground text-xs">Changer de modèle efface les anciens vecteurs et remet tous les produits en file d&apos;indexation pour éviter de mélanger plusieurs espaces vectoriels.</p>
           </div>
-          <p className="text-muted-foreground text-sm">Les nouveaux produits et les modifications de nom, description, caractéristiques, catégorie ou visibilité sont ajoutés automatiquement à la file. Le traitement utilise le modèle OpenRouter sélectionné et s'effectue par lots de 8 produits.</p>
+          <p className="text-muted-foreground text-sm">Les nouveaux produits et les modifications de nom, description, caractéristiques, catégorie ou visibilité sont ajoutés automatiquement à la file. Le traitement utilise le modèle OpenRouter sélectionné et s&apos;effectue par lots de 8 produits.</p>
           <div className="flex flex-wrap gap-3">
             <Button type="button" onClick={() => startIndexing(false)} disabled={running || savingModel || progress.pending === 0}>
               {running ? <RefreshCw className="animate-spin" /> : <Database />}
