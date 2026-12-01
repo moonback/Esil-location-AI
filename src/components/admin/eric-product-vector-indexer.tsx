@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Database, RefreshCw } from "lucide-react";
-import { processProductEmbeddingBatch } from "@/app/actions/product-embeddings";
+import { processProductEmbeddingBatch, queueAllProductEmbeddings } from "@/app/actions/product-embeddings";
 import { Button } from "@/components/ui/button";
 
 export function EricProductVectorIndexer({ stats }: { stats: { products: number; indexed: number; pending: number; available: boolean } }) {
@@ -51,10 +51,15 @@ export function EricProductVectorIndexer({ stats }: { stats: { products: number;
       {!progress.available ? <p className="text-sm text-destructive">La base vectorielle n'est pas disponible. Appliquez la migration 20261201000023_product_vector_search.sql.</p> : (
         <>
           <p className="text-muted-foreground text-sm">Les nouveaux produits et les modifications de nom, description, caractéristiques, catégorie ou visibilité sont ajoutés automatiquement à la file. Le traitement utilise Gemini Embedding et s'effectue par lots de 8 produits.</p>
-          <Button type="button" onClick={startIndexing} disabled={running || progress.pending === 0}>
-            {running ? <RefreshCw className="animate-spin" /> : <Database />}
-            {running ? "Vectorisation en cours…" : progress.pending === 0 ? "Catalogue à jour" : "Vectoriser / actualiser le catalogue"}
-          </Button>
+          <div className="flex flex-wrap gap-3">
+            <Button type="button" onClick={() => startIndexing(false)} disabled={running || progress.pending === 0}>
+              {running ? <RefreshCw className="animate-spin" /> : <Database />}
+              {running ? "Vectorisation en cours…" : progress.pending === 0 ? "Catalogue à jour" : "Traiter les produits en attente"}
+            </Button>
+            <Button type="button" variant="outline" onClick={() => startIndexing(true)} disabled={running || progress.products === 0}>
+              Réindexer tout le catalogue
+            </Button>
+          </div>
         </>
       )}
     </div>
