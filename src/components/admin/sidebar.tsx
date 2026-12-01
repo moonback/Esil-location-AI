@@ -22,6 +22,7 @@ import {
   Users,
   SearchCheck,
   Headset,
+  Clapperboard,
 } from "lucide-react";
 import { signOut } from "@/app/actions/auth";
 import { cn } from "@/lib/utils";
@@ -51,6 +52,7 @@ const ADMIN_GROUPS = [
       { href: "/admin/blog", label: "Blog", icon: Newspaper },
       { href: "/admin/seo", label: "SEO intelligent", icon: SearchCheck },
       { href: "/admin/medias", label: "Médiathèque", icon: Images },
+      { href: "/admin/studio-motion", label: "Studio Motion", icon: Clapperboard },
       { href: "/admin/faq", label: "FAQ", icon: CircleHelp },
       { href: "/admin/temoignages", label: "Témoignages", icon: MessageSquareQuote },
     ],
