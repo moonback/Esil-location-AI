@@ -48,8 +48,11 @@ describe("page content schema", () => {
     const image = { url: "https://images.unsplash.com/photo-1", alt: "Salle de réception", focus: "50% 50%" };
     const video = { url: `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/catalog/media/demo.mp4`, alt: "Vidéo de présentation" };
     expect(blockSchema.safeParse({ id: "legacy", type: "hero", title: "Ancien hero", image }).success).toBe(true);
-    expect(blockSchema.safeParse({ id: "new", type: "hero", title: "Nouveau hero", images: [image], video, autoplay: true, interval: 5 }).success).toBe(true);
-    expect(blockSchema.safeParse({ id: "too-many", type: "hero", title: "Trop d’images", images: Array(11).fill(image) }).success).toBe(false);
+    expect(blockSchema.safeParse({ id: "background", type: "hero", title: "Image", media_mode: "image", image }).success).toBe(true);
+    expect(blockSchema.safeParse({ id: "carousel", type: "hero", title: "Carrousel", media_mode: "carousel", images: [image], autoplay: true, interval: 5 }).success).toBe(true);
+    expect(blockSchema.safeParse({ id: "video", type: "hero", title: "Vidéo", media_mode: "video", video }).success).toBe(true);
+    expect(blockSchema.safeParse({ id: "bad-mode", type: "hero", title: "Mode invalide", media_mode: "audio" }).success).toBe(false);
+    expect(blockSchema.safeParse({ id: "too-many", type: "hero", title: "Trop d’images", media_mode: "carousel", images: Array(11).fill(image) }).success).toBe(false);
   });
   it("requires alt text on images", () => {
     const image = { url: "https://images.unsplash.com/photo-1", alt: " ", focus: "50% 50%" };
