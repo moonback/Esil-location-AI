@@ -102,32 +102,68 @@ export default async function AdminSeoPage() {
       </Panel>
 
       <Panel title="Propositions en attente" className="mt-6">
-        <DataTable head={["Fiche", "Champ", "Valeur actuelle", "Proposition", "Priorité", "Action"]} empty={proposals?.length ? undefined : "Aucune proposition à valider. Lancez un audit pour analyser les fiches actives."}>
-          {(proposals ?? []).map((proposal) => {
-            const product = productById.get(proposal.product_id);
-            return (
-              <tr key={proposal.id}>
-                <td className="min-w-40">
-                  <Link className="font-medium hover:underline" href={product?.slug ? `/produits/${product.slug}` : "/admin/produits"} target="_blank" rel="noreferrer">{product?.name ?? "Fiche supprimée"}</Link>
-                </td>
-                <td className="whitespace-nowrap">{proposal.field_name === "seo_title" ? "Titre SEO" : "Description SEO"}</td>
-                <td className="max-w-56 text-muted-foreground text-xs">{proposal.current_value || "Repli automatique"}</td>
-                <td className="max-w-64 text-xs"><p>{proposal.proposed_value}</p><p className="text-muted-foreground mt-1">{proposal.rationale}</p></td>
-                <td className="whitespace-nowrap">{priorityLabel[proposal.priority] ?? proposal.priority}</td>
-                <td className="whitespace-nowrap">
-                  <div className="flex flex-col gap-1">
-                    <ActionButton action={applySeoProposal.bind(null, proposal.id)} size="sm" variant="outline">
-                      <CheckCircle2 /> Valider et appliquer
-                    </ActionButton>
-                    <ActionButton action={rejectSeoProposal.bind(null, proposal.id)} size="sm" variant="ghost">
-                      Rejeter
-                    </ActionButton>
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </DataTable>
+        {proposals?.length ? (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm text-muted-foreground">Comparez la valeur actuelle à la suggestion IA avant de décider.</p>
+              <span className="rounded-full bg-brass/10 px-3 py-1 text-xs font-semibold text-brass">{proposals.length} à examiner</span>
+            </div>
+            <div className="space-y-4">
+              {proposals.map((proposal) => {
+                const product = productById.get(proposal.product_id);
+                const isTitle = proposal.field_name === "seo_title";
+                return (
+                  <article key={proposal.id} className="space-y-4 rounded-xl border border-border p-5">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 space-y-1">
+                        <Link className="font-semibold hover:underline" href={product?.slug ? `/produits/${product.slug}` : "/admin/produits"} target="_blank" rel="noreferrer">
+                          {product?.name ?? "Fiche supprimée"}
+                        </Link>
+                        <p className="text-xs text-muted-foreground">{isTitle ? "Titre SEO" : "Description SEO"} · Proposition du {new Date(proposal.created_at).toLocaleDateString("fr-FR")}</p>
+                      </div>
+                      <span className="rounded-full border border-border px-3 py-1 text-xs font-medium">
+                        Priorité {priorityLabel[proposal.priority] ?? proposal.priority}
+                      </span>
+                    </div>
+
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <section className="min-w-0 rounded-lg bg-muted/50 p-4">
+                        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Valeur actuelle</p>
+                        <p className="whitespace-pre-wrap break-words text-sm leading-6">{proposal.current_value || "Aucune valeur définie — repli automatique"}</p>
+                      </section>
+                      <section className="min-w-0 rounded-lg border border-brass/40 bg-brass/5 p-4">
+                        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-brass">Proposition suggérée</p>
+                        <p className="whitespace-pre-wrap break-words text-sm font-medium leading-6">{proposal.proposed_value}</p>
+                      </section>
+                    </div>
+
+                    {proposal.rationale ? (
+                      <div className="rounded-lg border border-border/70 px-4 py-3">
+                        <p className="mb-1 text-xs font-semibold text-muted-foreground">Pourquoi cette suggestion ?</p>
+                        <p className="text-sm leading-6">{proposal.rationale}</p>
+                      </div>
+                    ) : null}
+
+                    <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-end">
+                      <ActionButton action={rejectSeoProposal.bind(null, proposal.id)} size="lg" variant="ghost" className="w-full sm:w-auto">
+                        Rejeter
+                      </ActionButton>
+                      <ActionButton action={applySeoProposal.bind(null, proposal.id)} size="lg" className="w-full sm:w-auto">
+                        <CheckCircle2 /> Valider et appliquer
+                      </ActionButton>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-xl border border-dashed border-border px-6 py-10 text-center">
+            <CheckCircle2 className="mx-auto mb-3 size-8 text-muted-foreground" />
+            <p className="font-medium">Aucune proposition à valider</p>
+            <p className="mt-1 text-sm text-muted-foreground">Lancez un audit pour analyser les fiches actives et générer de nouvelles suggestions.</p>
+          </div>
+        )}
       </Panel>
 
       <Panel title="Historique des audits" className="mt-6">
