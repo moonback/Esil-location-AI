@@ -3,7 +3,6 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { resolve, join } from "node:path";
-import { pathToFileURL } from "node:url";
 
 const DEFAULT_ROUTES = [
   "/", "/connexion", "/inscription", "/mot-de-passe-oublie",
@@ -65,6 +64,3 @@ for (const route of routes) {
 console.log(`\nTerminé : ${routes.length - failures}/${routes.length} captures réussies.`);
 if (failures) process.exitCode = 1;
 
-if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
-  // Entry-point guard: the script is intended to be run directly.
-}
