@@ -1,6 +1,7 @@
 "use server";
 
 import { createHash } from "node:crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { buildProductEmbeddingDocument } from "@/lib/products/product-document";
@@ -20,7 +21,7 @@ export async function processProductEmbeddingBatch(): Promise<{ ok: boolean; dat
   if (!process.env.GEMINI_API_KEY) return { ok: false, error: "GEMINI_API_KEY n'est pas configurée sur le serveur." };
 
   const db = await createClient();
-  const client = db as any;
+  const client = db as unknown as SupabaseClient;
   const { data: jobs, error: jobsError } = await client
     .from("product_embedding_jobs")
     .select("product_id,attempts,queued_at")
@@ -110,7 +111,7 @@ export async function getProductEmbeddingStats() {
 export async function queueAllProductEmbeddings(): Promise<{ ok: boolean; pending?: number; error?: string }> {
   await requireAdmin();
   const db = await createClient();
-  const client = db as any;
+  const client = db as unknown as SupabaseClient;
   const { data: products, error: productsError } = await db.from("products").select("id");
   if (productsError) return { ok: false, error: "Impossible de lire le catalogue produits." };
   const rows = (products ?? []).map((product) => ({
