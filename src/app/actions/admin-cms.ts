@@ -175,7 +175,7 @@ const mediaSchema = z.object({
   focus: z.string().regex(/^(100|\d{1,2})% (100|\d{1,2})%$/, "Point focal invalide.").default("50% 50%"),
 });
 
-export async function uploadMedia(formData: FormData): Promise<ActionResult<{ id: string }>> {
+export async function uploadMedia(formData: FormData): Promise<ActionResult<{ id: string; url: string; alt: string; focus: string }>> {
   const { db, userId } = await adminDb();
   const meta = mediaSchema.safeParse({ alt: formData.get("alt"), folder: formData.get("folder") || "Général" });
   if (!meta.success) return invalid(meta.error);
@@ -185,7 +185,7 @@ export async function uploadMedia(formData: FormData): Promise<ActionResult<{ id
   const { error: upErr } = await db.storage.from("catalog").upload(path, checked.image.bytes, { contentType: checked.image.type });
   if (upErr) return { ok: false, error: `Envoi impossible : ${upErr.message}` };
   const url = db.storage.from("catalog").getPublicUrl(path).data.publicUrl;
-  const { data, error } = await db.from("media").insert({ ...meta.data, url, storage_path: path, created_by: userId }).select("id").single();
+  const { data, error } = await db.from("media").insert({ ...meta.data, url, storage_path: path, created_by: userId }).select("id, url, alt, focus").single();
   if (error) {
     await db.storage.from("catalog").remove([path]);
     return fail(error);
