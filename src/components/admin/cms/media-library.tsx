@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
-import { deleteMedia, updateMedia, uploadMedia, uploadVideo } from "@/app/actions/admin-cms";
+import { deleteMedia, registerVideoMedia, updateMedia, uploadMedia } from "@/app/actions/admin-cms";
 import { Field } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { MediaItem } from "./media-picker";
+import { createClient as createBrowserClient } from "@/lib/supabase/browser";
+import { validateVideo } from "@/lib/uploads";
 
 type MediaAsset = MediaItem & { media_type: string };
 
@@ -85,7 +87,20 @@ export function MediaLibrary({ media }: { media: MediaAsset[] }) {
           data.append("alt", alt);
           data.append("folder", folder);
           start(async () => {
-            const result = f.type === "video/mp4" || f.name.toLowerCase().endsWith(".mp4") ? await uploadVideo(data) : await uploadMedia(data);
+            let result: Awaited<ReturnType<typeof uploadMedia>>;
+            const isVideo = f.type === "video/mp4" || f.name.toLowerCase().endsWith(".mp4");
+            if (isVideo) {
+              const checked = await validateVideo(f, 50 * 1024 * 1024);
+              if (!checked.ok) { setError(checked.error); return; }
+              const storagePath = "media/" + crypto.randomUUID() + ".mp4";
+              const storage = createBrowserClient();
+              const { error: uploadError } = await storage.storage.from("catalog").upload(storagePath, f, { contentType: "video/mp4" });
+              if (uploadError) { setError("Envoi impossible : " + uploadError.message); return; }
+              result = await registerVideoMedia({ alt, folder, storage_path: storagePath });
+              if (!result.ok) await storage.storage.from("catalog").remove([storagePath]);
+            } else {
+              result = await uploadMedia(data);
+            }
             if (!result.ok) {
               setError(result.fieldErrors?.alt ?? result.error);
               return;
