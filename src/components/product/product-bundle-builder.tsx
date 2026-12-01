@@ -126,7 +126,11 @@ export function ProductBundleBuilder({ product, products }: { product: CatalogPr
                 </span>
                 <span className="text-muted-foreground mt-1 block text-xs">
                   {cart.days && currentAvailability
-                    ? free !== undefined && free > 0 ? `${free} disponible${free > 1 ? "s" : ""} sur vos dates` : "Indisponible sur vos dates"
+                    ? free === undefined
+                      ? "Disponibilité à confirmer"
+                      : free > 0
+                        ? `${free} disponible${free > 1 ? "s" : ""} sur vos dates`
+                        : "Indisponible sur vos dates"
                     : item.stock_quantity > 0 ? `${item.stock_quantity} en stock` : "Sur demande"}
                 </span>
                 {!isMainProduct && (
