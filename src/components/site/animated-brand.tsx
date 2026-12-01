@@ -23,6 +23,23 @@ export function Emblem({ className }: EmblemProps) {
   );
 }
 
+function AnimatedWord({ text, className, delay = 0 }: { text: string; className: string; delay?: number }) {
+  return (
+    <span aria-label={text} className={cn("esil-brand-word", className)}>
+      {Array.from(text).map((letter, index) => (
+        <span
+          aria-hidden="true"
+          className="esil-brand-letter"
+          key={`${letter}-${index}`}
+          style={{ animationDelay: `${delay + index * 55}ms` }}
+        >
+          {letter}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 export function AnimatedBrand({
   name = "ESIL-LOCATION",
   className,
@@ -39,6 +56,8 @@ export function AnimatedBrand({
   onClick?: () => void;
 }) {
   const large = size === "large";
+  const [first = name, ...rest] = name.split("-");
+  const second = rest.join("-");
 
   return (
     <Link
@@ -57,10 +76,15 @@ export function AnimatedBrand({
         className={cn(
           "esil-brand-name font-heading font-semibold tracking-[0.12em] whitespace-nowrap",
           large ? "text-2xl sm:text-3xl" : "text-[0.78rem] sm:text-sm",
-          "text-current",
         )}
       >
-        {name}
+        <AnimatedWord text={first} className="text-brass" />
+        {second ? (
+          <>
+            <span className="esil-brand-separator" aria-hidden="true">-</span>
+            <AnimatedWord text={second} className="text-paper" delay={first.length * 55 + 180} />
+          </>
+        ) : null}
       </span>
     </Link>
   );
