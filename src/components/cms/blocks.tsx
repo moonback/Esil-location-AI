@@ -156,7 +156,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
 
     case "cta":
       return (
-        <section id={anchor} aria-labelledby={titleId} className={cn("cms-cta text-paper relative isolate scroll-mt-20 overflow-hidden", home ? "py-14 sm:py-16" : "py-16 sm:py-20")}>
+        <section id={anchor} aria-labelledby={titleId} className={cn("cms-cta bg-ink text-paper relative isolate scroll-mt-20 overflow-hidden", home ? "py-14 sm:py-16" : "py-16 sm:py-20")}>
           <span className="via-brass/50 absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent" aria-hidden />
           <div className="cms-reveal mx-auto max-w-3xl px-4 text-center sm:px-6">
             <h2 id={titleId} className="text-3xl tracking-[-0.03em] text-balance sm:text-5xl">{block.title}</h2>
@@ -380,7 +380,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
 
     case "process":
       return (
-        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="cms-cta text-paper scroll-mt-20 py-16 sm:py-24">
+        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="cms-cta bg-ink text-paper scroll-mt-20 py-16 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <div className="cms-reveal">
               {block.title && <h2 id={titleId} className="text-center text-3xl tracking-[-0.03em] text-balance sm:text-4xl">{block.title}</h2>}
