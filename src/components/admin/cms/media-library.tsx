@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { MediaItem } from "./media-picker";
 
-type MediaAsset = MediaItem & { media_type: "image" | "video" };
+type MediaAsset = MediaItem & { media_type: string };
 
 function MediaCard({ item }: { item: MediaAsset }) {
   const router = useRouter();
@@ -48,7 +48,7 @@ function MediaCard({ item }: { item: MediaAsset }) {
         </button>
       )}
       <div className="space-y-3 p-4">
-        <Input aria-label="Texte alternatif" value={alt} maxLength={200} onChange={(e) => setAlt(e.target.value)} />
+        <Input aria-label="Description du média" value={alt} maxLength={200} onChange={(e) => setAlt(e.target.value)} />
         <Input aria-label="Dossier" list="media-folders" value={folder} maxLength={60} onChange={(e) => setFolder(e.target.value)} />
         <div className="flex gap-1">
           <Button size="sm" disabled={pending || !changed || !alt.trim()} onClick={() => run(() => updateMedia(item.id, { alt, folder, focus }))}>Enregistrer</Button>
