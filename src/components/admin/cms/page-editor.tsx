@@ -22,7 +22,7 @@ import { AiBlockDialog } from "./ai-block-dialog";
 import { MediaPicker, type MediaItem } from "./media-picker";
 
 type Loose = Record<string, unknown>;
-type Kind = "text" | "textarea" | "richtext" | "href" | "number" | "select" | "image" | "optionalImage" | "images" | "items" | "products" | "category" | "theme" | "deliveryAreas" | "packages";
+type Kind = "text" | "textarea" | "richtext" | "href" | "number" | "select" | "image" | "optionalImage" | "images" | "slides" | "items" | "products" | "category" | "theme" | "deliveryAreas" | "packages";
 type FieldDef = { key: string; label: string; kind: Kind; options?: [string, string][]; hint?: string; when?: (b: Loose) => boolean };
 
 export type EditorOptions = {
