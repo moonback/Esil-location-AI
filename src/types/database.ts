@@ -322,7 +322,17 @@ isOneToOne: false
                   Insert: { "admin_id": string,"duration_seconds"?: number | null,"end_reason"?: string | null,"ended_at"?: string | null,"estimated_cost_eur"?: number | null,"id"?: string,"input_tokens"?: number | null,"max_minutes": number,"model": string,"output_tokens"?: number | null,"page_path"?: string,"started_at"?: string,"tools_used"?: (string)[] }
                   Update: { "admin_id"?: string,"duration_seconds"?: number | null,"end_reason"?: string | null,"ended_at"?: string | null,"estimated_cost_eur"?: number | null,"id"?: string,"input_tokens"?: number | null,"max_minutes"?: number,"model"?: string,"output_tokens"?: number | null,"page_path"?: string,"started_at"?: string,"tools_used"?: (string)[] }
                   Relationships: []
-                  },
+                  },,
+                "eric_action_requests": {
+                  Row: { "action_type": string,"approved_by": string | null,"created_at": string,"error": string | null,"executed_at": string | null,"expires_at": string,"id": string,"payload": NonNullable<Json>,"requested_by": string,"result": Json | null,"session_id": string | null,"status": string,"summary": NonNullable<Json> }
+                  Insert: { "action_type": string,"approved_by"?: string | null,"created_at"?: string,"error"?: string | null,"executed_at"?: string | null,"expires_at"?: string,"id"?: string,"payload": NonNullable<Json>,"requested_by": string,"result"?: Json | null,"session_id"?: string | null,"status"?: string,"summary": NonNullable<Json> }
+                  Update: { "action_type"?: string,"approved_by"?: string | null,"created_at"?: string,"error"?: string | null,"executed_at"?: string | null,"expires_at"?: string,"id"?: string,"payload"?: NonNullable<Json>,"requested_by"?: string,"result"?: Json | null,"session_id"?: string | null,"status"?: string,"summary"?: NonNullable<Json> }
+                  Relationships: [
+                    { foreignKeyName: "eric_action_requests_requested_by_fkey", columns: ["requested_by"], isOneToOne: false, referencedRelation: "profiles", referencedColumns: ["id"] },
+                    { foreignKeyName: "eric_action_requests_approved_by_fkey", columns: ["approved_by"], isOneToOne: false, referencedRelation: "profiles", referencedColumns: ["id"] },
+                    { foreignKeyName: "eric_action_requests_session_id_fkey", columns: ["session_id"], isOneToOne: false, referencedRelation: "eric_sessions", referencedColumns: ["id"] }
+                  ]
+                }
                 "seo_ai_usage": {
                   Row: { "cost_eur": number,"cost_status": string,"cost_usd": number | null,"created_at": string,"id": string,"input_tokens": number | null,"model": string,"output_tokens": number | null,"product_id": string | null,"run_id": string | null,"usd_to_eur_rate": number | null }
                   Insert: { "cost_eur": number,"cost_status"?: string,"cost_usd"?: number | null,"created_at"?: string,"id"?: string,"input_tokens"?: number | null,"model": string,"output_tokens"?: number | null,"product_id"?: string | null,"run_id"?: string | null,"usd_to_eur_rate"?: number | null }
