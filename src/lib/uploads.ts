@@ -48,13 +48,13 @@ export function sniffVideoType(bytes: Uint8Array): VideoType | null {
   return null;
 }
 
-export type ValidatedVideo = { bytes: Uint8Array; type: VideoType; ext: "mp4" };
+export type ValidatedVideo = { type: VideoType; ext: "mp4" };
 
 export async function validateVideo(file: unknown, maxBytes: number): Promise<{ ok: true; video: ValidatedVideo } | { ok: false; error: string }> {
   if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Aucun fichier reçu." };
   if (file.size > maxBytes) return { ok: false, error: file.name + " dépasse " + Math.round(maxBytes / 1024 / 1024) + " Mo." };
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const type = sniffVideoType(bytes);
+  const signature = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const type = sniffVideoType(signature);
   if (!type) return { ok: false, error: file.name + " : fichier MP4 invalide." };
-  return { ok: true, video: { bytes, type, ext: "mp4" } };
+  return { ok: true, video: { type, ext: "mp4" } };
 }
