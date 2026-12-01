@@ -28,7 +28,7 @@ export default async function AccountDashboard() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-3xl">Mon tableau de bord</h1>
+      <div className="border-b border-[#e9e4da] pb-5"><p className="mb-2 text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-[#9a8968]">ESIL-LOCATION / Espace client</p><h1 className="text-[2rem] leading-tight tracking-[-0.035em] sm:text-[2.4rem]">Mon tableau de bord</h1><p className="mt-2 text-sm text-[#777166]">Retrouvez vos demandes, devis et locations au même endroit.</p></div>
       <section aria-label="En bref" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <CartStat />
         <StatCard icon={<ListChecks className="size-6" />} label="Demandes envoyées" value={count ?? 0} />
@@ -37,7 +37,7 @@ export default async function AccountDashboard() {
       </section>
 
       {pendingQuotes && pendingQuotes.length > 0 && (
-        <section aria-labelledby="pending-title" className="border-l-brass rounded-lg border border-l-4 bg-white p-5">
+        <section aria-labelledby="pending-title" className="rounded-2xl border border-[#e9e4da] border-l-4 border-l-[#c7a45b] bg-[#fffefa] p-5 shadow-[0_5px_22px_rgba(27,24,18,0.035)] sm:p-6">
           <h2 id="pending-title" className="mb-3 text-xl">Devis en attente de votre réponse</h2>
           <ul className="divide-y">
             {pendingQuotes.map((q) => (
@@ -53,13 +53,13 @@ export default async function AccountDashboard() {
         </section>
       )}
 
-      <section aria-labelledby="latest-title" className="rounded-lg border bg-white p-5">
+      <section aria-labelledby="latest-title" className="rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-5 shadow-[0_5px_22px_rgba(27,24,18,0.035)] sm:p-6">
         <h2 id="latest-title" className="mb-3 text-xl">Mes dernières demandes</h2>
         {requests && requests.length > 0 ? (
           <ul className="divide-y">
             {requests.map((r) => (
               <li key={r.id}>
-                <Link href={`/compte/demandes/${r.id}`} className="hover:bg-muted flex flex-wrap items-center justify-between gap-3 rounded-md px-2 py-3">
+                <Link href={`/compte/demandes/${r.id}`} className="flex flex-wrap items-center justify-between gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-[#f7f5ef]">
                   <span className="font-medium">#{r.request_number}</span>
                   <StatusBadge kind="request" status={r.status} />
                   <span className="text-muted-foreground text-sm">{frDate(r.created_at.slice(0, 10))}</span>
