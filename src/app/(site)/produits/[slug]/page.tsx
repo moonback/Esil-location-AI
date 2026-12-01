@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!product) return { title: "Produit introuvable" };
   const description = product.seo_description || product.short_description || `Location ${product.name} à ${formatEuros(product.daily_price_cents)} par jour.`;
   return {
-    title: product.seo_title || `Location ${product.name}`,
+    title: product.seo_title ? { absolute: product.seo_title } : `Location ${product.name}`,
     description,
     alternates: { canonical: `/produits/${product.slug}` },
     openGraph: { title: product.seo_title || product.name, description, images: product.product_images[0] ? [{ url: product.product_images[0].url }] : undefined },
