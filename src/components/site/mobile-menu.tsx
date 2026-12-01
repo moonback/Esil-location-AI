@@ -10,7 +10,7 @@ import { AnimatedBrand } from "./animated-brand";
 import { InstantSearch } from "./instant-search";
 
 /** Mobile navigation, keeping the same navigation tree and animated site branding. */
-export function MobileMenu({ items, signedIn, isAdmin, companyName }: { items: NavItem[]; signedIn: boolean; isAdmin: boolean; companyName: string; logoUrl: string | null }) {
+export function MobileMenu({ items, signedIn, isAdmin, companyName }: { items: NavItem[]; signedIn: boolean; isAdmin: boolean; companyName: string }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   const extra = [
