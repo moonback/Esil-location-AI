@@ -13,13 +13,14 @@ import { useDurationGrid } from "@/components/cart/duration-grid";
 import { cartActions, useCart } from "@/components/cart/use-cart";
 import type { CatalogProduct } from "@/lib/data/catalog";
 
-export function ProductBundleBuilder({ products }: { products: CatalogProduct[] }) {
+export function ProductBundleBuilder({ product, products }: { product: CatalogProduct; products: CatalogProduct[] }) {
   const router = useRouter();
   const cart = useCart();
   const grid = useDurationGrid();
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([product.id]);
   const [availability, setAvailability] = useState<{ key: string; values: Record<string, number> } | null>(null);
-  const ids = useMemo(() => products.map((product) => product.id), [products]);
+  const bundleProducts = useMemo(() => [product, ...products.filter((item) => item.id !== product.id)], [product, products]);
+  const ids = useMemo(() => bundleProducts.map((item) => item.id), [bundleProducts]);
   const idsKey = ids.join(",");
   const periodKey = cart.days ? `${cart.startDate}_${cart.endDate}_${idsKey}` : null;
 
@@ -35,7 +36,7 @@ export function ProductBundleBuilder({ products }: { products: CatalogProduct[] 
   }, [periodKey, ids, cart.startDate, cart.endDate]);
 
   const currentAvailability = availability?.key === periodKey ? availability.values : null;
-  const selected = products.filter((product) => selectedIds.includes(product.id));
+  const selected = bundleProducts.filter((item) => selectedIds.includes(item.id));
   const hasQuoteOnly = selected.some((product) => product.daily_price_cents <= 0);
   const pricedProducts = selected.filter((product) => product.daily_price_cents > 0);
   const dailyTotal = pricedProducts.reduce((sum, product) => sum + product.daily_price_cents, 0);
@@ -50,7 +51,7 @@ export function ProductBundleBuilder({ products }: { products: CatalogProduct[] 
       })), cart.days, grid)
     : null;
 
-  if (products.length === 0) return null;
+  if (bundleProducts.length === 0) return null;
 
   function addPack(goToQuote: boolean) {
     if (selected.length === 0 || unavailableSelected) return;
@@ -103,7 +104,7 @@ export function ProductBundleBuilder({ products }: { products: CatalogProduct[] 
                     : current.filter((id) => id !== product.id),
                 )}
                 className="mt-1 size-4 shrink-0 accent-[#9b793d]"
-                aria-label={`Ajouter ${product.name} au pack`}
+                aria-label={isMainProduct ? `${product.name}, produit principal du pack` : `Ajouter ${product.name} au pack`}
               />
               <span className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-[#f1eee8]">
                 {product.product_images[0]?.url ? (
@@ -111,7 +112,7 @@ export function ProductBundleBuilder({ products }: { products: CatalogProduct[] 
                 ) : null}
               </span>
               <div className="min-w-0 flex-1">
-                <label htmlFor={`bundle-${product.id}`} className="block cursor-pointer text-sm font-semibold leading-snug">{product.name}</label>
+                <label htmlFor={`bundle-${product.id}`} className="block cursor-pointer text-sm font-semibold leading-snug">{product.name}</label>\n                {isMainProduct && <span className="text-muted-foreground block text-[11px]">Produit principal</span>}
                 <span className="text-brass-deep mt-1 block text-sm font-semibold">
                   {product.daily_price_cents > 0 ? `${formatEuros(product.daily_price_cents)} / jour` : "Sur devis"}
                 </span>
