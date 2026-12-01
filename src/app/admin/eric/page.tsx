@@ -1,7 +1,6 @@
 import { Headset, KeyRound, Timer, Wallet } from "lucide-react";
 import { EricSettingsForm } from "@/components/admin/eric-settings-form";
 import { EricActionQueue } from "@/components/admin/eric-action-queue";
-import type { Database } from "@/types/database";
 import { AdminHeader, DataTable, Panel } from "@/components/admin/ui";
 import { monthlySpend, monthStartUtc, sessionMinutes } from "@/lib/eric/budget";
 import { ERIC_DEFAULT_MODEL, ERIC_TOOLS, isEricToolName } from "@/lib/eric/config";
@@ -30,7 +29,7 @@ export default async function AdminEricPage() {
     );
   }
 
-  const actionDb = db as SupabaseClient<Database>;
+  const actionDb = db;
   await actionDb.rpc("expire_eric_action_requests");
   const { data: actionRequests } = await actionDb.from("eric_action_requests")
     .select("id,action_type,summary,status,created_at,expires_at,result,error")
