@@ -175,7 +175,7 @@ const mediaSchema = z.object({
   focus: z.string().regex(/^(100|\d{1,2})% (100|\d{1,2})%$/, "Point focal invalide.").default("50% 50%"),
 });
 
-export async function uploadMedia(formData: FormData): Promise<ActionResult<{ id: string }>> {
+export async function uploadMedia(formData: FormData): Promise<ActionResult<{ id: string; url: string; alt: string; focus: string }>> {
   const { db, userId } = await adminDb();
   const meta = mediaSchema.safeParse({ alt: formData.get("alt"), folder: formData.get("folder") || "Général" });
   if (!meta.success) return invalid(meta.error);
