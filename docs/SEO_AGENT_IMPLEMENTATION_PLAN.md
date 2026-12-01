@@ -566,3 +566,18 @@ Un rapport du lendemain peut confirmer que le crawl, l'audit et les propositions
 6. Validation du workflow : l'agent peut analyser et proposer sans intervention, mais toute modification publiée nécessite l'approbation d'un administrateur.
 
 **Décision prise :** OpenRouter est le fournisseur IA ; le modèle est sélectionnable dans `/admin/seo`. Démarrer en mode suggestions uniquement, sans publication automatique ; connecter Search Console ; enfin planifier le run quotidien.
+
+---
+
+## 14. Budget IA et ordonnanceur Netlify (implémentation sur la branche)
+
+- Plafond mensuel enregistré dans `seo_settings.monthly_ai_budget_eur`, valeur initiale : **5,00 €**.
+- Journal des coûts par requête dans `seo_ai_usage` : coût OpenRouter en USD, conversion USD/EUR utilisée, modèle, tokens, fiche et exécution.
+- Le taux USD/EUR est récupéré au moment du run via Frankfurter. Si le taux est indisponible, les appels IA sont suspendus ; l'audit déterministe continue.
+- Le coût est lu depuis `usage.cost` retourné par OpenRouter. Si le fournisseur ne renvoie pas ce coût, une ligne bloquante est enregistrée par précaution.
+- Une marge de 0,20 € est conservée avant chaque nouvel appel ; le traitement limite également à cinq appels IA par run. Les audits déterministes continuent après suspension IA.
+- L'interface SEO affiche la consommation du mois et le plafond. Les propositions restent en attente de validation humaine.
+- Netlify : deux fonctions planifiées UTC (06:00 et 07:00) vérifient le fuseau `Europe/Paris` et ne déclenchent le job qu'à 08:00 locale. Une fonction d'arrière-plan lance ensuite la route serveur protégée.
+- Secrets Netlify requis : `OPENROUTER_API_KEY`, `SUPABASE_SECRET_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` et `CRON_SECRET`. Ne jamais placer ces valeurs dans le dépôt.
+- Les fonctions planifiées Netlify ne s'exécutent que sur un déploiement publié. Le code de cette branche ne démarre donc pas de tâches quotidiennes tant qu'il n'a pas été déployé.
+- Avant activation : appliquer la migration `20261201000014_seo_ai_budget.sql`, configurer les secrets, puis tester la fonction depuis l'interface Netlify. Aucun déploiement ni merge n'est réalisé par cette évolution.
