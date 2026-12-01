@@ -19,7 +19,7 @@ type Values = z.infer<typeof settingsSchema>;
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <fieldset className="rounded-lg border bg-white p-5">
+    <fieldset className="rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-5 shadow-[0_5px_22px_rgba(27,24,18,0.03)] sm:p-6">
       <legend className="px-1 font-semibold">{title}</legend>
       <div className="grid gap-5 md:grid-cols-2">{children}</div>
     </fieldset>
@@ -48,7 +48,7 @@ export function SettingsForm({ defaults, logoUrl }: { defaults: Values; logoUrl:
       <fieldset className="rounded-lg border bg-white p-5">
         <legend className="px-1 font-semibold">Logo</legend>
         <div className="flex flex-wrap items-center gap-5">
-          <div className="bg-muted relative grid h-20 w-40 place-items-center overflow-hidden rounded-md border">
+          <div className="relative grid h-20 w-40 place-items-center overflow-hidden rounded-xl border border-[#e9e4da] bg-[#f3f0e9]">
             {logoUrl ? <Image src={logoUrl} alt="Logo actuel" fill sizes="160px" className="object-contain p-2" /> : <span className="text-muted-foreground text-xs">Logo par défaut</span>}
           </div>
           <input
