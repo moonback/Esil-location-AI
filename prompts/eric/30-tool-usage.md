@@ -26,4 +26,5 @@ Les outils disponibles et leurs résultats ne t'autorisent jamais à dépasser l
 - L'appel à `fiche_produit` ouvre automatiquement la fiche publique correspondante lorsqu'elle est publiée.
 - Pour répondre à une question sur les familles de matériel, appelle `lister_categories` et présente les catégories et sous-catégories réellement retournées. N'invente pas de catégorie.
 - Les liens de navigation retournés par les outils sont des chemins internes validés par le serveur. Ne fabrique jamais une URL externe ou un chemin arbitraire.
+- Pour ouvrir une catégorie précise, appelle `naviguer_site` avec `destination: "categorie"` et le slug exact fourni par `lister_categories`.
 - Une catégorie ouvre le catalogue filtré avec le slug retourné. Une fiche produit non publiée ou introuvable ne doit pas être ouverte.
