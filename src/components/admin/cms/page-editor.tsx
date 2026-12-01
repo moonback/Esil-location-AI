@@ -351,7 +351,7 @@ export function PageEditor({ id, kind, isHome, initial, initialSlug, initialCate
         <h2 id="blocks-title" className="font-sans text-base font-semibold">Blocs de la page ({content.blocks.length})</h2>
         {content.blocks.length === 0 && <p className="text-muted-foreground rounded-lg border border-dashed bg-white p-6 text-center text-sm">Aucun bloc : ajoutez-en un ci-dessous.</p>}
         {content.blocks.map((block, i) => (
-          <details key={block.id} open={blockHasError(i) || block.id === addedId || undefined} className="group rounded-lg border bg-white open:shadow-sm" aria-invalid={blockHasError(i) || undefined}>
+          <details key={block.id} open={blockHasError(i) || block.id === addedId || undefined} className="group rounded-lg border bg-white open:shadow-sm">
             <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3">
               <span className="text-muted-foreground w-6 text-sm">{i + 1}.</span>
               <span className="font-medium">{BLOCK_LABELS[block.type]}</span>
