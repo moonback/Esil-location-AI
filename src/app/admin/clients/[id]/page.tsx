@@ -32,18 +32,18 @@ export default async function AdminClientPage({ params }: PageProps<"/admin/clie
   return (
     <>
       <AdminHeader title={[client.first_name, client.last_name].filter(Boolean).join(" ") || client.email} description={`Client depuis le ${frDate(client.created_at.slice(0, 10))}`} />
-      <div className="grid gap-6 xl:grid-cols-[20rem_1fr]">
-        <Panel title="Profil">
-          <dl className="space-y-2 text-sm">
-            <div><dt className="text-muted-foreground">Email</dt><dd><a href={`mailto:${client.email}`} className="hover:underline">{client.email}</a></dd></div>
-            <div><dt className="text-muted-foreground">Téléphone</dt><dd>{client.phone ?? "—"}</dd></div>
-            <div><dt className="text-muted-foreground">Société</dt><dd>{client.company ?? "—"}</dd></div>
-            <div><dt className="text-muted-foreground">Adresse</dt><dd>{client.address ?? "—"}</dd></div>
-            <div><dt className="text-muted-foreground">Rôle</dt><dd>{client.role === "admin" ? "Administrateur" : "Client"}</dd></div>
+      <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(18rem,20rem)_minmax(0,1fr)]">
+        <Panel title="Profil" description="Coordonnées et informations du compte.">
+          <dl className="space-y-0 divide-y divide-border/70 text-sm">
+            <div className="grid gap-1 py-3 sm:grid-cols-[6rem_1fr] sm:gap-3"><dt className="text-muted-foreground">Email</dt><dd><a href={`mailto:${client.email}`} className="hover:underline">{client.email}</a></dd></div>
+            <div className="grid gap-1 py-3 sm:grid-cols-[6rem_1fr] sm:gap-3"><dt className="text-muted-foreground">Téléphone</dt><dd>{client.phone ?? "—"}</dd></div>
+            <div className="grid gap-1 py-3 sm:grid-cols-[6rem_1fr] sm:gap-3"><dt className="text-muted-foreground">Société</dt><dd>{client.company ?? "—"}</dd></div>
+            <div className="grid gap-1 py-3 sm:grid-cols-[6rem_1fr] sm:gap-3"><dt className="text-muted-foreground">Adresse</dt><dd>{client.address ?? "—"}</dd></div>
+            <div className="grid gap-1 py-3 sm:grid-cols-[6rem_1fr] sm:gap-3"><dt className="text-muted-foreground">Rôle</dt><dd>{client.role === "admin" ? "Administrateur" : "Client"}</dd></div>
           </dl>
         </Panel>
         <div className="space-y-6">
-          <Panel title="Historique des demandes">
+          <Panel title="Historique des demandes" description="Toutes les demandes associées à cette adresse e-mail, y compris celles envoyées sans compte.">
             <DataTable head={["Numéro", "Événement", "Période", "Estimation", "Statut"]} empty={requests?.length ? undefined : "Aucune demande."}>
               {(requests ?? []).map((r) => (
                 <tr key={r.id}>
@@ -56,7 +56,7 @@ export default async function AdminClientPage({ params }: PageProps<"/admin/clie
               ))}
             </DataTable>
           </Panel>
-          <Panel title="Historique des locations">
+          <Panel title="Historique des locations" description="Locations confirmées et opérations associées au client.">
             <DataTable head={["Numéro", "Départ", "Retour", "Statut"]} empty={rentals?.length ? undefined : "Aucune location."}>
               {(rentals ?? []).map((l) => (
                 <tr key={l.id}>
