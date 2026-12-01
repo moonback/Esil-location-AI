@@ -55,8 +55,8 @@ export default async function AdminRequestPage({ params }: PageProps<"/admin/dem
         }
       />
 
-      <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
-        <div className="space-y-6">
+      <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr] xl:gap-6">
+        <div className="min-w-0 space-y-5 xl:space-y-6">
           <Panel title="Matériel demandé">
             <DataTable head={["Produit", "Qté", "Prix / jour", "Jours", "Total"]}>
               {r.quote_items.map((i) => (
@@ -76,9 +76,9 @@ export default async function AdminRequestPage({ params }: PageProps<"/admin/dem
             {r.quotes.length === 0 ? (
               <p className="text-muted-foreground text-sm">Aucun devis pour cette demande.</p>
             ) : (
-              <ul className="divide-y">
+              <ul className="divide-y divide-[#eee9df]">
                 {r.quotes.map((q) => (
-                  <li key={q.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <li key={q.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
                     <Link href={`/admin/devis/${q.id}`} className="font-medium hover:underline">{q.quote_number}</Link>
                     <span>{formatEuros(q.total_cents)}</span>
                     <StatusBadge kind="quote" status={q.status} />
@@ -92,7 +92,7 @@ export default async function AdminRequestPage({ params }: PageProps<"/admin/dem
             <NoteForm action={addRequestNote.bind(null, r.id)} />
             <ul className="mt-4 space-y-3">
               {(notes ?? []).map((n) => (
-                <li key={n.id} className="bg-muted rounded-md p-3 text-sm">
+                <li key={n.id} className="rounded-xl border border-[#eee9df] bg-[#f8f6f1] p-4 text-sm">
                   <p className="whitespace-pre-line">{n.body}</p>
                   <p className="text-muted-foreground mt-1 text-xs">
                     {[n.profiles?.first_name, n.profiles?.last_name].filter(Boolean).join(" ") || "Admin"} — {new Date(n.created_at).toLocaleString("fr-FR")}
@@ -103,7 +103,7 @@ export default async function AdminRequestPage({ params }: PageProps<"/admin/dem
           </Panel>
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-5 xl:space-y-6">
           <Panel title="Statut">
             <div className="flex flex-wrap items-center gap-3">
               <StatusBadge kind="request" status={r.status} />
