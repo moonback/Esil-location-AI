@@ -12,6 +12,8 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date attendue au format
 const argsSchemas = {
   chercher_produit: z.object({ requete: z.string().trim().min(2).max(80) }),
   fiche_produit: z.object({ slug: z.string().trim().min(1).max(160) }),
+  lister_categories: z.object({}),
+  naviguer_site: z.object({ destination: z.enum(["accueil","catalogue","categories","contact","produit"]), slug: z.string().trim().min(1).max(160).optional() }),
   disponibilite: z.object({ slug: z.string().trim().min(1).max(160), debut: isoDate, fin: isoDate }),
   resume_tableau_de_bord: z.object({}),
   guide_admin: z.object({ sujet: z.string().trim().max(120).optional() }),
@@ -73,9 +75,41 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
       }
     }
     case "fiche_produit": {
-      const {data}=await db.from("products").select("name,slug,short_description,description,features,stock_quantity,daily_price_cents,is_active,categories(name)").eq("slug",args.slug!).maybeSingle();
+      const {data}=await db.from("products").select("name,slug,short_description,description,features,stock_quantity,daily_price_cents,is_active,categories(name)").eq("slug",args.slug!).eq("is_active",true).maybeSingle();
       if(!data)return {erreur:"Produit introuvable."};
-      return {nom:data.name,categorie:(Array.isArray(data.categories)?data.categories[0]:data.categories)?.name??null,stock:data.stock_quantity,prixParJour:data.daily_price_cents>0?euros(data.daily_price_cents):"sur devis",visibleSurLeSite:data.is_active,caracteristiques:Array.isArray(data.features)?data.features.slice(0,20):[],description:(plainText(data.short_description)+" "+plainText(data.description)).trim().slice(0,1500)};
+      return {nom:data.name,categorie:(Array.isArray(data.categories)?data.categories[0]:data.categories)?.name??null,stock:data.stock_quantity,prixParJour:data.daily_price_cents>0?euros(data.daily_price_cents):"sur devis",visibleSurLeSite:data.is_active,caracteristiques:Array.isArray(data.features)?data.features.slice(0,20):[],description:(plainText(data.short_description)+" "+plainText(data.description)).trim().slice(0,1500),lienFiche:`/produits/${encodeURIComponent(data.slug)}`,navigateTo:`/produits/${encodeURIComponent(data.slug)}`};
+    }
+    case "lister_categories": {
+      const { data, error } = await db.from("categories")
+        .select("name,slug,description,parent_id")
+        .eq("is_active", true).order("sort_order").order("name");
+      if (error) return { erreur: "Lecture des catégories impossible pour le moment." };
+      return {
+        categories: (data ?? []).map((category) => ({
+          nom: category.name,
+          slug: category.slug,
+          description: category.description,
+          parent: category.parent_id,
+          lien: `/catalogue?categorie=${encodeURIComponent(category.slug)}`,
+        })),
+        nombre: data?.length ?? 0,
+        lienCatalogue: "/categories",
+      };
+    }
+    case "naviguer_site": {
+      const routes: Record<string, string> = {
+        accueil: "/", catalogue: "/catalogue", categories: "/categories", contact: "/contact",
+      };
+      if (args.destination === "produit") {
+        if (!args.slug) return { erreur: "Indique le slug du produit à ouvrir." };
+        const { data, error } = await db.from("products").select("name,slug")
+          .eq("slug", args.slug).eq("is_active", true).maybeSingle();
+        if (error || !data) return { erreur: "Cette fiche produit n'existe pas ou n'est pas publiée." };
+        return { page: data.name, navigateTo: `/produits/${encodeURIComponent(data.slug)}`, message: `Ouverture de la fiche produit « ${data.name} ».` };
+      }
+      const navigateTo = routes[args.destination!];
+      if (!navigateTo) return { erreur: "Cette destination n'est pas autorisée." };
+      return { destination: args.destination, navigateTo, message: "Ouverture de la page demandée." };
     }
     case "disponibilite": {
       if(args.fin!<args.debut!)return {erreur:"La date de fin précède la date de début."};
