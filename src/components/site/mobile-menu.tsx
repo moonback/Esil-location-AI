@@ -1,16 +1,16 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import type { NavItem } from "@/lib/data/navigation";
+import { AnimatedBrand } from "./animated-brand";
 import { InstantSearch } from "./instant-search";
 
-/** Mobile navigation, keeping the same navigation tree and configured site branding. */
-export function MobileMenu({ items, signedIn, isAdmin, companyName, logoUrl }: { items: NavItem[]; signedIn: boolean; isAdmin: boolean; companyName: string; logoUrl: string | null }) {
+/** Mobile navigation, keeping the same navigation tree and animated site branding. */
+export function MobileMenu({ items, signedIn, isAdmin, companyName }: { items: NavItem[]; signedIn: boolean; isAdmin: boolean; companyName: string; logoUrl: string | null }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   const extra = [
@@ -30,9 +30,7 @@ export function MobileMenu({ items, signedIn, isAdmin, companyName, logoUrl }: {
       <SheetContent side="left" className="w-[min(22rem,88vw)] overflow-y-auto border-r-0 bg-paper p-0">
         <SheetHeader className="border-b border-border px-6 py-5 text-left">
           <SheetTitle className="flex items-center gap-3 text-lg">
-            <Link href="/" onClick={close} aria-label={companyName + ", accueil"} className="flex min-h-10 items-center">
-              {logoUrl ? <Image src={logoUrl} alt={"Logo " + companyName} width={144} height={48} className="h-10 w-36 object-contain object-left" /> : companyName}
-            </Link>
+            <AnimatedBrand name={companyName} size="small" className="text-ink" onClick={close} />
           </SheetTitle>
         </SheetHeader>
         <div className="px-5 py-4">
