@@ -1,0 +1,621 @@
+# PROJET : ESIL-LOCATION
+## Développement complet d'une plateforme professionnelle de location de matériel événementiel
+
+Tu es un développeur Full-Stack Senior, expert en Next.js, TypeScript, Supabase, PostgreSQL, Tailwind CSS et architecture logicielle.
+
+Ta mission est de concevoir et développer une application web complète, professionnelle, moderne et entièrement fonctionnelle appelée **Esil-location**.
+
+Tu dois travailler directement dans le projet, créer les fichiers, écrire le code, configurer les services et tester les fonctionnalités.
+
+IMPORTANT : Je ne veux pas une simple maquette ou une démonstration visuelle. Je veux une véritable application connectée à une base de données, avec un frontend, un backend, un espace administrateur et un système de demandes de devis opérationnel.
+
+---
+
+# 1. PRÉSENTATION DU PROJET
+
+Esil-location est une plateforme de location de matériel événementiel.
+
+Elle permet aux particuliers et aux professionnels de :
+- Consulter un catalogue de matériel.
+- Rechercher des équipements.
+- Consulter les caractéristiques et les tarifs.
+- Ajouter des produits au panier.
+- Sélectionner des dates de location.
+- Choisir des quantités.
+- Envoyer une demande de devis.
+- Suivre leurs demandes.
+- Consulter les devis transmis par l'administration.
+
+L'administrateur doit pouvoir gérer intégralement l'activité depuis un tableau de bord sécurisé.
+
+Le site ne doit pas intégrer de paiement en ligne dans sa première version. Le processus commercial fonctionne par demande de devis et validation manuelle.
+
+# 2. STACK TECHNIQUE OBLIGATOIRE
+
+Frontend :
+- Next.js avec App Router.
+- React.
+- TypeScript strict.
+- Tailwind CSS.
+- shadcn/ui.
+- Lucide React.
+
+Backend :
+- Next.js Server Components.
+- Server Actions ou Route Handlers selon les besoins.
+- Supabase.
+- PostgreSQL.
+- Supabase Auth.
+- Supabase Storage.
+
+Autres bibliothèques :
+- React Hook Form.
+- Zod.
+- date-fns.
+- Sonner pour les notifications.
+- Resend pour les emails.
+- Une bibliothèque PDF adaptée pour générer les devis.
+
+Utiliser les versions stables et compatibles des dépendances au moment de l'installation.
+
+# 3. IDENTITÉ VISUELLE
+
+Créer une identité visuelle professionnelle.
+
+Nom : ESIL-LOCATION.
+
+Direction artistique :
+- Noir profond.
+- Blanc.
+- Beige.
+- Doré discret.
+
+Style :
+- Design haut de gamme.
+- Interface moderne et épurée.
+- Grandes images de matériel événementiel.
+- Cartes produits élégantes.
+- Animations discrètes.
+- Transitions fluides.
+- Typographie moderne.
+- Excellent responsive design.
+
+Le site doit être parfaitement adapté :
+- Aux ordinateurs.
+- Aux tablettes.
+- Aux smartphones.
+
+Éviter les interfaces génériques et les designs qui ressemblent à des templates non personnalisés.
+
+Créer un véritable univers graphique cohérent sur toutes les pages.
+
+# 4. PARTIE PUBLIQUE
+
+Créer les pages suivantes.
+
+## Accueil
+
+La page d'accueil doit contenir :
+
+- Header avec logo ESIL-LOCATION.
+- Menu de navigation.
+- Barre de recherche.
+- Bouton panier.
+- Bouton de demande de devis.
+- Grande section Hero avec une image événementielle professionnelle.
+- Texte de présentation.
+- Bouton « Découvrir notre catalogue ».
+- Catégories principales.
+- Produits populaires.
+- Section « Comment ça marche ? ».
+- Avantages du service.
+- Section de présentation de l'entreprise.
+- Contact.
+- Footer complet.
+
+## Catalogue
+
+Créer une page catalogue dynamique connectée à Supabase.
+
+Fonctionnalités :
+- Affichage des produits.
+- Recherche par nom.
+- Filtrage par catégorie.
+- Filtrage par prix.
+- Tri par prix.
+- Pagination.
+- Affichage des images.
+- Prix journalier.
+- Indication de disponibilité.
+- Bouton « Voir le produit ».
+- Bouton « Ajouter au panier ».
+
+## Catégories
+
+Créer des catégories de matériel événementiel :
+
+- Mobilier.
+- Tables et chaises.
+- Sonorisation.
+- Éclairage.
+- Chapiteaux et tentes.
+- Vaisselle.
+- Décoration.
+- Matériel de réception.
+
+Les catégories doivent être dynamiques et administrables.
+
+## Fiche produit
+
+Chaque produit doit disposer de :
+
+- Nom.
+- Slug.
+- Galerie d'images.
+- Description.
+- Caractéristiques.
+- Catégorie.
+- Prix de location journalier.
+- Quantité disponible.
+- Sélecteur de quantité.
+- Sélection de dates.
+- Bouton ajouter au panier.
+- Produits similaires.
+
+# 5. SYSTÈME DE PANIER
+
+Créer un véritable panier fonctionnel.
+
+Fonctionnalités :
+
+- Ajouter un produit.
+- Modifier la quantité.
+- Supprimer un produit.
+- Vider le panier.
+- Afficher les images.
+- Afficher les prix.
+- Calculer les sous-totaux.
+- Calculer le montant estimatif.
+- Sélectionner les dates de location.
+- Conserver le panier après actualisation.
+- Gérer correctement les dates et les quantités.
+
+Le panier doit être accessible depuis toutes les pages.
+
+Les calculs doivent être vérifiés côté serveur lors de la soumission du devis.
+
+# 6. SYSTÈME DE DEMANDE DE DEVIS
+
+Créer un processus complet de demande de devis.
+
+Étapes :
+
+1. Le client ajoute des produits au panier.
+2. Il sélectionne la date de début.
+3. Il sélectionne la date de fin.
+4. Il renseigne ses coordonnées.
+5. Il renseigne les informations de son événement.
+6. Il indique une éventuelle adresse de livraison.
+7. Il ajoute un commentaire.
+8. Il consulte le récapitulatif.
+9. Il valide sa demande.
+
+Informations demandées :
+
+- Nom.
+- Prénom.
+- Email.
+- Téléphone.
+- Type d'événement.
+- Adresse de l'événement.
+- Date de début.
+- Date de fin.
+- Liste des produits.
+- Quantités.
+- Commentaire.
+
+Après validation :
+
+- Enregistrer la demande dans Supabase.
+- Enregistrer les lignes de produits.
+- Générer un numéro de demande unique.
+- Envoyer un email de confirmation au client.
+- Envoyer une notification à l'administrateur.
+- Afficher une page de confirmation.
+
+Une demande de devis ne constitue pas une réservation confirmée.
+
+# 7. ESPACE CLIENT
+
+Créer un espace client sécurisé.
+
+Pages :
+
+- Connexion.
+- Inscription.
+- Mot de passe oublié.
+- Tableau de bord.
+- Mon profil.
+- Mes demandes de devis.
+- Détail d'une demande.
+- Mes devis.
+
+Le client doit pouvoir :
+- Modifier ses informations.
+- Consulter ses demandes.
+- Voir leur statut.
+- Consulter les devis.
+- Télécharger les devis PDF.
+- Accepter ou refuser un devis.
+
+Un client doit uniquement accéder à ses propres informations.
+
+Autoriser également les demandes de devis sans compte client.
+
+# 8. ADMINISTRATION
+
+Créer un dashboard administrateur complet, moderne et sécurisé.
+
+Le dashboard doit avoir :
+- Sidebar.
+- Header.
+- Navigation.
+- Indicateurs statistiques.
+- Graphiques.
+- Tableaux.
+- Filtres.
+- Recherche.
+- Notifications.
+
+## Tableau de bord
+
+Afficher :
+- Nombre total de produits.
+- Nombre de catégories.
+- Nombre de demandes reçues.
+- Demandes en attente.
+- Devis envoyés.
+- Locations confirmées.
+- Locations en cours.
+- Dernières demandes.
+
+## Gestion des produits
+
+Fonctionnalités :
+- Ajouter un produit.
+- Modifier un produit.
+- Supprimer un produit.
+- Activer ou désactiver un produit.
+- Ajouter plusieurs images.
+- Modifier les prix.
+- Gérer les stocks.
+- Gérer les descriptions.
+- Gérer les caractéristiques.
+- Associer une catégorie.
+
+## Gestion des catégories
+
+- Créer.
+- Modifier.
+- Supprimer.
+- Ajouter une image.
+- Modifier l'ordre d'affichage.
+
+## Gestion des demandes
+
+Afficher toutes les demandes reçues.
+
+Permettre :
+- Consulter une demande.
+- Voir les produits.
+- Voir les quantités.
+- Voir les dates.
+- Voir les coordonnées du client.
+- Modifier le statut.
+- Ajouter des notes internes.
+- Créer un devis.
+- Refuser une demande.
+
+## Gestion des devis
+
+L'administrateur doit pouvoir :
+
+- Créer un devis.
+- Ajouter ou retirer des produits.
+- Modifier les quantités.
+- Modifier les prix unitaires.
+- Ajouter des frais de livraison.
+- Ajouter une remise.
+- Ajouter des frais supplémentaires.
+- Ajouter des conditions.
+- Définir une date de validité.
+- Ajouter des notes.
+- Générer un PDF professionnel.
+- Envoyer le devis par email.
+
+Le PDF doit contenir :
+- Logo ESIL-LOCATION.
+- Coordonnées de l'entreprise configurables.
+- Numéro de devis.
+- Date d'émission.
+- Date de validité.
+- Coordonnées du client.
+- Liste détaillée des produits.
+- Quantités.
+- Prix unitaires.
+- Sous-total.
+- Frais.
+- Remises.
+- Total.
+- Conditions de location.
+
+## Gestion des locations
+
+Lorsqu'un devis est accepté et validé, permettre de transformer la demande en location confirmée.
+
+Gérer :
+- Date de départ.
+- Date de retour.
+- Matériel loué.
+- Quantités.
+- Statut.
+- Préparation.
+- Livraison.
+- Retour.
+- Clôture de location.
+
+## Gestion des clients
+
+- Liste des clients.
+- Recherche.
+- Consultation des profils.
+- Historique des demandes.
+- Historique des locations.
+
+## Paramètres
+
+Créer une section permettant de configurer :
+- Nom de l'entreprise.
+- Logo.
+- Adresse.
+- Téléphone.
+- Email.
+- SIRET.
+- Mentions légales.
+- Conditions générales de location.
+- Frais de livraison.
+- Paramètres des devis.
+
+# 9. BASE DE DONNÉES SUPABASE
+
+Créer les migrations SQL complètes.
+
+Tables nécessaires :
+
+- profiles
+- categories
+- products
+- product_images
+- quote_requests
+- quote_items
+- quotes
+- quote_items_pricing
+- rentals
+- rental_items
+- stock_movements
+- company_settings
+
+Prévoir :
+- UUID comme identifiant.
+- Clés étrangères.
+- Index.
+- Contraintes.
+- Timestamps.
+- Triggers si nécessaires.
+- Relations cohérentes.
+- Suppressions sécurisées.
+- Historique des modifications importantes.
+
+Les prix doivent être stockés en centimes entiers pour éviter les erreurs de calcul.
+
+Créer les migrations dans le dossier supabase/migrations.
+
+Créer également un fichier seed.sql avec des catégories et des produits de démonstration.
+
+Ne jamais utiliser uniquement des données fictives dans l'application finale.
+
+# 10. GESTION DES STOCKS ET DISPONIBILITÉS
+
+Mettre en place une véritable gestion des disponibilités.
+
+Un produit peut être loué plusieurs fois sur des périodes différentes.
+
+Lors de la validation d'une location :
+- Vérifier les dates.
+- Vérifier les quantités disponibles.
+- Calculer le stock déjà engagé sur la période.
+- Empêcher les conflits de stock.
+- Empêcher les quantités supérieures au stock disponible.
+
+La vérification doit être effectuée côté serveur dans une transaction PostgreSQL ou une fonction RPC sécurisée.
+
+Gérer correctement les locations qui se chevauchent.
+
+Les demandes de devis ne doivent pas bloquer automatiquement le stock.
+
+# 11. SÉCURITÉ
+
+Mettre en place une sécurité sérieuse.
+
+- Supabase Row Level Security.
+- Protection des routes administrateur.
+- Gestion des rôles customer et admin.
+- Validation serveur.
+- Protection des Server Actions.
+- Vérification des autorisations.
+- Validation des fichiers uploadés.
+- Protection des informations personnelles.
+- Secrets uniquement côté serveur.
+- Gestion des erreurs.
+- Protection contre les accès non autorisés.
+
+Ne jamais faire confiance aux données envoyées par le navigateur.
+
+Les prix, stocks, quantités et statuts doivent être vérifiés côté serveur.
+
+Ne jamais utiliser de clé service_role dans le frontend.
+
+# 12. EMAILS ET NOTIFICATIONS
+
+Utiliser Resend.
+
+Créer des modèles d'emails professionnels pour :
+
+- Création de compte.
+- Confirmation de demande.
+- Notification administrateur.
+- Envoi d'un devis.
+- Acceptation d'un devis.
+- Refus d'un devis.
+- Confirmation d'une location.
+
+Les emails doivent reprendre l'identité visuelle Esil-location.
+
+Prévoir des états d'erreur et des mécanismes pour éviter les doublons lors des envois.
+
+# 13. SEO ET PERFORMANCE
+
+Mettre en place :
+
+- Metadata Next.js.
+- Titres et descriptions dynamiques.
+- Sitemap.
+- Robots.txt.
+- URLs propres.
+- Open Graph.
+- Optimisation des images.
+- Lazy loading.
+- Pages accessibles.
+- Structure HTML sémantique.
+- Optimisation mobile.
+
+# 14. QUALITÉ DU CODE
+
+Respecter les règles suivantes :
+
+- Architecture propre.
+- Composants réutilisables.
+- TypeScript strict.
+- Pas de code inutilement dupliqué.
+- Pas de composants gigantesques.
+- Gestion centralisée des erreurs.
+- Validation Zod.
+- Séparation frontend/backend.
+- Services métier indépendants.
+- Noms explicites.
+- Commentaires uniquement lorsqu'ils sont utiles.
+
+Ne pas multiplier les dépendances sans nécessité.
+
+Ne pas laisser de boutons non fonctionnels.
+
+Ne pas créer de fausses fonctionnalités.
+
+Ne pas remplacer les appels Supabase par des données statiques.
+
+Ne pas utiliser de données fictives dans les pages de production.
+
+# 15. TESTS
+
+Créer des tests pour les fonctionnalités essentielles.
+
+Tester :
+- Authentification.
+- Autorisations.
+- Catalogue.
+- Recherche.
+- Panier.
+- Calcul des tarifs.
+- Soumission des demandes.
+- Gestion des devis.
+- Disponibilité du stock.
+- Confirmation des locations.
+- Protection des données.
+
+Effectuer :
+- Vérification TypeScript.
+- ESLint.
+- Tests unitaires.
+- Tests des fonctionnalités critiques.
+- Build de production.
+
+Corriger les erreurs avant de considérer le projet terminé.
+
+# 16. MÉTHODE DE TRAVAIL OBLIGATOIRE
+
+Tu dois travailler directement dans le dossier du projet.
+
+Avant de commencer :
+1. Examiner les fichiers existants.
+2. Identifier les éventuelles configurations déjà présentes.
+3. Établir un plan de développement.
+4. Créer une architecture cohérente.
+
+Ensuite, développe réellement toutes les fonctionnalités.
+
+Ne te contente pas de m'expliquer comment faire.
+
+Crée les fichiers et écris le code.
+
+Travaille par phases, mais continue jusqu'à ce que toutes les fonctionnalités du périmètre soient développées et testées.
+
+Après chaque phase :
+- Vérifier le code.
+- Vérifier les types.
+- Corriger les erreurs.
+- Vérifier les fonctionnalités.
+
+Si des informations externes sont nécessaires, crée des variables d'environnement et explique précisément comment les renseigner.
+
+Ne jamais inventer des clés API, identifiants Supabase ou informations d'entreprise.
+
+Si une configuration externe manque, développe l'intégration et indique clairement ce qui reste à configurer.
+
+Ne prétends jamais qu'une fonctionnalité est opérationnelle si elle n'a pas été testée.
+
+# 17. LIVRABLE FINAL
+
+À la fin, je veux obtenir :
+
+1. Une application Next.js complète.
+2. Un frontend professionnel.
+3. Un backend opérationnel.
+4. Une base de données Supabase structurée.
+5. Les migrations SQL.
+6. Un fichier seed.sql.
+7. Un système d'authentification.
+8. Un catalogue dynamique.
+9. Un panier fonctionnel.
+10. Un système de demandes de devis.
+11. Une génération de devis PDF.
+12. Un système d'emails.
+13. Un dashboard administrateur.
+14. Une gestion des stocks et locations.
+15. Des tests.
+16. Un fichier README détaillé.
+17. Un fichier .env.example.
+18. Les instructions de déploiement.
+
+À la fin, présente un bilan précis :
+- Fonctionnalités développées.
+- Fonctionnalités testées.
+- Résultats des tests.
+- Variables d'environnement à configurer.
+- Configuration Supabase nécessaire.
+- Actions restantes avant la mise en production.
+
+OBJECTIF FINAL :
+
+Livrer une véritable plateforme de location de matériel événementiel appelée ESIL-LOCATION, prête à être configurée et déployée en production.
+
+Commence maintenant par analyser le projet existant et mettre en œuvre cette application.

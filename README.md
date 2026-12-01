@@ -1,0 +1,864 @@
+# ESIL-LOCATION
+
+<p align="center">
+  <img src="public/logo.png" alt="ESIL-LOCATION" width="220" />
+</p>
+
+<p align="center">
+  <strong>La plateforme de gestion de location de matériel événementiel</strong><br />
+  Catalogue public · demandes de devis · espace client · administration · CMS · suivi des locations et des stocks
+</p>
+
+<p align="center">
+  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16-black?logo=next.js" />
+  <img alt="React" src="https://img.shields.io/badge/React-19-149eca?logo=react" />
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript" />
+  <img alt="Supabase" src="https://img.shields.io/badge/Supabase-PostgreSQL%20%7C%20Auth%20%7C%20Storage-3ecf8e?logo=supabase" />
+  <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind%20CSS-4-06b6d4?logo=tailwindcss" />
+  <img alt="Tests" src="https://img.shields.io/badge/tests-Vitest-6e9f18?logo=vitest" />
+</p>
+
+<p align="center">
+  <a href="#-présentation">Présentation</a> ·
+  <a href="#-fonctionnalités">Fonctionnalités</a> ·
+  <a href="#-architecture">Architecture</a> ·
+  <a href="#-installation">Installation</a> ·
+  <a href="#-déploiement">Déploiement</a>
+</p>
+
+---
+
+## Sommaire
+
+- [Présentation](#-présentation)
+- [Périmètre fonctionnel](#-périmètre-fonctionnel)
+- [Fonctionnalités](#-fonctionnalités)
+- [Parcours métier](#-parcours-métier)
+- [Architecture technique](#-architecture-technique)
+- [Structure du dépôt](#-structure-du-dépôt)
+- [Modèle de données](#-modèle-de-données)
+- [Règles métier et stock](#-règles-métier-et-stock)
+- [Sécurité](#-sécurité)
+- [Installation](#-installation)
+- [Configuration](#-configuration)
+- [Commandes disponibles](#-commandes-disponibles)
+- [Tests et qualité](#-tests-et-qualité)
+- [Import WooCommerce](#-import-woocommerce)
+- [Déploiement en production](#-déploiement-en-production)
+- [Maintenance et exploitation](#-maintenance-et-exploitation)
+- [Limites et évolutions](#-limites-et-évolutions)
+- [Licence](#-licence)
+
+## 🎯 Présentation
+
+**ESIL-LOCATION** est une application web de location de matériel événementiel. Elle centralise la présentation du catalogue, la préparation des demandes de location, la création et la réponse aux devis, ainsi que le suivi opérationnel des locations et des stocks.
+
+L'application est conçue autour d'un processus commercial sur devis. Le visiteur sélectionne des produits et une période, transmet une demande détaillée, puis l'équipe administrative prépare une proposition commerciale. Le client peut consulter cette proposition et l'accepter ou la refuser en ligne.
+
+> **Important :** l'application ne réalise pas de paiement en ligne et une demande de devis ne constitue pas une réservation ferme. La location est créée et confirmée par l'équipe après acceptation du devis.
+
+### Objectifs
+
+- Présenter une offre de location avec un catalogue navigable et filtrable.
+- Permettre de composer une demande selon les dates, les quantités et les besoins événementiels.
+- Donner aux clients un espace personnel pour retrouver leurs demandes et leurs devis.
+- Outiller l'équipe avec une administration centralisée.
+- Sécuriser les règles importantes au niveau PostgreSQL, et pas uniquement dans l'interface.
+- Permettre de personnaliser le site et ses contenus sans modifier le code.
+
+## 🧭 Périmètre fonctionnel
+
+| Espace | Utilisateurs | Responsabilités |
+| --- | --- | --- |
+| Site public | Visiteurs | Découverte, catalogue, fiches produits, recherche, comparaison, contact, contenus éditoriaux |
+| Panier et demande | Visiteurs et clients | Sélection des articles, période, coordonnées et envoi d'une demande de devis |
+| Espace client | Clients connectés | Tableau de bord, demandes, détails, devis, profil |
+| Réponse au devis | Destinataire du devis | Consultation par lien sécurisé, acceptation ou refus selon la validité |
+| Administration | Administrateurs | Catalogue, demandes, devis, locations, clients, stock, CMS, messages, paramètres |
+| Base de données | Application | Intégrité, calculs, autorisations, disponibilité, historique et stockage |
+
+### Ce que l'application ne fait pas
+
+- Aucun paiement ou encaissement en ligne.
+- Aucune réservation ferme déclenchée par le simple ajout au panier ou l'envoi d'une demande.
+- Aucun blocage de stock au stade de la demande de devis.
+- Aucune confirmation automatique d'une location par le client : l'équipe doit effectuer la confirmation opérationnelle dans l'administration.
+
+## ✨ Fonctionnalités
+
+### Site public
+
+- **Accueil piloté par le CMS** : la page d'accueil est rendue à partir de blocs éditoriaux publiés. Un contenu de secours est prévu si la page d'accueil n'est pas publiée.
+- **Catalogue** : affichage paginé des produits actifs, avec 12 résultats par page.
+- **Catégories hiérarchiques** : catégories et sous-catégories, navigation dans l'arborescence et pages de catégorie.
+- **Recherche et filtres** : recherche par nom, catégorie, prix journalier minimum et maximum, tri par pertinence ou prix, filtres dynamiques sur les caractéristiques configurées.
+- **Fiches produits** : présentation, caractéristiques, galerie d'images, tarif journalier et produits similaires.
+- **Panier** : sélection de produits et quantités, conservation côté navigateur et vérification des prix et disponibilités auprès du serveur.
+- **Comparateur** : comparaison de produits sélectionnés.
+- **Demande de devis** : période de location, informations de contact, type et adresse de l'événement, adresse de livraison éventuelle et commentaire.
+- **Recherche instantanée** : point d'entrée de recherche dédié.
+- **Contact** : formulaire de message.
+- **Pages éditoriales** : pages CMS, blog, FAQ, témoignages, mentions légales et conditions générales.
+- **Navigation administrable** : menus principal et pied de page.
+- **Contact flottant** : configuration des moyens et plages de contact depuis les paramètres.
+- **SEO technique** : métadonnées, URL canoniques, Open Graph, sitemap et robots.
+
+### Authentification et espace client
+
+- Inscription et connexion par email et mot de passe.
+- Confirmation d'adresse email.
+- Mot de passe oublié et réinitialisation.
+- Protection des routes de compte.
+- Tableau de bord avec synthèse des demandes, devis à traiter et locations confirmées.
+- Historique et détail des demandes.
+- Consultation des devis envoyés.
+- Gestion des informations du profil.
+- Rattachement des demandes invitées au compte créé ensuite lorsque l'adresse email est confirmée et correspond à celle de la demande.
+
+### Devis et processus commercial
+
+- Création d'une demande par un visiteur ou un client.
+- Numérotation métier des demandes, devis et locations.
+- Traitement administratif d'une demande.
+- Création et édition d'un devis en brouillon.
+- Lignes de devis personnalisables, quantités, tarifs unitaires et nombre de jours.
+- Frais de livraison, frais complémentaires, remise, conditions et notes.
+- Calcul des sous-totaux et du total.
+- Envoi du devis au client et génération d'un lien public doté d'un jeton secret.
+- Acceptation ou refus en ligne, sous réserve que le devis soit envoyé et encore valide.
+- Génération et consultation du devis PDF.
+- Notifications email et journalisation de leur état.
+
+### Administration
+
+L'interface d'administration est protégée par le rôle `admin`. Elle comprend notamment :
+
+| Module | Fonctions |
+| --- | --- |
+| Tableau de bord | Indicateurs et éléments nécessitant une action |
+| Produits | Création, modification, activation, désactivation, suppression et gestion des photos |
+| Catégories | Hiérarchie, ordre, visibilité, descriptions et images |
+| Demandes | Consultation, suivi des statuts et notes internes |
+| Devis | Création, édition, envoi, suivi des réponses et PDF |
+| Locations | Confirmation opérationnelle, préparation, livraison, retour et clôture |
+| Clients | Consultation des comptes et informations client |
+| Stocks | Quantités, mouvements et disponibilité |
+| Messages | Lecture, marquage comme lu et suppression |
+| Pages et blog | Édition de contenus, brouillons et publication |
+| FAQ et témoignages | Gestion des contenus affichés sur le site |
+| Médias | Bibliothèque et sélection des médias |
+| Navigation | Édition des menus et éléments mis en avant |
+| Paramètres | Identité, coordonnées, informations légales, devis, livraison, notifications et annonce |
+| Apparence | Logo, palette, typographies et paramètres visuels du thème |
+
+Les fonctionnalités exactes proposées dans chaque écran sont celles implémentées dans les pages et Server Actions correspondantes.
+
+### CMS et personnalisation
+
+Le CMS permet de gérer les pages et articles sous forme de blocs structurés. Les contenus publiés sont exposés via une vue dédiée aux versions publiées : le site public ne lit pas directement les brouillons.
+
+Le CMS comprend également :
+
+- Gestion des pages et des articles.
+- Brouillons et publication.
+- Historique de publication.
+- Catégories de blog.
+- Blocs de contenu (dont les blocs de présentation, de texte et de sélection de produits).
+- FAQ et témoignages.
+- Bibliothèque de médias.
+- Menus principal et footer.
+- Sélection de produits mis en avant.
+- Métadonnées SEO et image de partage.
+- Paramètres d'apparence centralisés.
+
+Le thème est configurable avec des couleurs, un rayon d'interface et des paires de polices prédéfinies. Les contrastes sont contrôlés par le schéma de validation avant application.
+
+## 🔄 Parcours métier
+
+### 1. De la découverte à la demande
+
+```mermaid
+flowchart TD
+    A[Visiteur] --> B[Catalogue]
+    B --> C[Fiche produit]
+    C --> D[Ajout au panier]
+    D --> E[Choix de la période et des quantités]
+    E --> F[Coordonnées et informations événement]
+    F --> G[Validation de la demande]
+    G --> H[RPC submit_quote_request]
+    H --> I[Demande enregistrée]
+    I --> J[Notification de l'équipe]
+```
+
+Le navigateur transmet les identifiants des produits et les quantités. Les prix, l'état actif et les informations de stock sont relus côté base de données au moment de l'enregistrement. Le montant affiché avant devis reste une estimation.
+
+### 2. De la demande au devis
+
+```mermaid
+flowchart TD
+    A[Demande reçue] --> B[Analyse par l'administrateur]
+    B --> C[Création du devis en brouillon]
+    C --> D[Édition des lignes et conditions]
+    D --> E[Envoi du devis]
+    E --> F[Email avec lien sécurisé]
+    F --> G{Réponse du client}
+    G -->|Accepte| H[Devis accepté]
+    G -->|Refuse| I[Devis refusé]
+    G -->|Expire| J[Réponse non autorisée]
+    H --> K[Confirmation manuelle par l'équipe]
+```
+
+### 3. Cycle de vie d'une location
+
+```mermaid
+stateDiagram-v2
+    [*] --> Confirmée
+    Confirmée --> En préparation
+    En préparation --> Livrée
+    Livrée --> Retournée
+    Retournée --> Clôturée
+    Confirmée --> Annulée
+    En préparation --> Annulée
+    Clôturée --> [*]
+    Annulée --> [*]
+```
+
+Les transitions sont encadrées par les règles de la base. Les mouvements de stock sont enregistrés lors de la sortie et du retour du matériel.
+
+## 🏗️ Architecture technique
+
+### Vue d'ensemble
+
+```mermaid
+flowchart TB
+    Browser[Navigateur]
+    Next[Next.js 16 - App Router]
+    RSC[Pages et composants serveur]
+    SA[Server Actions]
+    API[Routes API]
+    Auth[Supabase Auth]
+    DB[(Supabase PostgreSQL)]
+    RLS[Row Level Security]
+    RPC[Fonctions RPC et triggers]
+    Storage[Supabase Storage]
+    Mail[Resend]
+    PDF[pdf-lib]
+
+    Browser --> Next
+    Next --> RSC
+    Next --> SA
+    Next --> API
+    RSC --> Auth
+    RSC --> DB
+    SA --> Auth
+    SA --> DB
+    API --> DB
+    DB --> RLS
+    DB --> RPC
+    SA --> Storage
+    SA --> Mail
+    API --> PDF
+```
+
+### Technologies
+
+| Domaine | Technologie | Utilisation |
+| --- | --- | --- |
+| Framework web | Next.js 16.4 | App Router, rendu serveur, routes API, Server Actions |
+| Interface | React 19.3 | Composants et interfaces interactives |
+| Langage | TypeScript 5 | Typage strict |
+| Styles | Tailwind CSS 4 | Design system et responsive |
+| Composants | shadcn/ui, Radix UI | Primitives accessibles et composants d'interface |
+| Icônes | Lucide React | Iconographie |
+| Formulaires | React Hook Form | Gestion des formulaires |
+| Validation | Zod 4 | Validation des données côté client et serveur |
+| Backend | Supabase | Services backend managés et clients serveur |
+| Base de données | PostgreSQL | Données relationnelles, contraintes, fonctions et triggers |
+| Authentification | Supabase Auth | Comptes, sessions et confirmation email |
+| Autorisations | PostgreSQL RLS | Isolation des données par rôle et utilisateur |
+| Fichiers | Supabase Storage | Images catalogue, médias et branding |
+| Emails | Resend | Notifications transactionnelles |
+| PDF | pdf-lib | Génération des devis PDF |
+| Dates | date-fns | Calculs de périodes et dates calendaires |
+| Tests | Vitest | Tests unitaires et d'intégration |
+
+### Principes d'architecture
+
+- Les pages publiques, compte et administration utilisent principalement le rendu serveur.
+- Les accès aux données sont regroupés dans `src/lib/data`.
+- Les opérations de mutation sont exposées par des Server Actions dans `src/app/actions`.
+- Les routes API sont réservées aux besoins HTTP spécifiques, notamment les PDF et la recherche.
+- Les règles sensibles (rôles, totaux, transitions et disponibilité) sont renforcées par PostgreSQL.
+- Les schémas Zod centralisés permettent de valider les entrées avant écriture.
+- Les composants d'interface sont séparés des composants métier, du CMS et de l'administration.
+
+## 📁 Structure du dépôt
+
+Vue fonctionnelle des principaux répertoires :
+
+```text
+.
+├── public/
+│   ├── favicon.ico
+│   └── logo.png
+├── scripts/
+│   ├── create-admin.mjs
+│   ├── import-woocommerce.mjs
+│   └── lib/
+│       └── woocommerce.mjs
+├── src/
+│   ├── app/
+│   │   ├── (auth)/                 # Connexion, inscription, récupération
+│   │   ├── (site)/                 # Site public et espace client
+│   │   │   ├── catalogue/
+│   │   │   ├── produits/[slug]/
+│   │   │   ├── categories/
+│   │   │   ├── panier/
+│   │   │   ├── demande-de-devis/
+│   │   │   ├── devis/[token]/
+│   │   │   ├── comparer/
+│   │   │   ├── compte/
+│   │   │   ├── blog/
+│   │   │   └── faq/
+│   │   ├── admin/                  # Back-office
+│   │   ├── actions/                # Server Actions
+│   │   ├── api/                    # PDF et recherche
+│   │   ├── auth/                   # Callback d'authentification
+│   │   ├── globals.css
+│   │   ├── layout.tsx
+│   │   ├── robots.ts
+│   │   └── sitemap.ts
+│   ├── components/
+│   │   ├── admin/                  # Composants du back-office et CMS
+│   │   ├── cart/                   # Panier et sélection de période
+│   │   ├── cms/                    # Rendu des blocs CMS
+│   │   ├── forms/                  # Formulaires partagés
+│   │   ├── product/                # Cartes, galerie, comparateur
+│   │   ├── site/                   # En-tête, navigation, pied de page
+│   │   └── ui/                     # Primitives d'interface
+│   ├── lib/
+│   │   ├── cms/                    # Schémas et menus CMS
+│   │   ├── data/                   # Accès aux données serveur
+│   │   ├── email/                  # Envoi et modèles email
+│   │   ├── pdf/                    # Génération PDF
+│   │   ├── services/               # Notifications et devis
+│   │   ├── supabase/               # Clients Supabase
+│   │   ├── auth.ts                 # Contrôles d'accès
+│   │   ├── pricing.ts              # Calculs tarifaires
+│   │   ├── theme.ts                # Thème et contraste
+│   │   ├── uploads.ts              # Validation des images
+│   │   └── validation.ts           # Schémas Zod
+│   ├── proxy.ts
+│   └── types/
+│       └── database.ts             # Types générés Supabase
+├── supabase/
+│   ├── migrations/                 # Migrations SQL versionnées
+│   ├── templates/                  # Emails Auth Supabase
+│   ├── config.toml
+│   └── seed.sql
+├── tests/
+│   ├── unit/
+│   └── integration/
+├── .env.example
+├── next.config.ts
+├── package.json
+└── README.md
+```
+
+## 🗄️ Modèle de données
+
+Le schéma est défini dans `supabase/migrations`. Les types TypeScript de la base sont générés dans `src/types/database.ts`.
+
+### Domaines principaux
+
+| Domaine | Tables principales | Rôle |
+| --- | --- | --- |
+| Identité | `profiles` | Profil applicatif et rôle `customer` ou `admin` |
+| Catalogue | `categories`, `products`, `product_images` | Catégories, produits, tarifs et médias |
+| Demandes | `quote_requests`, `quote_items`, `quote_request_notes` | Demandes entrantes, lignes et notes internes |
+| Devis | `quotes`, `quote_items_pricing` | Proposition commerciale et tarification |
+| Locations | `rentals`, `rental_items` | Opérations de location et articles engagés |
+| Stock | `stock_movements` | Journal des mouvements de stock |
+| Paramètres | `company_settings` | Identité, conditions, livraison et personnalisation |
+| CMS | `pages`, `published_pages`, `blog_categories`, `faq_items`, `testimonials`, `menus` | Contenus et navigation |
+| Communication | `contact_messages`, `notification_log` | Messages et suivi des emails |
+| Traçabilité | `audit_log` | Historique des modifications importantes |
+
+### Migrations
+
+Les migrations sont appliquées dans l'ordre chronologique :
+
+| Migration | Responsabilité |
+| --- | --- |
+| `20261130000001_schema.sql` | Schéma métier central, tables, enums, séquences et triggers de mise à jour |
+| `20261130000002_functions.sql` | Fonctions métier, gestion des profils, liaison des demandes invitées, audit et règles de stock |
+| `20261130000003_rls.sql` | Activation des politiques Row Level Security et droits d'accès |
+| `20261130000004_rpc.sql` | Fonctions RPC exposées pour les opérations transactionnelles |
+| `20261130000005_storage.sql` | Buckets et politiques de stockage |
+| `20261130000006_contact_messages.sql` | Messages du formulaire de contact |
+| `20261130000007_save_quote.sql` | Enregistrement transactionnel des devis |
+| `20261130000008_cms.sql` | Pages, publications, blog, FAQ, témoignages et médias |
+| `20261130000009_navigation.sql` | Menus, filtres catalogue et contact flottant |
+| `20261130000010_product_external_ref.sql` | Référence externe des produits pour les imports |
+| `20261130000011_branding.sql` | Éléments de personnalisation de marque |
+
+Une migration déjà appliquée ne doit pas être modifiée rétroactivement sur un environnement partagé : ajouter une nouvelle migration pour toute évolution du schéma.
+
+## 📦 Règles métier et stock
+
+### Tarification
+
+- Les montants sont stockés en **centimes entiers**, jamais en nombres flottants.
+- Les dates de début et de fin sont inclusives.
+- Une période est limitée à 366 jours.
+- Le total d'une ligne est calculé par : quantité × prix unitaire journalier × nombre de jours.
+- Le total d'un devis est recalculé en base : sous-total + livraison + frais complémentaires − remise.
+- Le total ne peut pas être négatif.
+- Le montant d'une demande est une estimation ; le devis envoyé par l'équipe constitue la proposition commerciale.
+
+### Disponibilité
+
+La disponibilité est calculée sur la période demandée. La base vérifie le pic d'unités engagées pour chaque journée, et non uniquement le total d'unités sur toute la période.
+
+Les locations qui engagent le stock sont celles aux statuts opérationnels prévus par les fonctions et triggers de la base. Une demande de devis ne réserve pas de matériel.
+
+Lors de la confirmation et des changements affectant la période, les quantités ou le statut, la base recalcule la disponibilité et utilise un verrouillage de ligne produit (`FOR UPDATE`) afin de limiter les conflits entre opérations concurrentes.
+
+### Numérotation
+
+Les références sont générées par séquences PostgreSQL et suivent les formats :
+
+- `DEM-AAAA-000001` : demande.
+- `DEV-AAAA-000001` : devis.
+- `LOC-AAAA-000001` : location.
+
+### Sécurité du devis
+
+Le client répond à un devis envoyé grâce à un jeton public secret. La fonction de réponse contrôle le jeton, le statut du devis et sa date de validité. Un devis en brouillon, refusé, annulé ou expiré ne peut pas être accepté par ce parcours.
+
+## 🔐 Sécurité
+
+La sécurité est organisée en plusieurs couches complémentaires.
+
+### Authentification et rôles
+
+- L'identité est vérifiée auprès de Supabase Auth via `auth.getUser()`.
+- Le profil applicatif détermine le rôle `customer` ou `admin`.
+- Les pages d'administration vérifient le rôle avant d'afficher leur contenu.
+- Chaque Server Action d'administration refait le contrôle d'accès.
+- La modification du rôle par un utilisateur non privilégié est bloquée par un trigger de base.
+
+### Row Level Security
+
+Les politiques RLS limitent les lignes accessibles selon l'utilisateur et son rôle. Les clients accèdent à leurs propres demandes et aux devis qui leur sont destinés selon les règles de publication. Les notes internes, les données opérationnelles et les fonctions d'administration sont réservées aux rôles autorisés.
+
+La RLS reste indispensable même lorsque l'interface masque une action : toute nouvelle table ou fonction doit être accompagnée de droits et politiques adaptés.
+
+### Secrets et clés
+
+- `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` sont des paramètres publics.
+- `SUPABASE_SECRET_KEY` est exclusivement serveur. Ne jamais la préfixer par `NEXT_PUBLIC_`, l'exposer au navigateur ou la committer.
+- `RESEND_API_KEY` est exclusivement serveur.
+- Ne jamais versionner `.env.local` ou des identifiants de production.
+
+### Validation des entrées et fichiers
+
+- Les entrées des actions sont validées avec Zod.
+- Les identifiants, quantités, dates, montants et slugs sont contrôlés.
+- Les descriptions produits sont assainies avant enregistrement.
+- Les images sont contrôlées par signature binaire réelle, et non par leur seul type MIME déclaré.
+- Les images du catalogue acceptent JPEG, PNG, WebP et AVIF, avec une limite de 5 Mo par fichier dans les actions concernées.
+- Le logo est limité à JPEG/PNG (2 Mo), notamment pour compatibilité avec la génération PDF.
+- Les URL CMS sont validées par les schémas dédiés.
+
+## 💻 Installation
+
+### Prérequis
+
+- Node.js **20 ou supérieur** (le projet a été testé avec Node.js 24).
+- npm.
+- Docker Desktop ou un moteur Docker compatible, démarré.
+- Git.
+- Supabase CLI via `npx`.
+
+### 1. Récupérer le projet
+
+```bash
+git clone https://github.com/moonback/Esil-location-new.git
+cd Esil-location-new
+```
+
+### 2. Installer les dépendances
+
+```bash
+npm install
+```
+
+### 3. Démarrer Supabase en local
+
+```bash
+npx supabase start
+```
+
+Afficher les paramètres locaux :
+
+```bash
+npx supabase status -o env
+```
+
+### 4. Configurer l'environnement
+
+Copier le fichier d'exemple :
+
+**PowerShell**
+```powershell
+Copy-Item .env.example .env.local
+```
+
+**macOS / Linux**
+```bash
+cp .env.example .env.local
+```
+
+Renseigner les paramètres Supabase à partir de la sortie de `supabase status -o env` :
+
+- `API_URL` → `NEXT_PUBLIC_SUPABASE_URL`
+- `PUBLISHABLE_KEY` → `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+- `SECRET_KEY` → `SUPABASE_SECRET_KEY`
+
+Pour un environnement local, `NEXT_PUBLIC_SITE_URL` doit généralement être `http://localhost:3000`. Resend peut rester non configuré pour le développement : les notifications seront alors journalisées comme ignorées (`skipped`) selon le comportement de l'application.
+
+### 5. Initialiser la base
+
+```bash
+npm run db:reset
+```
+
+Cette commande réinitialise la base Supabase locale, applique toutes les migrations et charge `supabase/seed.sql`. **Elle efface les données locales existantes.**
+
+### 6. Créer un administrateur local
+
+```bash
+npm run admin:create -- admin@exemple.fr "UnMotDePasseLongEtUnique"
+```
+
+Le script permet de créer un administrateur ou de promouvoir un compte existant. Utiliser uniquement des identifiants de développement local pour cet exemple.
+
+### 7. Lancer Next.js
+
+```bash
+npm run dev
+```
+
+Accès locaux :
+
+| Service | Adresse |
+| --- | --- |
+| Site | http://localhost:3000 |
+| Administration | http://localhost:3000/admin |
+| Mailpit (emails locaux) | http://127.0.0.1:54324 |
+| Supabase Studio | URL affichée par `npx supabase status` |
+
+## ⚙️ Configuration
+
+Toutes les variables attendues sont documentées dans `.env.example`.
+
+| Variable | Obligatoire selon le contexte | Exposition | Description |
+| --- | --- | --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | Oui en production | Publique | URL canonique du site, sans slash final ; emails, sitemap et Open Graph |
+| `NEXT_PUBLIC_SUPABASE_URL` | Oui | Publique | URL du projet Supabase |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Oui | Publique | Clé publishable (ou anon selon le projet) ; les accès restent protégés par RLS |
+| `SUPABASE_SECRET_KEY` | Oui pour les opérations serveur qui l'utilisent | **Serveur uniquement** | Clé secrète/service role ; jamais exposée au client |
+| `RESEND_API_KEY` | Pour l'envoi email en production | Serveur uniquement | Clé API Resend |
+| `EMAIL_FROM` | Pour l'envoi email en production | Serveur uniquement | Expéditeur sur un domaine vérifié dans Resend |
+| `ADMIN_NOTIFICATION_EMAIL` | Facultatif | Serveur uniquement | Destinataire de secours des notifications administrateur si aucun destinataire n'est défini dans les paramètres |
+
+Exemple de configuration (valeurs fictives) :
+
+```dotenv
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-local-publishable-key
+SUPABASE_SECRET_KEY=your-local-secret-key
+RESEND_API_KEY=
+EMAIL_FROM=
+ADMIN_NOTIFICATION_EMAIL=
+```
+
+Ne pas copier cet exemple comme configuration de production : remplacer chaque valeur par celle de l'environnement cible.
+
+### Emails d'authentification Supabase
+
+Les modèles HTML personnalisés se trouvent dans :
+
+- `supabase/templates/confirmation.html`
+- `supabase/templates/recovery.html`
+
+Ils sont destinés aux modèles de confirmation de compte et de réinitialisation du mot de passe dans le tableau de bord Supabase Auth.
+
+## 🧰 Commandes disponibles
+
+| Commande | Description |
+| --- | --- |
+| `npm run dev` | Serveur de développement Next.js |
+| `npm run build` | Build de production |
+| `npm run start` | Démarre le serveur Next.js compilé |
+| `npm run lint` | Analyse ESLint |
+| `npm run typecheck` | Génère les types de routes Next.js puis lance TypeScript sans émission |
+| `npm test` | Lance les tests unitaires Vitest |
+| `npm run test:integration` | Lance les tests d'intégration avec la configuration dédiée |
+| `npm run db:reset` | Réinitialise la base locale, applique les migrations et le seed |
+| `npm run db:types` | Régénère `src/types/database.ts` depuis la base locale |
+| `npm run admin:create -- <email> [mot de passe]` | Crée un administrateur ou promeut un compte existant |
+| `npm run import:woocommerce -- <fichier.csv> [options]` | Importe un export de produits WooCommerce |
+
+### Régénérer les types Supabase
+
+Après une évolution du schéma appliquée localement :
+
+```bash
+npm run db:types
+npm run typecheck
+```
+
+Vérifier le diff généré avant de le committer.
+
+## 🧪 Tests et qualité
+
+Les tests sont organisés en deux ensembles.
+
+### Tests unitaires
+
+Répertoire : `tests/unit/`
+
+Les suites couvrent notamment :
+
+- Calculs tarifaires et périodes.
+- Panier.
+- Génération PDF.
+- CMS et validation de contenu.
+- Navigation.
+- Redirections sécurisées.
+- Uploads et génération de slugs.
+- Import WooCommerce.
+
+Lancer :
+
+```bash
+npm test
+```
+
+### Tests d'intégration
+
+Répertoire : `tests/integration/`
+
+Les tests couvrent notamment :
+
+- Règles de base de données.
+- RLS et autorisations.
+- Fonctions RPC.
+- Gestion des stocks et des locations.
+- CMS et navigation.
+- Administration et messages de contact.
+
+Ils nécessitent un environnement Supabase local opérationnel. La configuration d'intégration utilise un setup dédié et peut réinitialiser la base locale avant et après les tests : ne pas l'exécuter sur une base contenant des données à conserver.
+
+```bash
+npx supabase start
+npm run test:integration
+```
+
+### Vérifications recommandées avant livraison
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+Puis exécuter les tests d'intégration sur une base locale dédiée.
+
+## 📥 Import WooCommerce
+
+Le script `scripts/import-woocommerce.mjs` importe un export CSV WooCommerce dans le catalogue ESIL-LOCATION.
+
+Il prend en charge :
+
+- La lecture et le mapping des lignes CSV.
+- La création des catégories et sous-catégories.
+- La création ou mise à jour des produits.
+- La génération de slugs uniques.
+- L'association des produits avec une référence externe WooCommerce (`woo:<ID>`).
+- Le téléchargement et l'import des images lorsque demandé.
+- La réexécution de l'import sans recréer les produits déjà identifiés.
+
+Le script utilise `NEXT_PUBLIC_SUPABASE_URL` et `SUPABASE_SECRET_KEY` depuis l'environnement local. La clé secrète doit rester privée.
+
+### Prévisualiser sans écrire
+
+```bash
+npm run import:woocommerce -- ./export-woocommerce.csv --dry-run
+```
+
+### Importer sans les images
+
+```bash
+npm run import:woocommerce -- ./export-woocommerce.csv --sans-images
+```
+
+### Importer produits et images
+
+```bash
+npm run import:woocommerce -- ./export-woocommerce.csv
+```
+
+Le script met à jour les produits reconnus par leur référence externe et n'ajoute les photos que si le produit n'en possède pas déjà. Faire une sauvegarde de la base avant un import massif et commencer par `--dry-run`.
+
+## 🚀 Déploiement en production
+
+### 1. Préparer Supabase
+
+Créer un projet Supabase puis se connecter :
+
+```bash
+npx supabase login
+npx supabase link --project-ref <project-ref>
+```
+
+Pousser les migrations :
+
+```bash
+npx supabase db push
+```
+
+Le seed de démonstration n'est pas appliqué automatiquement par cette commande. Le catalogue réel doit être saisi depuis l'administration ou importé explicitement après vérification. N'utiliser `--include-seed` que si l'on souhaite réellement charger les données de démonstration.
+
+### 2. Configurer Supabase Auth
+
+Dans **Dashboard → Authentication** :
+
+1. Définir la Site URL avec le domaine de production.
+2. Ajouter les Redirect URLs nécessaires, par exemple `https://votre-domaine.fr/**`.
+3. Activer la confirmation d'adresse email.
+4. Configurer le SMTP de production.
+5. Installer les modèles HTML fournis dans `supabase/templates/` pour la confirmation et la récupération du mot de passe.
+
+Le SMTP par défaut de Supabase est limité : configurer un fournisseur adapté à la production.
+
+### 3. Configurer Resend
+
+1. Vérifier le domaine d'envoi.
+2. Créer une clé API.
+3. Définir `RESEND_API_KEY`.
+4. Définir `EMAIL_FROM` avec une adresse autorisée par le domaine vérifié.
+
+Sans clé Resend, les emails peuvent être marqués comme ignorés ; cela ne remplace pas une configuration de messagerie de production.
+
+### 4. Configurer l'hébergement
+
+Sur Vercel ou un hébergeur Node.js compatible :
+
+- Définir toutes les variables d'environnement nécessaires.
+- Conserver les clés secrètes dans le gestionnaire de secrets de l'hébergeur.
+- Définir `NEXT_PUBLIC_SITE_URL` avec le domaine HTTPS final.
+- Vérifier les URL de redirection Supabase et les paramètres SMTP.
+- Lancer le build et le serveur selon la plateforme.
+
+Commandes génériques :
+
+```bash
+npm ci
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run start
+```
+
+### 5. Créer le premier administrateur
+
+1. Créer le compte depuis `/inscription`.
+2. Confirmer l'adresse email.
+3. Exécuter le script depuis un environnement sécurisé configuré avec les variables du projet de production :
+
+```bash
+npm run admin:create -- admin@votre-domaine.fr
+```
+
+Ne pas placer la clé Supabase secrète dans le code, dans un dépôt ou dans une commande partagée.
+
+### 6. Finaliser les paramètres de l'entreprise
+
+Dans `/admin/parametres`, compléter les informations réelles :
+
+- Nom et logo.
+- Adresse, téléphone et email.
+- SIRET et numéro de TVA si applicable.
+- Mentions légales et conditions de location.
+- Frais de livraison.
+- Durée de validité et conditions par défaut des devis.
+- Pied de page des devis et email de notification.
+
+Aucune donnée juridique ou commerciale réelle ne doit être supposée ou laissée avec une valeur de démonstration.
+
+### 7. Vérifications post-déploiement
+
+- Vérifier l'inscription, la confirmation email et la récupération du mot de passe.
+- Vérifier la connexion client et administrateur.
+- Créer une catégorie et un produit de test.
+- Vérifier l'upload et l'affichage des images.
+- Effectuer une demande de devis de test.
+- Vérifier la réception des notifications.
+- Créer, envoyer, consulter et répondre à un devis de test.
+- Vérifier la génération des PDF.
+- Vérifier la création et les transitions d'une location.
+- Vérifier les règles de disponibilité sur des périodes qui se chevauchent.
+- Vérifier sitemap, robots, métadonnées et URLs canoniques.
+
+## 🛠️ Maintenance et exploitation
+
+### Évolution de la base
+
+1. Ajouter une nouvelle migration SQL dans `supabase/migrations/`.
+2. Tester la migration sur Supabase local.
+3. Adapter les fonctions, triggers, RPC et politiques RLS associées.
+4. Régénérer les types TypeScript.
+5. Adapter les schémas Zod et les accès de données.
+6. Ajouter ou mettre à jour les tests unitaires et d'intégration.
+7. Déployer la migration avant le code qui en dépend, selon la stratégie de livraison retenue.
+
+### Emails et notifications
+
+Les services d'envoi et leurs modèles sont regroupés dans `src/lib/email/` et `src/lib/services/notifications.ts`. Le journal `notification_log` permet de suivre les événements, destinataires, statuts et erreurs d'envoi.
+
+Surveiller les échecs d'envoi et vérifier la configuration Resend ainsi que le domaine expéditeur.
+
+### Fichiers et stockage
+
+Les images de catalogue sont stockées dans le bucket `catalog`, les éléments de marque dans `branding`, et les médias CMS dans les espaces prévus par les migrations. Les règles de stockage sont définies côté Supabase : ne pas les remplacer par une simple validation d'interface.
+
+### Données
+
+- Sauvegarder la base avant les imports ou opérations destructrices.
+- Ne pas exécuter `npm run db:reset` en production.
+- Ne pas lancer les tests d'intégration sur une base de production.
+- Contrôler les mouvements de stock et l'audit lors des opérations sensibles.
+- Conserver les fichiers CSV sources des imports dans un espace adapté et sécurisé, pas nécessairement dans le dépôt applicatif.
+
+## 🧩 Limites et évolutions
+
+Le dépôt contient également des documents de réflexion et feuilles de route. Ils décrivent des pistes d'évolution et ne doivent pas être interprétés comme des fonctionnalités déjà livrées.
+
+À la date de cette documentation, le périmètre produit décrit ci-dessus correspond aux fonctionnalités repérées dans le code et les migrations du dépôt. Les évolutions possibles (paiement en ligne, automatisations supplémentaires, nouvelles intégrations ou modules métier) doivent être spécifiées, développées, testées et documentées avant d'être annoncées comme disponibles.
+
+## 📄 Licence
+
+Aucun fichier de licence n'est actuellement référencé à la racine du dépôt. Les conditions de réutilisation et de distribution du code restent donc à définir par le propriétaire du projet.
+
+---
+
+<p align="center">
+  <strong>ESIL-LOCATION</strong><br />
+  Gestion de location événementielle, du catalogue à la clôture opérationnelle.
+</p>

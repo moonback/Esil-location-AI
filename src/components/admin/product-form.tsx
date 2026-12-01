@@ -1,0 +1,108 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { useController, useFieldArray, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import type { z } from "zod";
+import { saveProduct } from "@/app/actions/admin-catalog";
+import { Field } from "@/components/forms/field";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { RichTextEditor } from "@/components/admin/rich-text-editor";
+import { centsToEurosInput, eurosToCents } from "@/lib/pricing";
+import { slugify } from "@/lib/slug";
+import { productSchema } from "@/lib/validation";
+
+type Values = z.infer<typeof productSchema>;
+
+export function ProductForm({ id, defaults, categories }: { id: string | null; defaults: Values; categories: { id: string; name: string }[] }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [price, setPrice] = useState(defaults.daily_price_cents ? centsToEurosInput(defaults.daily_price_cents) : "");
+  const form = useForm<Values>({ resolver: zodResolver(productSchema), defaultValues: defaults });
+  const features = useFieldArray({ control: form.control, name: "features" });
+  const description = useController({ control: form.control, name: "description" });
+  const e = form.formState.errors;
+
+  return (
+    <form
+      noValidate
+      className="space-y-6"
+      onSubmit={form.handleSubmit((values) =>
+        start(async () => {
+          const result = await saveProduct(id, values);
+          if (!result.ok) {
+            for (const [field, message] of Object.entries(result.fieldErrors ?? {})) form.setError(field as keyof Values, { message });
+            toast.error(result.error);
+            return;
+          }
+          toast.success(result.message);
+          if (!id) router.push(`/admin/produits/${result.data.id}`);
+          else router.refresh();
+        }),
+      )}
+    >
+      <div className="grid gap-5 md:grid-cols-2">
+        <Field label="Nom" error={e.name?.message}>
+          <Input
+            {...form.register("name", {
+              onChange: (ev) => {
+                if (!id && !form.formState.dirtyFields.slug) form.setValue("slug", slugify(ev.target.value));
+              },
+            })}
+          />
+        </Field>
+        <Field label="Slug (URL)" hint="Lettres minuscules, chiffres et tirets." error={e.slug?.message}><Input {...form.register("slug")} /></Field>
+        <Field label="Catégorie" error={e.category_id?.message}>
+          <select {...form.register("category_id")} className="border-input h-9 w-full rounded-md border bg-white px-2 text-sm">
+            <option value="">Choisir…</option>
+            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </Field>
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Prix par jour (€)" error={e.daily_price_cents?.message}>
+            <Input
+              inputMode="decimal"
+              value={price}
+              onChange={(ev) => {
+                setPrice(ev.target.value);
+                form.setValue("daily_price_cents", eurosToCents(ev.target.value) ?? -1, { shouldValidate: form.formState.isSubmitted });
+              }}
+            />
+          </Field>
+          <Field label="Stock (unités)" error={e.stock_quantity?.message}><Input type="number" min={0} {...form.register("stock_quantity", { valueAsNumber: true })} /></Field>
+        </div>
+        <Field label="Description courte" optional className="md:col-span-2" error={e.short_description?.message}><Input {...form.register("short_description")} /></Field>
+        <Field label="Description enrichie" optional className="md:col-span-2" error={e.description?.message}><RichTextEditor value={description.field.value} onChange={description.field.onChange} onBlur={description.field.onBlur} invalid={!!e.description} /></Field>
+      </div>
+
+      <fieldset className="space-y-3">
+        <legend className="mb-2 text-sm font-medium">Caractéristiques</legend>
+        {features.fields.map((f, i) => (
+          <div key={f.id} className="grid grid-cols-[1fr_2fr_auto] gap-2">
+            <Input aria-label={`Libellé ${i + 1}`} placeholder="Dimensions" {...form.register(`features.${i}.label`)} />
+            <Input aria-label={`Valeur ${i + 1}`} placeholder="180 × 75 cm" {...form.register(`features.${i}.value`)} />
+            <Button type="button" variant="ghost" size="icon" onClick={() => features.remove(i)} aria-label={`Retirer la caractéristique ${i + 1}`}><Trash2 /></Button>
+            {(e.features?.[i]?.label || e.features?.[i]?.value) && (
+              <p className="text-destructive col-span-3 text-sm">{e.features?.[i]?.label?.message ?? e.features?.[i]?.value?.message}</p>
+            )}
+          </div>
+        ))}
+        <Button type="button" variant="outline" size="sm" onClick={() => features.append({ label: "", value: "" })}><Plus /> Ajouter une caractéristique</Button>
+      </fieldset>
+
+      <div className="flex flex-wrap gap-6 text-sm">
+        <label className="flex items-center gap-2"><input type="checkbox" className="accent-[var(--brass)] size-4" {...form.register("is_active")} /> Visible dans le catalogue</label>
+        <label className="flex items-center gap-2"><input type="checkbox" className="accent-[var(--brass)] size-4" {...form.register("is_featured")} /> Produit populaire (mis en avant)</label>
+      </div>
+
+      <div className="flex gap-3 border-t pt-5">
+        <Button type="submit" size="lg" disabled={pending}>{pending ? "Enregistrement…" : id ? "Enregistrer" : "Créer le produit"}</Button>
+        <Button type="button" variant="ghost" size="lg" onClick={() => router.push("/admin/produits")}>Retour à la liste</Button>
+      </div>
+    </form>
+  );
+}

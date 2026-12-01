@@ -1,0 +1,288 @@
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowRight, CalendarDays, Check, Headset, MessagesSquare, Quote, ShieldCheck, Sparkles, Star, Truck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { CategoryIcon } from "@/components/product/category-icon";
+import { ProductCard } from "@/components/product/product-card";
+import type { Block, CmsImage } from "@/lib/cms/schema";
+import { parseRichText, type Inline } from "@/lib/cms/rich-text";
+import { getCategoryTree, getProductSelection } from "@/lib/data/catalog";
+import { getFaq, getTestimonials } from "@/lib/data/cms";
+import { cn } from "@/lib/utils";
+
+const ICONS = { check: Check, shield: ShieldCheck, messages: MessagesSquare, truck: Truck, headset: Headset, star: Star, calendar: CalendarDays, sparkles: Sparkles };
+
+function Inlines({ items }: { items: Inline[] }) {
+  return items.map((i, k) =>
+    i.kind === "bold" ? <strong key={k}>{i.text}</strong> : i.kind === "link" ? <Link key={k} href={i.href} className="text-brass-deep underline underline-offset-2">{i.text}</Link> : <span key={k}>{i.text}</span>,
+  );
+}
+
+export function RichText({ source, className }: { source: string; className?: string }) {
+  return (
+    <div className={cn("space-y-4 leading-relaxed", className)}>
+      {parseRichText(source).map((b, k) =>
+        b.kind === "h" ? <h3 key={k} className="text-foreground pt-2 font-sans text-lg font-semibold"><Inlines items={b.inlines} /></h3>
+        : b.kind === "ul" ? <ul key={k} className="list-disc space-y-1 pl-5">{b.items.map((it, j) => <li key={j}><Inlines items={it} /></li>)}</ul>
+        : <p key={k}><Inlines items={b.inlines} /></p>,
+      )}
+    </div>
+  );
+}
+
+function Picture({ image, sizes, priority, className }: { image: CmsImage; sizes: string; priority?: boolean; className?: string }) {
+  return <Image src={image.url} alt={image.alt} fill sizes={sizes} priority={priority} className={cn("object-cover", className)} style={{ objectPosition: image.focus }} />;
+}
+
+/** "*mot*" in a hero title is shown in the brand gold. */
+function Highlight({ text }: { text: string }) {
+  return text.split(/\*([^*]+)\*/).map((part, i) => (i % 2 ? <span key={i} className="text-brass">{part}</span> : part));
+}
+
+function SectionHead({ id, title, link }: { id: string; title: string; link?: { label: string; href: string } }) {
+  if (!title && !link?.label) return null;
+  return (
+    <div className="mb-8 flex items-end justify-between gap-4">
+      {title && <h2 id={id} className="text-3xl">{title}</h2>}
+      {link?.label && link.href && <Link href={link.href} className="hover:text-brass-deep flex items-center gap-1 text-sm">{link.label} <ArrowRight className="size-4" /></Link>}
+    </div>
+  );
+}
+
+async function BlockView({ block, first }: { block: Block; first: boolean }) {
+  const anchor = block.anchor || undefined;
+  const titleId = `b-${block.id}`;
+  switch (block.type) {
+    case "hero":
+      return (
+        <section id={anchor} className="bg-ink relative isolate scroll-mt-20 overflow-hidden">
+          {block.image && <Picture image={block.image} sizes="100vw" priority={first} className="-z-10 opacity-60" />}
+          <div className="from-ink via-ink/75 absolute inset-0 -z-10 bg-gradient-to-r to-transparent" aria-hidden />
+          <div className="text-paper mx-auto max-w-7xl px-4 py-24 sm:px-6 sm:py-32">
+            {block.eyebrow && <p className="text-brass mb-4 flex items-center gap-3 text-sm"><span className="bg-brass h-px w-8" aria-hidden /> {block.eyebrow}</p>}
+            {first ? <h1 className="max-w-2xl text-4xl leading-[1.1] sm:text-6xl"><Highlight text={block.title} /></h1> : <h2 className="max-w-2xl text-4xl leading-[1.1] sm:text-5xl"><Highlight text={block.title} /></h2>}
+            {block.text && <p className="text-paper/80 mt-6 max-w-lg text-lg leading-relaxed">{block.text}</p>}
+            {(block.primary_label || block.secondary_label) && (
+              <div className="mt-10 flex flex-wrap gap-3">
+                {block.primary_label && block.primary_href && <Button asChild size="lg"><Link href={block.primary_href}>{block.primary_label} <ArrowRight /></Link></Button>}
+                {block.secondary_label && block.secondary_href && <Button asChild size="lg" variant="light"><Link href={block.secondary_href}>{block.secondary_label}</Link></Button>}
+              </div>
+            )}
+          </div>
+        </section>
+      );
+
+    case "text":
+      return (
+        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className={cn("mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6", block.image && "grid items-center gap-12 lg:grid-cols-2")}>
+          {block.image && (
+            <div className={cn("relative aspect-[4/3] overflow-hidden rounded-lg", block.image_side === "right" && "lg:order-2")}>
+              <Picture image={block.image} sizes="(min-width: 1024px) 50vw, 100vw" />
+            </div>
+          )}
+          <div className={cn(!block.image && "mx-auto max-w-3xl")}>
+            {block.eyebrow && <p className="text-brass-deep text-sm font-medium">{block.eyebrow}</p>}
+            {block.title && <h2 id={titleId} className="mt-2 text-3xl sm:text-4xl">{block.title}</h2>}
+            {block.body && <RichText source={block.body} className="text-muted-foreground mt-6 max-w-prose" />}
+            {block.cta_label && block.cta_href && <Button asChild size="lg" className="mt-8"><Link href={block.cta_href}>{block.cta_label}</Link></Button>}
+          </div>
+        </section>
+      );
+
+    case "custom": {
+      const surface = block.variant === "dark" ? "bg-ink text-paper" : block.variant === "soft" ? "bg-linen" : "bg-white";
+      return (
+        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className={`${surface} scroll-mt-20 py-16`}>
+          <div className={cn("mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6", block.image && "lg:grid-cols-2")}>
+            {block.image && <div className={cn("relative aspect-[4/3] overflow-hidden rounded-lg", block.image_side === "right" && "lg:order-2")}><Picture image={block.image} sizes="(min-width: 1024px) 50vw, 100vw" /></div>}
+            <div className={cn(!block.image && "mx-auto max-w-3xl")}>
+              {block.eyebrow && <p className="text-brass-deep mb-2 text-sm font-medium">{block.eyebrow}</p>}
+              {block.title && <h2 id={titleId} className="text-3xl sm:text-4xl">{block.title}</h2>}
+              {block.body && <RichText source={block.body} className={cn("mt-6 max-w-prose", block.variant === "dark" ? "text-paper/75" : "text-muted-foreground")} />}
+              {block.cta_label && block.cta_href && <Button asChild size="lg" className="mt-8"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button>}
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    case "image":
+      return (
+        <figure id={anchor} className="mx-auto max-w-5xl scroll-mt-20 px-4 py-10 sm:px-6">
+          <div className="relative aspect-[16/9] overflow-hidden rounded-lg"><Picture image={block.image} sizes="(min-width: 1024px) 64rem, 100vw" priority={first} /></div>
+          {block.caption && <figcaption className="text-muted-foreground mt-3 text-center text-sm">{block.caption}</figcaption>}
+        </figure>
+      );
+
+    case "gallery":
+      return (
+        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6">
+          <SectionHead id={titleId} title={block.title} />
+          <ul className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+            {block.images.map((img, i) => (
+              <li key={i} className="relative aspect-square overflow-hidden rounded-lg"><Picture image={img} sizes="(min-width: 1024px) 33vw, 50vw" /></li>
+            ))}
+          </ul>
+        </section>
+      );
+
+    case "cta":
+      return (
+        <section id={anchor} aria-labelledby={titleId} className="bg-ink text-paper scroll-mt-20 py-16">
+          <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
+            <h2 id={titleId} className="text-3xl sm:text-4xl">{block.title}</h2>
+            {block.text && <p className="text-paper/75 mt-4 text-lg">{block.text}</p>}
+            {block.cta_label && block.cta_href && <Button asChild size="lg" className="mt-8"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button>}
+          </div>
+        </section>
+      );
+
+    case "faq": {
+      const items = await getFaq(block.theme || undefined);
+      if (!items.length) return null;
+      return (
+        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="mx-auto max-w-3xl scroll-mt-20 px-4 py-16 sm:px-6">
+          <SectionHead id={titleId} title={block.title} />
+          <FaqList items={items} />
+        </section>
+      );
+    }
+
+    case "products": {
+      const products = await getProductSelection(block);
+      if (!products.length) return null;
+      return (
+        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6">
+          <SectionHead id={titleId} title={block.title} link={{ label: block.link_label, href: block.link_href }} />
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{products.map((p) => <ProductCard key={p.id} product={p} />)}</div>
+        </section>
+      );
+    }
+
+    case "categories": {
+      const categories = (await getCategoryTree()).top.slice(0, block.limit);
+      if (block.variant === "strip") {
+        return (
+          <nav id={anchor} aria-label={block.title || "Catégories principales"} className="bg-ink-soft text-paper border-t border-white/10">
+            <ul className="mx-auto grid max-w-7xl grid-cols-2 px-4 sm:grid-cols-4 sm:px-6 lg:grid-cols-8">
+              {categories.map((c) => (
+                <li key={c.id}>
+                  <Link href={`/catalogue?categorie=${c.slug}`} className="hover:text-brass flex flex-col items-center gap-2 px-2 py-6 text-center text-sm transition-colors">
+                    <CategoryIcon slug={c.slug} className="text-brass size-7" />
+                    {c.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        );
+      }
+      return (
+        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6">
+          <SectionHead id={titleId} title={block.title} link={{ label: block.link_label, href: block.link_href }} />
+          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+            {categories.map((c) => (
+              <li key={c.id}>
+                <Link href={`/catalogue?categorie=${c.slug}`} className="group block overflow-hidden rounded-lg border bg-white">
+                  <div className="bg-linen relative aspect-[4/3] overflow-hidden">
+                    {c.image_url && <Image src={c.image_url} alt="" fill sizes="(min-width: 1024px) 16vw, 50vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />}
+                  </div>
+                  <p className="group-hover:text-brass-deep px-3 py-3 text-center text-sm font-medium">{c.name}</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      );
+    }
+
+    case "features":
+      if (block.variant === "steps") {
+        return (
+          <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="bg-ink text-paper scroll-mt-20 py-16">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6">
+              {block.title && <h2 id={titleId} className="mb-12 text-center text-3xl">{block.title}</h2>}
+              <ol className="relative grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+                {block.items.map((step, i) => (
+                  <li key={i} className="relative text-center">
+                    <span className="bg-brass text-ink mx-auto grid size-10 place-items-center rounded-full font-bold" aria-hidden>{i + 1}</span>
+                    <h3 className="mt-4 font-sans text-base font-semibold">{step.title}</h3>
+                    {step.text && <p className="text-paper/70 mt-1 text-sm">{step.text}</p>}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </section>
+        );
+      }
+      return (
+        <section id={anchor} aria-label={block.title || undefined} className="scroll-mt-20 border-b bg-white">
+          <ul className="mx-auto grid max-w-7xl gap-6 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+            {block.items.map(({ icon, title, text }, i) => {
+              const Icon = ICONS[icon];
+              return (
+                <li key={i} className="flex items-start gap-3">
+                  <Icon className="text-brass mt-0.5 size-6 shrink-0" aria-hidden />
+                  <div>
+                    <h3 className="font-sans text-sm font-semibold">{title}</h3>
+                    {text && <p className="text-muted-foreground text-sm">{text}</p>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      );
+
+    case "testimonials": {
+      const items = await getTestimonials(block.limit);
+      if (!items.length) return null;
+      return (
+        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="bg-linen scroll-mt-20 py-16">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <SectionHead id={titleId} title={block.title} />
+            <ul className="grid gap-5 md:grid-cols-3">
+              {items.map((t) => (
+                <li key={t.id}>
+                  <figure className="flex h-full flex-col rounded-lg border bg-white p-6">
+                    <Quote className="text-brass size-6" aria-hidden />
+                    {t.rating && <p className="text-brass mt-3 text-sm" role="img" aria-label={`Note : ${t.rating} sur 5`}>{"★".repeat(t.rating)}{"☆".repeat(5 - t.rating)}</p>}
+                    <blockquote className="mt-3 flex-1 leading-relaxed">{t.quote}</blockquote>
+                    <figcaption className="mt-4 text-sm"><span className="font-semibold">{t.author_name}</span>{t.author_context && <span className="text-muted-foreground"> · {t.author_context}</span>}</figcaption>
+                  </figure>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      );
+    }
+  }
+}
+
+export function FaqList({ items }: { items: { id: string; question: string; answer: string }[] }) {
+  return (
+    <div className="divide-y rounded-lg border bg-white">
+      {items.map((q) => (
+        <details key={q.id} className="group px-5 py-4">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
+            {q.question}
+            <span className="text-brass text-xl transition-transform group-open:rotate-45" aria-hidden>+</span>
+          </summary>
+          <RichText source={q.answer} className="text-muted-foreground mt-3 text-sm" />
+        </details>
+      ))}
+    </div>
+  );
+}
+
+/** Renders a page's blocks, adding an h1 from `title` when the page does not open with a hero. */
+export function Blocks({ blocks, title }: { blocks: Block[]; title?: string }) {
+  const needsTitle = !!title && blocks[0]?.type !== "hero";
+  return (
+    <>
+      {needsTitle && <h1 className="mx-auto max-w-7xl px-4 pt-12 text-4xl sm:px-6 sm:text-5xl">{title}</h1>}
+      {blocks.map((block, i) => <BlockView key={block.id} block={block} first={i === 0 && !needsTitle} />)}
+    </>
+  );
+}

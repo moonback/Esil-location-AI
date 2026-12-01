@@ -1,0 +1,39 @@
+import type { NextConfig } from "next";
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL)
+  : null;
+
+const nextConfig: NextConfig = {
+  // Pages are mostly per-request (auth, cart, admin): classic dynamic rendering is simpler than Cache Components here.
+  cacheComponents: false,
+  // Image uploads go through Server Actions one file at a time (5 MB max + multipart overhead).
+  experimental: { serverActions: { bodySizeLimit: "6mb" } },
+  images: {
+    // Only true when Supabase itself runs locally (dev); production Supabase URLs are public hosts.
+    dangerouslyAllowLocalIP: ["127.0.0.1", "localhost"].includes(supabaseUrl?.hostname ?? ""),
+    remotePatterns: [
+      ...(supabaseUrl
+        ? [
+            {
+              protocol: supabaseUrl.protocol.replace(":", "") as "http" | "https",
+              hostname: supabaseUrl.hostname,
+              port: supabaseUrl.port,
+              pathname: "/storage/v1/object/public/**",
+            },
+          ]
+        : []),
+      { protocol: "https", hostname: "images.unsplash.com" },
+    ],
+  },
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
+      },
+    },
+  },
+};
+
+export default nextConfig;

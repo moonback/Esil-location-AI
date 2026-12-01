@@ -1,0 +1,50 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { CategoryIcon } from "@/components/product/category-icon";
+import { PageHero } from "@/components/site/page-hero";
+import { getCategoryTree } from "@/lib/data/catalog";
+import { categoryHref } from "@/lib/data/navigation";
+
+export const metadata: Metadata = {
+  title: "Catégories de matériel",
+  description: "Mobilier, tables et chaises, sonorisation, éclairage, chapiteaux, vaisselle, décoration et matériel de réception.",
+  alternates: { canonical: "/categories" },
+};
+
+export default async function CategoriesPage() {
+  const tree = await getCategoryTree();
+  const categories = tree.top;
+  return (
+    <>
+      <PageHero title="Nos catégories" subtitle="Tout le matériel de votre événement, classé par univers." crumbs={[{ href: "/categories", label: "Catégories" }]} />
+      <ul className="mx-auto grid max-w-7xl gap-6 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
+        {categories.map((c) => (
+          <li key={c.id}>
+            <Link href={`/catalogue?categorie=${c.slug}`} className="group block overflow-hidden rounded-lg border bg-white">
+              <div className="bg-linen relative aspect-[3/2] overflow-hidden">
+                {c.image_url && (
+                  <Image src={c.image_url} alt="" fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
+                )}
+              </div>
+              <div className="flex gap-3 p-5">
+                <CategoryIcon slug={c.slug} className="text-brass mt-1 size-5 shrink-0" />
+                <div>
+                  <h2 className="group-hover:text-brass-deep text-xl">{c.name}</h2>
+                  {c.description && <p className="text-muted-foreground mt-1 text-sm">{c.description}</p>}
+                </div>
+              </div>
+            </Link>
+            {tree.children(c.id).length > 0 && (
+              <ul aria-label={`Sous-catégories de ${c.name}`} className="mt-2 flex flex-wrap gap-2 text-sm">
+                {tree.children(c.id).map((s) => (
+                  <li key={s.id}><Link href={categoryHref(s.slug)} className="hover:border-ink block rounded-full border bg-white px-3 py-1">{s.name}</Link></li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}

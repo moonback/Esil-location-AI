@@ -1,0 +1,197 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
+import type { z } from "zod";
+import { submitQuoteRequest } from "@/app/actions/quote-request";
+import { PeriodFields } from "@/components/cart/period-fields";
+import { cartActions, useCart } from "@/components/cart/use-cart";
+import { Field } from "@/components/forms/field";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { frDate } from "@/lib/email/templates";
+import { formatEuros, lineTotalCents } from "@/lib/pricing";
+import { quoteRequestContactSchema } from "@/lib/validation";
+import { cn } from "@/lib/utils";
+
+type Contact = z.infer<typeof quoteRequestContactSchema>;
+
+const STEPS = ["Panier et dates", "Coordonnées", "Événement", "Récapitulatif"] as const;
+const STEP_FIELDS: (keyof Contact)[][] = [
+  [],
+  ["first_name", "last_name", "email", "phone"],
+  ["event_type", "event_address", "delivery_address", "comment"],
+  [],
+];
+const EVENT_TYPES = ["Mariage", "Anniversaire", "Séminaire", "Soirée d'entreprise", "Salon / exposition", "Cérémonie", "Fête privée"];
+
+export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; signedIn: boolean }) {
+  const router = useRouter();
+  const cart = useCart();
+  const [step, setStep] = useState(0);
+  const [pending, startTransition] = useTransition();
+  const form = useForm<Contact>({ resolver: zodResolver(quoteRequestContactSchema), defaultValues: defaults, mode: "onTouched" });
+  const { register, formState, getValues, setError } = form;
+  const e = formState.errors;
+
+  if (cart.items.length === 0) {
+    return (
+      <div className="mt-10 max-w-xl rounded-lg border bg-white p-10">
+        <h2 className="text-2xl">Votre panier est vide</h2>
+        <p className="text-muted-foreground mt-2">Ajoutez d&apos;abord le matériel souhaité, puis revenez ici pour envoyer votre demande.</p>
+        <Button asChild className="mt-6">
+          <Link href="/catalogue">Découvrir notre catalogue</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  async function next() {
+    if (step === 0 && !cart.days) {
+      toast.error("Choisissez une période de location valide.");
+      return;
+    }
+    if (await form.trigger(STEP_FIELDS[step])) setStep((s) => s + 1);
+  }
+
+  function submit() {
+    startTransition(async () => {
+      const result = await submitQuoteRequest({
+        ...getValues(),
+        start_date: cart.startDate,
+        end_date: cart.endDate,
+        items: cart.items.map((i) => ({ product_id: i.productId, quantity: i.quantity })),
+      });
+      if (!result.ok) {
+        for (const [field, message] of Object.entries(result.fieldErrors ?? {})) {
+          if (field in defaults) setError(field as keyof Contact, { message });
+        }
+        const firstStep = STEP_FIELDS.findIndex((fields) => fields.some((f) => result.fieldErrors?.[f]));
+        if (firstStep >= 0) setStep(firstStep);
+        toast.error(result.error);
+        return;
+      }
+      cartActions.clear();
+      router.push(`/demande-de-devis/confirmation?numero=${encodeURIComponent(result.data.requestNumber)}`);
+    });
+  }
+
+  const v = getValues();
+
+  return (
+    <div className="mt-10 grid gap-10 lg:grid-cols-[12rem_1fr]">
+      <ol className="flex gap-4 overflow-x-auto text-sm lg:flex-col" aria-label="Étapes">
+        {STEPS.map((label, i) => (
+          <li key={label} aria-current={i === step ? "step" : undefined} className={cn("flex items-center gap-3 whitespace-nowrap", i === step ? "text-foreground" : "text-muted-foreground")}>
+            <span className={cn("grid size-7 shrink-0 place-items-center rounded-full border text-xs", i === step && "border-brass bg-brass text-ink font-semibold", i < step && "bg-ink text-paper border-ink")}>
+              {i + 1}
+            </span>
+            {label}
+          </li>
+        ))}
+      </ol>
+
+      <form
+        noValidate
+        onSubmit={(ev) => {
+          ev.preventDefault();
+          if (step < STEPS.length - 1) next();
+          else submit();
+        }}
+        className="space-y-6 rounded-lg border bg-white p-6 sm:p-8"
+      >
+        <h2 className="text-2xl">{STEPS[step]}</h2>
+
+        {step === 0 && (
+          <>
+            <ul className="divide-y border-y text-sm">
+              {cart.items.map((i) => (
+                <li key={i.productId} className="flex justify-between gap-4 py-3">
+                  <span>{i.name} × {i.quantity}</span>
+                  <span className="text-muted-foreground">{formatEuros(i.dailyPriceCents)} / jour</span>
+                </li>
+              ))}
+            </ul>
+            <p className="text-sm">
+              <Link href="/panier" className="underline underline-offset-4">Modifier le panier</Link>
+            </p>
+            <PeriodFields idPrefix="request-period" />
+          </>
+        )}
+
+        {step === 1 && (
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="Prénom" error={e.first_name?.message}><Input autoComplete="given-name" {...register("first_name")} /></Field>
+            <Field label="Nom" error={e.last_name?.message}><Input autoComplete="family-name" {...register("last_name")} /></Field>
+            <Field label="Email" error={e.email?.message}><Input type="email" autoComplete="email" {...register("email")} /></Field>
+            <Field label="Téléphone" error={e.phone?.message}><Input type="tel" autoComplete="tel" {...register("phone")} /></Field>
+            {!signedIn && (
+              <p className="text-muted-foreground text-sm sm:col-span-2">
+                Pas besoin de compte. En <Link href="/inscription" className="underline underline-offset-4">créant un compte</Link> avec cet email, vous retrouverez cette demande dans votre espace client.
+              </p>
+            )}
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="grid gap-5">
+            <Field label="Type d'événement" error={e.event_type?.message}>
+              <Input list="event-types" {...register("event_type")} />
+            </Field>
+            <datalist id="event-types">
+              {EVENT_TYPES.map((t) => <option key={t} value={t} />)}
+            </datalist>
+            <Field label="Adresse de l'événement" error={e.event_address?.message}><Input autoComplete="street-address" {...register("event_address")} /></Field>
+            <Field label="Adresse de livraison" optional hint="Si différente de l'adresse de l'événement." error={e.delivery_address?.message}>
+              <Input {...register("delivery_address")} />
+            </Field>
+            <Field label="Commentaire" optional hint="Horaires de livraison, accès, contraintes particulières…" error={e.comment?.message}>
+              <Textarea rows={4} {...register("comment")} />
+            </Field>
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="space-y-6 text-sm">
+            <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+              <div><dt className="text-muted-foreground">Période</dt><dd>du {frDate(cart.startDate ?? "")} au {frDate(cart.endDate ?? "")} ({cart.days} j)</dd></div>
+              <div><dt className="text-muted-foreground">Contact</dt><dd>{v.first_name} {v.last_name} — {v.email} — {v.phone}</dd></div>
+              <div><dt className="text-muted-foreground">Événement</dt><dd>{v.event_type}, {v.event_address}</dd></div>
+              {v.delivery_address && <div><dt className="text-muted-foreground">Livraison</dt><dd>{v.delivery_address}</dd></div>}
+              {v.comment && <div className="sm:col-span-2"><dt className="text-muted-foreground">Commentaire</dt><dd className="whitespace-pre-line">{v.comment}</dd></div>}
+            </dl>
+            <table className="w-full">
+              <caption className="sr-only">Matériel demandé</caption>
+              <thead><tr className="border-b text-left"><th className="py-2 font-medium">Matériel</th><th className="py-2 text-right font-medium">Qté</th><th className="py-2 text-right font-medium">Estimation</th></tr></thead>
+              <tbody>
+                {cart.items.map((i) => (
+                  <tr key={i.productId} className="border-b">
+                    <td className="py-2">{i.name}</td>
+                    <td className="py-2 text-right">{i.quantity}</td>
+                    <td className="py-2 text-right">{formatEuros(lineTotalCents(i.quantity, i.dailyPriceCents, cart.days ?? 1))}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot><tr><th colSpan={2} className="py-3 text-left">Montant estimatif</th><td className="py-3 text-right font-medium">{formatEuros(cart.estimateCents ?? 0)}</td></tr></tfoot>
+            </table>
+            <p className="text-muted-foreground">Estimation hors frais de livraison, recalculée à partir des tarifs en vigueur. Cette demande ne constitue pas une réservation.</p>
+          </div>
+        )}
+
+        <div className="flex justify-between gap-3 border-t pt-6">
+          {step > 0 ? (
+            <Button type="button" variant="ghost" onClick={() => setStep((s) => s - 1)} disabled={pending}>Retour</Button>
+          ) : <span />}
+          <Button type="submit" size="lg" disabled={pending}>
+            {step < STEPS.length - 1 ? "Continuer" : pending ? "Envoi en cours…" : "Envoyer ma demande"}
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}

@@ -1,0 +1,58 @@
+import type { Metadata, Viewport } from "next";
+import { Cormorant_Garamond, DM_Serif_Display, Inter, Instrument_Sans, Lato, Playfair_Display } from "next/font/google";
+import { Toaster } from "@/components/ui/sonner";
+import { getSettings } from "@/lib/data/settings";
+import { publicEnv } from "@/lib/env";
+import { readTheme, themeCss } from "@/lib/theme";
+import "./globals.css";
+
+// Font pairs offered in Admin › Apparence (src/lib/theme.ts). next/font needs static declarations;
+// only the default pair is preloaded so pages never download fonts they don't use.
+const classiqueDisplay = Playfair_Display({ variable: "--font-classique-display", weight: ["600", "700"], subsets: ["latin"] });
+const classiqueBody = Instrument_Sans({ variable: "--font-classique-body", subsets: ["latin"] });
+const moderneDisplay = DM_Serif_Display({ variable: "--font-moderne-display", weight: "400", subsets: ["latin"], preload: false });
+const moderneBody = Inter({ variable: "--font-moderne-body", subsets: ["latin"], preload: false });
+const elegantDisplay = Cormorant_Garamond({ variable: "--font-elegant-display", weight: ["600", "700"], subsets: ["latin"], preload: false });
+const elegantBody = Lato({ variable: "--font-elegant-body", weight: ["400", "700"], subsets: ["latin"], preload: false });
+const fontVariables = [classiqueDisplay, classiqueBody, moderneDisplay, moderneBody, elegantDisplay, elegantBody].map((f) => f.variable).join(" ");
+
+const description =
+  "Location de matériel événementiel : mobilier, tables et chaises, sonorisation, éclairage, chapiteaux, vaisselle et décoration. Devis personnalisé.";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getSettings();
+  return {
+    metadataBase: new URL(publicEnv.siteUrl),
+    title: { default: "ESIL-LOCATION — Location de matériel événementiel", template: "%s | ESIL-LOCATION" },
+    description,
+    icons: { icon: settings.favicon_url ?? "/favicon.ico" },
+    openGraph: {
+      type: "website",
+      locale: "fr_FR",
+      siteName: "ESIL-LOCATION",
+      title: "ESIL-LOCATION — Location de matériel événementiel",
+      description,
+    },
+    twitter: { card: "summary_large_image" },
+  };
+}
+
+export async function generateViewport(): Promise<Viewport> {
+  return { themeColor: readTheme((await getSettings()).theme).ink };
+}
+
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const settings = await getSettings();
+  return (
+    <html lang="fr" className={`${fontVariables} h-full`}>
+      <head>
+        {/* Theme from Admin › Apparence: validated colours and numbers only (see themeCss). */}
+        <style dangerouslySetInnerHTML={{ __html: themeCss(settings.theme) }} />
+      </head>
+      <body className="flex min-h-full flex-col">
+        {children}
+        <Toaster position="bottom-right" />
+      </body>
+    </html>
+  );
+}

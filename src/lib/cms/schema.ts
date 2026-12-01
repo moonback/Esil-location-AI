@@ -1,0 +1,153 @@
+import { z } from "zod";
+import { publicEnv } from "@/lib/env";
+
+/** Content of a page or blog post: the draft row and every published snapshot share this shape. */
+
+// next/image only accepts these hosts (next.config.ts remotePatterns): anything else would crash the render.
+export function isAllowedImageUrl(url: string) {
+  return url.startsWith(`${publicEnv.supabaseUrl}/storage/v1/object/public/`) || url.startsWith("https://images.unsplash.com/");
+}
+
+/** Links typed by editors: site paths, anchors, http(s), mailto and tel only (never javascript:). */
+export function isSafeHref(href: string) {
+  return /^(\/(?!\/)|#|https?:\/\/|mailto:|tel:)/i.test(href.trim());
+}
+
+const str = (max: number) => z.string().trim().max(max, `${max} caractères maximum.`).default("");
+const href = z.string().trim().max(300).refine((v) => v === "" || isSafeHref(v), "Lien invalide : commencez par /, https://, mailto: ou tel:.").default("");
+
+export const imageSchema = z.object({
+  url: z.string().trim().max(1000).refine(isAllowedImageUrl, "Choisissez une image de la médiathèque."),
+  alt: z.string().trim().min(1, "Le texte alternatif est obligatoire.").max(200),
+  focus: z.string().regex(/^(100|\d{1,2})% (100|\d{1,2})%$/).default("50% 50%"),
+}, { error: (issue) => (issue.input == null ? "Choisissez une image." : undefined) });
+export type CmsImage = z.infer<typeof imageSchema>;
+
+const base = {
+  id: z.string().min(1).max(40),
+  anchor: z.string().trim().max(60).regex(/^([a-z0-9-]*)$/, "Ancre : minuscules, chiffres et tirets.").default(""),
+};
+
+export const FEATURE_ICONS = ["check", "shield", "messages", "truck", "headset", "star", "calendar", "sparkles"] as const;
+
+export const blockSchema = z.discriminatedUnion("type", [
+  z.object({
+    ...base,
+    type: z.literal("hero"),
+    eyebrow: str(80),
+    title: z.string().trim().min(1, "Le titre est requis.").max(160),
+    text: str(400),
+    image: imageSchema.nullable().default(null),
+    primary_label: str(60),
+    primary_href: href,
+    secondary_label: str(60),
+    secondary_href: href,
+  }),
+  z.object({
+    ...base,
+    type: z.literal("text"),
+    eyebrow: str(80),
+    title: str(160),
+    body: str(10_000),
+    image: imageSchema.nullable().default(null),
+    image_side: z.enum(["left", "right"]).default("right"),
+    cta_label: str(60),
+    cta_href: href,
+  }),
+  z.object({ ...base, type: z.literal("custom"), eyebrow: str(80), title: str(160), body: str(10_000), image: imageSchema.nullable().default(null), image_side: z.enum(["left", "right"]).default("right"), variant: z.enum(["plain", "soft", "dark"]).default("plain"), cta_label: str(60), cta_href: href }),
+  z.object({ ...base, type: z.literal("image"), image: imageSchema, caption: str(300) }),
+  z.object({ ...base, type: z.literal("gallery"), title: str(160), images: z.array(imageSchema).min(1, "Ajoutez au moins une image.").max(24) }),
+  z.object({ ...base, type: z.literal("cta"), title: z.string().trim().min(1, "Le titre est requis.").max(160), text: str(400), cta_label: str(60), cta_href: href }),
+  z.object({ ...base, type: z.literal("faq"), title: str(160), theme: str(80) }),
+  z.object({
+    ...base,
+    type: z.literal("products"),
+    title: str(160),
+    source: z.enum(["featured", "category", "manual"]).default("featured"),
+    category: str(160),
+    product_ids: z.array(z.uuid()).max(24).default([]),
+    limit: z.coerce.number().int().min(1).max(24).default(8),
+    link_label: str(60),
+    link_href: href,
+  }),
+  z.object({
+    ...base,
+    type: z.literal("categories"),
+    title: str(160),
+    variant: z.enum(["grid", "strip"]).default("grid"),
+    limit: z.coerce.number().int().min(1).max(24).default(6),
+    link_label: str(60),
+    link_href: href,
+  }),
+  z.object({
+    ...base,
+    type: z.literal("features"),
+    title: str(160),
+    variant: z.enum(["steps", "icons"]).default("icons"),
+    items: z
+      .array(z.object({ title: z.string().trim().min(1, "Titre requis.").max(100), text: str(300), icon: z.enum(FEATURE_ICONS).default("check") }))
+      .min(1, "Ajoutez au moins un élément.")
+      .max(12),
+  }),
+  z.object({ ...base, type: z.literal("testimonials"), title: str(160), limit: z.coerce.number().int().min(1).max(12).default(3) }),
+]);
+export type Block = z.infer<typeof blockSchema>;
+export type BlockType = Block["type"];
+
+export const contentSchema = z.object({
+  title: z.string().trim().min(1, "Le titre est requis.").max(160),
+  description: str(300),
+  image: imageSchema.nullable().default(null),
+  excerpt: str(500),
+  blocks: z.array(blockSchema).max(40, "40 blocs maximum par page."),
+});
+export type PageContent = z.infer<typeof contentSchema>;
+
+/** Reads stored JSON leniently: a broken snapshot renders as an empty page instead of crashing the site. */
+export function readContent(value: unknown): PageContent {
+  const parsed = contentSchema.safeParse(value);
+  return parsed.success ? parsed.data : { title: "", description: "", image: null, excerpt: "", blocks: [] };
+}
+
+// Top-level routes already taken by the app; a free page cannot use them as its address.
+export const RESERVED_SLUGS = [
+  "accueil", "admin", "api", "apercu", "auth", "blog", "catalogue", "categories", "comparer", "compte", "conditions-generales",
+  "connexion", "contact", "demande-de-devis", "devis", "faq", "favicon-ico", "inscription", "mentions-legales",
+  "mot-de-passe-oublie", "nouveau-mot-de-passe", "panier", "produits", "robots-txt", "sitemap-xml",
+];
+
+export const HOME_SLUG = "accueil";
+
+export const BLOCK_LABELS: Record<BlockType, string> = {
+  hero: "Bandeau principal (hero)",
+  text: "Texte (avec image facultative)",
+  custom: "Bloc personnalisé",
+  image: "Image",
+  gallery: "Galerie",
+  cta: "Appel à l'action",
+  faq: "FAQ",
+  products: "Sélection de produits",
+  categories: "Catégories",
+  features: "Étapes / engagements",
+  testimonials: "Témoignages",
+};
+
+/** A new block of the given type with every field at its default (image and gallery stay invalid until a picture is picked). */
+export function emptyBlock(type: BlockType): Block {
+  const id = crypto.randomUUID().slice(0, 8);
+  const seed: Record<BlockType, Record<string, unknown>> = {
+    hero: { title: "Nouveau titre" },
+    text: {},
+    custom: { title: "Mon bloc personnalisé", variant: "soft" },
+    image: { image: null, caption: "" },
+    gallery: { title: "", images: [] },
+    cta: { title: "Une question ?", cta_label: "Nous contacter", cta_href: "/contact" },
+    faq: {},
+    products: {},
+    categories: {},
+    features: { items: [{ title: "Élément", text: "", icon: "check" }] },
+    testimonials: {},
+  };
+  const parsed = blockSchema.safeParse({ id, type, ...seed[type] });
+  return parsed.success ? parsed.data : ({ id, type, anchor: "", ...seed[type] } as Block);
+}

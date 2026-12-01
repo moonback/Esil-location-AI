@@ -1,0 +1,69 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { parseInline, parseRichText } from "@/lib/cms/rich-text";
+import { blockSchema, contentSchema, emptyBlock, isAllowedImageUrl, isSafeHref, RESERVED_SLUGS, type BlockType } from "@/lib/cms/schema";
+
+describe("editor links", () => {
+  it("accepts site paths, anchors, http(s), mailto and tel", () => {
+    for (const href of ["/catalogue", "#a-propos", "https://exemple.fr", "mailto:a@b.fr", "tel:+33600000000"]) expect(isSafeHref(href)).toBe(true);
+  });
+
+  it("refuses scripts and protocol-relative links", () => {
+    for (const href of ["javascript:alert(1)", " JavaScript:alert(1)", "data:text/html,x", "//evil.example", "vbscript:x"]) expect(isSafeHref(href)).toBe(false);
+  });
+
+  it("keeps only the label of an unsafe link in rich text", () => {
+    expect(parseInline("voir [ici](javascript:alert`1`)")).toEqual([{ kind: "text", text: "voir " }, { kind: "text", text: "ici" }]);
+    expect(parseInline("**Gras** et [devis](/demande-de-devis)")).toEqual([
+      { kind: "bold", text: "Gras" },
+      { kind: "text", text: " et " },
+      { kind: "link", text: "devis", href: "/demande-de-devis" },
+    ]);
+  });
+});
+
+describe("rich text", () => {
+  it("splits paragraphs, headings and lists", () => {
+    const blocks = parseRichText("## Titre\n\nLigne 1\nLigne 2\n\n- un\n- deux");
+    expect(blocks.map((b) => b.kind)).toEqual(["h", "p", "ul"]);
+    expect(blocks[1]).toEqual({ kind: "p", inlines: [{ kind: "text", text: "Ligne 1 Ligne 2" }] });
+    expect(blocks[2].kind === "ul" && blocks[2].items).toHaveLength(2);
+  });
+});
+
+describe("page content schema", () => {
+  it("only allows images that next/image can load", () => {
+    expect(isAllowedImageUrl(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/catalog/media/a.webp`)).toBe(true);
+    expect(isAllowedImageUrl("https://images.unsplash.com/photo-1")).toBe(true);
+    expect(isAllowedImageUrl("https://evil.example/a.png")).toBe(false);
+  });
+
+  it("requires alt text on images", () => {
+    const image = { url: "https://images.unsplash.com/photo-1", alt: " ", focus: "50% 50%" };
+    expect(blockSchema.safeParse({ id: "x", type: "image", image }).success).toBe(false);
+  });
+
+  it("gives every block type valid defaults, except pictures that still need an image", () => {
+    const types: BlockType[] = ["hero", "text", "custom", "cta", "faq", "products", "categories", "features", "testimonials"];
+    for (const type of types) expect(blockSchema.safeParse(emptyBlock(type)).success, type).toBe(true);
+    expect(blockSchema.safeParse(emptyBlock("image")).success).toBe(false);
+  });
+
+  it("accepts the home page seeded by the migration (a rejected seed would blank the home page)", () => {
+    const sql = readFileSync("supabase/migrations/20261130000008_cms.sql", "utf8");
+    const json = sql.split("$json$")[1];
+    const parsed = contentSchema.safeParse(JSON.parse(json));
+    expect(parsed.error?.issues).toBeUndefined();
+    const anchors = parsed.data!.blocks.map((b) => b.anchor);
+    expect(anchors).toEqual(expect.arrayContaining(["a-propos", "fonctionnement"])); // header links /#a-propos
+  });
+});
+
+describe("reserved slugs", () => {
+  it("cover every top-level route of the app", () => {
+    const routes = (dir: string) => readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory() && !/^[([]/.test(d.name)).map((d) => d.name);
+    for (const route of [...routes("src/app"), ...routes("src/app/(site)"), ...routes("src/app/(auth)")]) {
+      if (route !== "actions") expect(RESERVED_SLUGS, route).toContain(route);
+    }
+  });
+});
