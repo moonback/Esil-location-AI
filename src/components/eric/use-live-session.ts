@@ -142,13 +142,15 @@ export function useEricSession() {
       const responses = await Promise.all(calls.map(async (call) => {
         toolsRef.current.push(call.name ?? "");
         const output = await runEricToolAction(sessionId, call.name ?? "", call.args ?? {}).catch(() => ({ erreur: "Outil indisponible." }));
-        const destination = output.navigateTo;
-        if (typeof destination === "string" && destination.startsWith("/") && !destination.startsWith("//")) {
-          window.location.assign(destination);
-        }
         return { id: call.id, name: call.name, response: output };
       }));
-      if (!endingRef.current) sessionRef.current?.sendToolResponse({ functionResponses: responses });
+      const destination = responses
+        .map((item) => item.response.navigateTo)
+        .find((value): value is string => typeof value === "string" && value.startsWith("/") && !value.startsWith("//"));
+      if (!endingRef.current) {
+        sessionRef.current?.sendToolResponse({ functionResponses: responses });
+        if (destination) window.setTimeout(() => window.location.assign(destination), 700);
+      }
     }
   }, [appendLine, play, stopPlayback]);
 
