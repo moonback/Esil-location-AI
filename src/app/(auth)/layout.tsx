@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { Emblem, Logo } from "@/components/site/logo";
+import { AnimatedBrand } from "@/components/site/animated-brand";
+import { Logo } from "@/components/site/logo";
 import { AuthTabs } from "./auth-tabs";
 
 /** Mockup layout: a dark brand panel beside a white card with Connexion / Inscription tabs. */
@@ -13,9 +14,8 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         <div className="grid overflow-hidden rounded-[1.5rem] border border-white/10 bg-[#fffefa] shadow-[0_28px_90px_rgba(0,0,0,0.28)] lg:grid-cols-2">
           <div className="bg-ink relative isolate hidden min-h-[38rem] flex-col items-center justify-center p-12 text-center lg:flex">
             <Image src="https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?w=1400&q=75" alt="" fill sizes="50vw" className="-z-10 object-cover opacity-40" />
-            <Emblem className="size-20" />
-            <p className="font-heading text-paper mt-5 text-3xl font-bold">ESIL-LOCATION</p>
-            <p className="text-paper/70 mt-1 text-sm">Location de matériel événementiel</p>
+            <AnimatedBrand size="large" stacked />
+            <p className="text-paper/70 mt-2 text-sm">Location de matériel événementiel</p>
             <p className="text-paper/85 mt-10 max-w-xs">Connectez-vous pour accéder à votre espace client : demandes, devis et suivi.</p>
           </div>
           <div className="p-6 sm:p-12">
