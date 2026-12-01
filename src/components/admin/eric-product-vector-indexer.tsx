@@ -29,7 +29,7 @@ export function EricProductVectorIndexer({ stats }: { stats: { products: number;
         safety++;
         const result = await processProductEmbeddingBatch();
         if (!result.ok || !result.data) {
-          toast.error(result.error ?? "Échec de l'indexation.");
+          toast.error(result.error ?? "Échec de l&apos;indexation.");
           break;
         }
         totalProcessed += result.data.processed;
@@ -37,7 +37,7 @@ export function EricProductVectorIndexer({ stats }: { stats: { products: number;
         remaining = result.data.remaining;
         setProgress(current => ({ ...current, indexed: Math.min(current.products, current.indexed + result.data!.processed), pending: remaining }));
         if (result.data.failed > 0) {
-          toast.error(result.data.errors[0] ?? "L'indexation est bloquée sur des erreurs.");
+          toast.error(result.data.errors[0] ?? "L&apos;indexation est bloquée sur des erreurs.");
           break;
         }
       }
@@ -45,7 +45,7 @@ export function EricProductVectorIndexer({ stats }: { stats: { products: number;
         setProgress(current => ({ ...current, indexed: current.products, pending: 0 }));
         toast.success(`Indexation terminée : ${totalProcessed} produit(s) traité(s), ${totalFailed} erreur(s).`);
       } else if (safety >= 500) {
-        toast.error("Limite de sécurité atteinte. Relancez l'indexation pour continuer.");
+        toast.error("Limite de sécurité atteinte. Relancez l&apos;indexation pour continuer.");
       }
     });
   }
