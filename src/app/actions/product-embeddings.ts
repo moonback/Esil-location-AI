@@ -104,3 +104,24 @@ export async function getProductEmbeddingStats() {
     available: !products.error && !indexed.error && !jobs.error,
   };
 }
+
+
+/** Requeue every product for an explicit full rebuild (for model or document changes). */
+export async function queueAllProductEmbeddings(): Promise<{ ok: boolean; pending?: number; error?: string }> {
+  await requireAdmin();
+  const db = await createClient();
+  const client = db as any;
+  const { data: products, error: productsError } = await db.from("products").select("id");
+  if (productsError) return { ok: false, error: "Impossible de lire le catalogue produits." };
+  const rows = (products ?? []).map((product) => ({
+    product_id: product.id,
+    queued_at: new Date().toISOString(),
+    attempts: 0,
+    last_error: null,
+  }));
+  for (let offset = 0; offset < rows.length; offset += 500) {
+    const { error } = await client.from("product_embedding_jobs").upsert(rows.slice(offset, offset + 500), { onConflict: "product_id" });
+    if (error) return { ok: false, error: "Impossible de reconstruire la file de vectorisation." };
+  }
+  return { ok: true, pending: rows.length };
+}
