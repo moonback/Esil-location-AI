@@ -1,12 +1,22 @@
 import Link from "next/link";
 import { CheckCircle2, Clock3, FileSearch, Sparkles } from "lucide-react";
-import { applySeoProposal, rejectSeoProposal, runSeoAudit } from "@/app/actions/admin-seo";
+import { applySeoProposal, rejectSeoProposal } from "@/app/actions/admin-seo";
 import { ActionButton } from "@/components/admin/action-button";
+import { SeoAuditLauncher } from "@/components/admin/seo-audit-launcher";
 import { AdminHeader, DataTable, Panel } from "@/components/admin/ui";
 import { createClient } from "@/lib/supabase/server";
 import { OpenRouterModelSettings, type OpenRouterModelOption } from "@/components/admin/openrouter-model-settings";
 
 export const metadata = { title: "SEO intelligent" };
+
+function plainText(value: string | null | undefined): string {
+  return (value ?? "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 const priorityLabel: Record<string, string> = {
   critical: "Critique",
@@ -51,8 +61,8 @@ export default async function AdminSeoPage() {
   const hasUnknownBlockingUsage = (monthUsage ?? []).some((item) => item.cost_status === "unknown_blocking");
 
   const proposalProducts = proposals?.length
-    ? await db.from("products").select("id, name, slug").in("id", proposals.map((proposal) => proposal.product_id))
-    : { data: [] as { id: string; name: string; slug: string }[] };
+    ? await db.from("products").select("id, name, slug, seo_title, seo_description, short_description, description, categories(name)").in("id", proposals.map((proposal) => proposal.product_id))
+    : { data: [] as { id: string; name: string; slug: string; seo_title: string | null; seo_description: string | null; short_description: string | null; description: string | null; categories: { name: string } | null }[] };
   const productById = new Map((proposalProducts.data ?? []).map((product) => [product.id, product]));
   const lastRun = runs?.[0];
   return (
@@ -64,7 +74,7 @@ export default async function AdminSeoPage() {
           selectedModel={settings?.openrouter_model ?? "openai/gpt-4.1-mini"}
           models={models}
           apiKeyConfigured={Boolean(process.env.OPENROUTER_API_KEY)}
-        /><ActionButton action={runSeoAudit} size="lg"><FileSearch /> Lancer un audit</ActionButton></>}
+        /><SeoAuditLauncher placement="header" /></>}
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -108,15 +118,25 @@ export default async function AdminSeoPage() {
               <p className="text-sm text-muted-foreground">Comparez la valeur actuelle à la suggestion IA avant de décider.</p>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full bg-brass/10 px-3 py-1 text-xs font-semibold text-brass">{proposals.length} à examiner</span>
-                <ActionButton action={runSeoAudit} size="lg" variant="outline">
-                  <FileSearch /> Relancer un audit
-                </ActionButton>
+                <SeoAuditLauncher placement="proposals" />
               </div>
             </div>
             <div className="space-y-4">
               {proposals.map((proposal) => {
                 const product = productById.get(proposal.product_id);
                 const isTitle = proposal.field_name === "seo_title";
+                const liveSeoValue = isTitle ? product?.seo_title : product?.seo_description;
+                const category = Array.isArray(product?.categories)
+                  ? product.categories[0]?.name
+                  : product?.categories?.name;
+                const fallbackValue = isTitle
+                  ? product ? `Location ${product.name}` : null
+                  : product
+                    ? plainText(product.short_description) ||
+                      plainText(product.description) ||
+                      `Location de ${product.name}${category ? ` (${category.toLocaleLowerCase("fr-FR")})` : ""}. Consultez les caractéristiques et demandez un devis personnalisé.`
+                    : null;
+                const currentDisplayValue = proposal.current_value?.trim() || liveSeoValue?.trim() || fallbackValue;
                 return (
                   <article key={proposal.id} className="space-y-4 rounded-xl border border-border p-5">
                     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -133,8 +153,12 @@ export default async function AdminSeoPage() {
 
                     <div className="grid gap-4 md:grid-cols-2">
                       <section className="min-w-0 rounded-lg bg-muted/50 p-4">
-                        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Valeur actuelle</p>
-                        <p className="whitespace-pre-wrap break-words text-sm leading-6">{proposal.current_value || "Aucune valeur définie — repli automatique"}</p>
+                        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                          {proposal.current_value?.trim() ? "Valeur au moment de l’audit" : liveSeoValue?.trim() ? "Valeur SEO actuelle" : "Valeur actuellement utilisée (automatique)"}
+                        </p>
+                        <p className="whitespace-pre-wrap break-words text-sm leading-6">
+                          {currentDisplayValue || proposal.current_value || "Valeur indisponible — fiche supprimée"}
+                        </p>
                       </section>
                       <section className="min-w-0 rounded-lg border border-brass/40 bg-brass/5 p-4">
                         <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-brass">Proposition suggérée</p>

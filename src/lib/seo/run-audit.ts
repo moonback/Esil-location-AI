@@ -103,6 +103,13 @@ export async function executeSeoAudit(
       .limit(settings.max_products_per_run);
     if (productsError) throw productsError;
 
+    const discoveredCount = products?.length ?? 0;
+    const { error: discoveredProgressError } = await db.from("seo_runs")
+      .update({ products_discovered: discoveredCount, products_audited: 0 })
+      .eq("id", runId);
+    if (discoveredProgressError) throw discoveredProgressError;
+
+    let productsAudited = 0;
     let findingsCount = 0;
     let proposalsCount = 0;
     let aiFailures = 0;
@@ -213,6 +220,16 @@ export async function executeSeoAudit(
           proposalsCount += freshSuggestions.length;
         }
       }
+
+      productsAudited += 1;
+      const { error: progressError } = await db.from("seo_runs")
+        .update({
+          products_audited: productsAudited,
+          findings_count: findingsCount,
+          proposals_count: proposalsCount,
+        })
+        .eq("id", runId);
+      if (progressError) throw progressError;
     }
 
     const { error: updateError } = await db.from("seo_runs").update({
