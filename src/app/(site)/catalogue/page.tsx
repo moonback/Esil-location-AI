@@ -161,7 +161,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Se
         </form>
 
           <div className="my-7 border-t border-[#e9e4da]" />
-          <nav aria-labelledby="mobile-cat-title">
+          <nav aria-labelledby="mobile-cat-title" className="lg:hidden">
             <h2 id="mobile-cat-title" className="mb-3 text-lg">Catégories</h2>
             <ul className="space-y-1 text-sm">
               <li><Link href={categoryLink(undefined)} aria-current={!category ? "page" : undefined} className={cn("block rounded-xl px-3 py-2.5", !category ? "bg-[#f5f0e5] font-semibold text-[#806126]" : "hover:bg-[#f7f5ef]")}>Toutes les catégories</Link></li>
