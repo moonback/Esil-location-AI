@@ -81,6 +81,11 @@ export function OpenRouterModelSettings({
             <p className="text-xs text-muted-foreground">
               La liste provient du catalogue OpenRouter. Le choix est enregistré dans les paramètres SEO.
             </p>
+            {models.length === 0 && (
+              <p className="text-xs text-amber-700">
+                Impossible de charger le catalogue OpenRouter pour le moment. Le modèle enregistré reste conservé ; réessayez plus tard.
+              </p>
+            )}
           </div>
           <div className="rounded-md border bg-muted/30 p-3">
             <p className="text-sm font-medium">Clé API</p>
