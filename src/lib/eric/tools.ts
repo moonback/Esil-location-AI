@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import type { EricToolName } from "@/lib/eric/config";
 import { findGuide } from "@/lib/eric/guides";
+import { categoryTree } from "@/lib/categories";
 import { plainText } from "@/lib/seo/audit";
 import { searchProductsSemantically } from "@/lib/products/semantic-search";
 
@@ -81,18 +82,20 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
     }
     case "lister_categories": {
       const { data, error } = await db.from("categories")
-        .select("name,slug,description,parent_id")
+        .select("id,name,slug,description,parent_id,sort_order")
         .eq("is_active", true).order("sort_order").order("name");
       if (error) return { erreur: "Lecture des catégories impossible pour le moment." };
+      const tree = categoryTree(data ?? []);
       return {
-        categories: (data ?? []).map((category) => ({
+        categories: tree.list.map((category) => ({
           nom: category.name,
           slug: category.slug,
           description: category.description,
-          parent: category.parent_id,
+          parent: category.parent_id ? tree.list.find((item) => item.id === category.parent_id)?.name ?? null : null,
+          niveau: tree.ancestors(category.id).length,
           lien: `/catalogue?categorie=${encodeURIComponent(category.slug)}`,
         })),
-        nombre: data?.length ?? 0,
+        nombre: tree.list.length,
         lienCatalogue: "/categories",
       };
     }
