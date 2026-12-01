@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CheckCircle2, Clock3, FileSearch, Sparkles } from "lucide-react";
-import { applySeoProposal, runSeoAudit } from "@/app/actions/admin-seo";
+import { applySeoProposal, rejectSeoProposal, runSeoAudit } from "@/app/actions/admin-seo";
 import { ActionButton } from "@/components/admin/action-button";
 import { AdminHeader, DataTable, Panel } from "@/components/admin/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -83,9 +83,14 @@ export default async function AdminSeoPage() {
                 <td className="max-w-64 text-xs"><p>{proposal.proposed_value}</p><p className="text-muted-foreground mt-1">{proposal.rationale}</p></td>
                 <td className="whitespace-nowrap">{priorityLabel[proposal.priority] ?? proposal.priority}</td>
                 <td className="whitespace-nowrap">
-                  <ActionButton action={applySeoProposal.bind(null, proposal.id)} size="sm" variant="outline">
-                    <CheckCircle2 /> Valider et appliquer
-                  </ActionButton>
+                  <div className="flex flex-col gap-1">
+                    <ActionButton action={applySeoProposal.bind(null, proposal.id)} size="sm" variant="outline">
+                      <CheckCircle2 /> Valider et appliquer
+                    </ActionButton>
+                    <ActionButton action={rejectSeoProposal.bind(null, proposal.id)} size="sm" variant="ghost">
+                      Rejeter
+                    </ActionButton>
+                  </div>
                 </td>
               </tr>
             );
