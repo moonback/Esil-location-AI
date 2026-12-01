@@ -159,7 +159,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   insert into public.product_embedding_jobs (product_id, queued_at, attempts, last_error)
   select p.id, now(), 0, null
@@ -169,7 +169,7 @@ begin
     set queued_at = excluded.queued_at, attempts = 0, last_error = null;
   return new;
 end;
-$;
+$$;
 
 create trigger categories_queue_product_embeddings
   after update of name on public.categories
