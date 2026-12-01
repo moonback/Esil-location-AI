@@ -59,6 +59,13 @@ export const quoteRequestContactSchema = z.object({
   event_type: text("Le type d'événement", 100),
   event_address: text("L'adresse de l'événement", 300),
   delivery_address: optionalText(300),
+  delivery_time: z.union([z.literal(""), z.string().regex(/^\d{2}:\d{2}$/, "Heure invalide.")]),
+  return_time: z.union([z.literal(""), z.string().regex(/^\d{2}:\d{2}$/, "Heure invalide.")]),
+  access_floor: z.union([z.literal(""), z.string().regex(/^-?\d{1,2}$/, "Étage invalide.")]),
+  access_lift: z.enum(["", "none", "elevator", "freight"]),
+  access_easy: z.boolean(),
+  access_wide_door: z.boolean(),
+  access_stairs: z.boolean(),
   comment: optionalText(2000),
 });
 

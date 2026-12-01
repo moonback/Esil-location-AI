@@ -8,7 +8,7 @@ import { RentalDetailsForm, RentalItemQuantity } from "@/components/admin/rental
 import { AdminHeader, DataTable, Panel } from "@/components/admin/ui";
 import { StatusBadge } from "@/components/product/status-badge";
 import { Button } from "@/components/ui/button";
-import { DEPOT_PICKUP, frDate } from "@/lib/email/templates";
+import { DEPOT_PICKUP, frDate, logisticsDetails } from "@/lib/email/templates";
 import { rentalNextStatuses, rentalStatus } from "@/lib/labels";
 import { createClient } from "@/lib/supabase/server";
 
@@ -30,7 +30,7 @@ export default async function AdminRentalPage({ params }: PageProps<"/admin/loca
   const [{ data: rental }, { data: moves }] = await Promise.all([
     db
       .from("rentals")
-      .select("*, rental_items(id, quantity, product_id, products(name, stock_quantity)), quote_requests(id, request_number, first_name, last_name, email, phone, event_type), quotes(id, quote_number)")
+      .select("*, rental_items(id, quantity, product_id, products(name, stock_quantity)), quote_requests(id, request_number, first_name, last_name, email, phone, event_type, delivery_time, return_time, access_floor, access_lift, access_easy, access_wide_door, access_stairs), quotes(id, quote_number)")
       .eq("id", id)
       .maybeSingle(),
     db.from("stock_movements").select("id, reason, quantity_delta, created_at, products(name)").eq("rental_id", id).order("created_at"),
@@ -85,6 +85,7 @@ export default async function AdminRentalPage({ params }: PageProps<"/admin/loca
           </Panel>
           <Panel title="Détails" description="Informations logistiques et consignes de livraison.">
             {rental.delivery_mode === "pickup" && <p className="mb-4 rounded-xl bg-[#f8f6f1] p-3 text-sm font-medium">{DEPOT_PICKUP}</p>}
+            {r && logisticsDetails({ ...r, delivery_mode: rental.delivery_mode }).length > 0 && <p className="text-muted-foreground mb-4 text-sm">{logisticsDetails({ ...r, delivery_mode: rental.delivery_mode }).join(" · ")}</p>}
             <RentalDetailsForm id={rental.id} datesEditable={editable} defaults={{ start_date: rental.start_date, end_date: rental.end_date, delivery_address: rental.delivery_address ?? "", notes: rental.notes ?? "" }} />
           </Panel>
           <Panel title="Mouvements de matériel" description="Traçabilité des sorties et retours de stock.">

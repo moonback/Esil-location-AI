@@ -69,7 +69,7 @@ function custom(brand: Brand, key: EmailKey, texts: EmailTexts | undefined, vars
   return { subject, html: layout(brand, subject, body) };
 }
 
-export type RequestSummary = {
+export type RequestSummary = Parameters<typeof logisticsDetails>[0] & {
   request_number: string;
   first_name: string;
   last_name: string;
@@ -88,6 +88,32 @@ export type RequestSummary = {
 
 export const DEPOT_PICKUP = "Retrait et retour au dépôt de Mantes-la-Ville";
 
+const LIFTS: Record<string, string> = { none: "Sans ascenseur", elevator: "Ascenseur", freight: "Monte-charge" };
+
+/** Preferred hours and site access as short French lines; unanswered items are left out. */
+export function logisticsDetails(r: {
+  delivery_mode?: string;
+  delivery_time?: string | null;
+  return_time?: string | null;
+  access_floor?: number | null;
+  access_lift?: string | null;
+  access_easy?: boolean | null;
+  access_wide_door?: boolean | null;
+  access_stairs?: boolean | null;
+}): string[] {
+  const pickup = r.delivery_mode === "pickup";
+  const hour = (t: string) => t.slice(0, 5).replace(":", "h"); // Postgres returns "14:30:00"
+  return [
+    r.delivery_time && `${pickup ? "Retrait souhaité" : "Livraison souhaitée"} à ${hour(r.delivery_time)}`,
+    r.return_time && `${pickup ? "Retour souhaité" : "Reprise souhaitée"} à ${hour(r.return_time)}`,
+    r.access_floor != null && (r.access_floor === 0 ? "Rez-de-chaussée" : `Étage ${r.access_floor}`),
+    r.access_lift && LIFTS[r.access_lift],
+    r.access_easy && "Accès facile (véhicule à proximité)",
+    r.access_wide_door && "Porte assez large",
+    r.access_stairs && "Escaliers à prévoir",
+  ].filter((x): x is string => typeof x === "string" && x !== "");
+}
+
 const period = (start: string, end: string) => `du ${frDate(start)} au ${frDate(end)}`;
 
 export function requestConfirmationEmail(brand: Brand, r: RequestSummary, texts?: EmailTexts) {
@@ -104,6 +130,7 @@ export function adminNewRequestEmail(brand: Brand, r: RequestSummary, adminUrl: 
     p(`<strong>${escapeHtml(r.first_name)} ${escapeHtml(r.last_name)}</strong> — ${escapeHtml(r.email)} — ${escapeHtml(r.phone)}`),
     p(`${escapeHtml(r.event_type)}, ${escapeHtml(period(r.start_date, r.end_date))}<br>Adresse : ${escapeHtml(r.event_address)}${r.delivery_mode === "pickup" ? `<br>${DEPOT_PICKUP}` : r.delivery_address ? `<br>Livraison : ${escapeHtml(r.delivery_address)}` : ""}`),
     linesTable(brand, r.items.map((i) => ({ label: i.product_name, quantity: i.quantity, amountCents: i.line_total_cents })), "Estimation", r.estimated_total_cents),
+    logisticsDetails(r).length ? p(`Logistique : ${escapeHtml(logisticsDetails(r).join(" · "))}`) : "",
     r.comment ? p(`Commentaire : ${escapeHtml(r.comment)}`) : "",
     button(brand, adminUrl, "Ouvrir la demande"),
   ].join("");

@@ -14,7 +14,7 @@ import { Field } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { DEPOT_PICKUP, frDate } from "@/lib/email/templates";
+import { DEPOT_PICKUP, frDate, logisticsDetails } from "@/lib/email/templates";
 import { formatEuros, lineTotalCents } from "@/lib/pricing";
 import { quoteRequestContactSchema } from "@/lib/validation";
 import { cn } from "@/lib/utils";
@@ -25,7 +25,7 @@ const STEPS = ["Panier et dates", "Coordonnées", "Événement", "Récapitulatif
 const STEP_FIELDS: (keyof Contact)[][] = [
   [],
   ["first_name", "last_name", "email", "phone"],
-  ["event_type", "event_address", "delivery_mode", "delivery_address", "comment"],
+  ["event_type", "event_address", "delivery_mode", "delivery_address", "delivery_time", "return_time", "access_floor", "access_lift", "comment"],
   [],
 ];
 const EVENT_TYPES = ["Mariage", "Anniversaire", "Séminaire", "Soirée d'entreprise", "Salon / exposition", "Cérémonie", "Fête privée"];
@@ -84,6 +84,7 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
   }
 
   const v = getValues();
+  const logistics = logisticsDetails({ ...v, access_floor: v.access_floor === "" ? null : Number(v.access_floor), ...(pickup && { access_lift: "", access_easy: false, access_wide_door: false, access_stairs: false, access_floor: null }) });
 
   return (
     <div className="mt-8 grid gap-6 lg:grid-cols-[13rem_1fr] lg:gap-8">
@@ -175,7 +176,44 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
                 <Input {...register("delivery_address")} />
               </Field>
             )}
-            <Field label="Commentaire" optional hint={pickup ? "Horaires de retrait et de retour souhaités, contraintes particulières…" : "Horaires de livraison, accès, contraintes particulières…"} error={e.comment?.message}>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label={pickup ? "Heure de retrait souhaitée" : "Heure de livraison souhaitée"} optional error={e.delivery_time?.message}>
+                <Input type="time" {...register("delivery_time")} />
+              </Field>
+              <Field label={pickup ? "Heure de retour souhaitée" : "Heure de reprise souhaitée"} optional error={e.return_time?.message}>
+                <Input type="time" {...register("return_time")} />
+              </Field>
+            </div>
+            {!pickup && (
+              <fieldset className="grid gap-4 rounded-xl border border-[#e9e4da] p-4 sm:p-5">
+                <legend className="px-1 text-sm font-medium">Accès au lieu de livraison <span className="text-muted-foreground font-normal">(facultatif)</span></legend>
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <Field label="Étage" hint="0 pour le rez-de-chaussée, -1 pour un sous-sol." error={e.access_floor?.message}>
+                    <Input type="number" inputMode="numeric" min={-5} max={99} {...register("access_floor")} />
+                  </Field>
+                  <Field label="Ascenseur ou monte-charge" error={e.access_lift?.message}>
+                    <select className="border-input h-9 w-full rounded-md border bg-transparent px-3 text-sm shadow-xs focus-visible:ring-2 focus-visible:ring-brass/40 focus-visible:outline-none" {...register("access_lift")}>
+                      <option value="">Non précisé</option>
+                      <option value="none">Aucun</option>
+                      <option value="elevator">Ascenseur</option>
+                      <option value="freight">Monte-charge</option>
+                    </select>
+                  </Field>
+                </div>
+                <div className="grid gap-3 text-sm sm:grid-cols-3">
+                  {([
+                    ["access_easy", "Accès facile (véhicule à proximité)"],
+                    ["access_wide_door", "Porte assez large"],
+                    ["access_stairs", "Escaliers à prévoir"],
+                  ] as const).map(([name, label]) => (
+                    <label key={name} className="flex items-start gap-2">
+                      <input type="checkbox" className="mt-0.5 size-4 accent-[var(--brass)]" {...register(name)} /> {label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+            <Field label="Commentaire" optional hint={pickup ? "Contraintes particulières, précisions…" : "Accès, stationnement, contraintes particulières…"} error={e.comment?.message}>
               <Textarea rows={4} {...register("comment")} />
             </Field>
           </div>
@@ -190,6 +228,7 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
               {pickup ? (
                 <div><dt className="text-muted-foreground">Retrait</dt><dd>{DEPOT_PICKUP}</dd></div>
               ) : v.delivery_address && <div><dt className="text-muted-foreground">Livraison</dt><dd>{v.delivery_address}</dd></div>}
+              {logistics.length > 0 && <div className="sm:col-span-2"><dt className="text-muted-foreground">Logistique</dt><dd>{logistics.join(" · ")}</dd></div>}
               {v.comment && <div className="sm:col-span-2"><dt className="text-muted-foreground">Commentaire</dt><dd className="whitespace-pre-line">{v.comment}</dd></div>}
             </dl>
             <table className="w-full">

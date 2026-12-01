@@ -31,6 +31,13 @@ export default async function QuoteRequestPage() {
             event_address: "",
             delivery_mode: "delivery",
             delivery_address: p?.address ?? "",
+            delivery_time: "",
+            return_time: "",
+            access_floor: "",
+            access_lift: "",
+            access_easy: false,
+            access_wide_door: false,
+            access_stairs: false,
             comment: "",
           }}
         />

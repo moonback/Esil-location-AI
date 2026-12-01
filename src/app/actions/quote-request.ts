@@ -28,6 +28,14 @@ export async function submitQuoteRequest(input: unknown): Promise<ActionResult<{
     p_end_date: v.end_date,
     p_comment: v.comment,
     p_items: v.items,
+    // Empty answers are omitted so the RPC stores NULL ("not specified").
+    p_delivery_time: v.delivery_time || undefined,
+    p_return_time: v.return_time || undefined,
+    p_access_floor: v.access_floor === "" ? undefined : Number(v.access_floor),
+    p_access_lift: v.access_lift || undefined,
+    p_access_easy: v.access_easy,
+    p_access_wide_door: v.access_wide_door,
+    p_access_stairs: v.access_stairs,
   });
   if (error) return fail(error);
 

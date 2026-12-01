@@ -433,14 +433,14 @@ isOneToOne: false
                   ]
                 },"quote_requests": {
                   Row: {
-                    "comment": string | null,"created_at": string,"delivery_address": string | null,"delivery_mode": string,"email": string,"end_date": string,"estimated_total_cents": number,"event_address": string,"event_type": string,"first_name": string,"id": string,"last_name": string,"phone": string,"request_number": string,"start_date": string,"status": Database["public"]['Enums']["quote_request_status"],"updated_at": string,"user_id": string | null
+                    "comment": string | null,"created_at": string,"delivery_address": string | null,"delivery_mode": string,"delivery_time": string | null,"return_time": string | null,"access_floor": number | null,"access_lift": string | null,"access_easy": boolean | null,"access_wide_door": boolean | null,"access_stairs": boolean | null,"email": string,"end_date": string,"estimated_total_cents": number,"event_address": string,"event_type": string,"first_name": string,"id": string,"last_name": string,"phone": string,"request_number": string,"start_date": string,"status": Database["public"]['Enums']["quote_request_status"],"updated_at": string,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "comment"?: string | null,"created_at"?: string,"delivery_address"?: string | null,"delivery_mode"?: string,"email": string,"end_date": string,"estimated_total_cents"?: number,"event_address": string,"event_type": string,"first_name": string,"id"?: string,"last_name": string,"phone": string,"request_number"?: string,"start_date": string,"status"?: Database["public"]['Enums']["quote_request_status"],"updated_at"?: string,"user_id"?: string | null
+                    "comment"?: string | null,"created_at"?: string,"delivery_address"?: string | null,"delivery_mode"?: string,"delivery_time"?: string | null,"return_time"?: string | null,"access_floor"?: number | null,"access_lift"?: string | null,"access_easy"?: boolean | null,"access_wide_door"?: boolean | null,"access_stairs"?: boolean | null,"email": string,"end_date": string,"estimated_total_cents"?: number,"event_address": string,"event_type": string,"first_name": string,"id"?: string,"last_name": string,"phone": string,"request_number"?: string,"start_date": string,"status"?: Database["public"]['Enums']["quote_request_status"],"updated_at"?: string,"user_id"?: string | null
                   }
                   Update: {
-                    "comment"?: string | null,"created_at"?: string,"delivery_address"?: string | null,"delivery_mode"?: string,"email"?: string,"end_date"?: string,"estimated_total_cents"?: number,"event_address"?: string,"event_type"?: string,"first_name"?: string,"id"?: string,"last_name"?: string,"phone"?: string,"request_number"?: string,"start_date"?: string,"status"?: Database["public"]['Enums']["quote_request_status"],"updated_at"?: string,"user_id"?: string | null
+                    "comment"?: string | null,"created_at"?: string,"delivery_address"?: string | null,"delivery_mode"?: string,"delivery_time"?: string | null,"return_time"?: string | null,"access_floor"?: number | null,"access_lift"?: string | null,"access_easy"?: boolean | null,"access_wide_door"?: boolean | null,"access_stairs"?: boolean | null,"email"?: string,"end_date"?: string,"estimated_total_cents"?: number,"event_address"?: string,"event_type"?: string,"first_name"?: string,"id"?: string,"last_name"?: string,"phone"?: string,"request_number"?: string,"start_date"?: string,"status"?: Database["public"]['Enums']["quote_request_status"],"updated_at"?: string,"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -643,7 +643,7 @@ isOneToOne: false
 { Args: { "p_email": string,"p_message": string,"p_name": string,"p_phone": string }; Returns: string
                            },
 "submit_quote_request":
-{ Args: { "p_comment": string,"p_delivery_address": string,"p_delivery_mode"?: string,"p_email": string,"p_end_date": string,"p_event_address": string,"p_event_type": string,"p_first_name": string,"p_items": Json,"p_last_name": string,"p_phone": string,"p_start_date": string }; Returns: Json
+{ Args: { "p_comment": string,"p_delivery_address": string,"p_delivery_mode"?: string,"p_delivery_time"?: string,"p_return_time"?: string,"p_access_floor"?: number,"p_access_lift"?: string,"p_access_easy"?: boolean,"p_access_wide_door"?: boolean,"p_access_stairs"?: boolean,"p_email": string,"p_end_date": string,"p_event_address": string,"p_event_type": string,"p_first_name": string,"p_items": Json,"p_last_name": string,"p_phone": string,"p_start_date": string }; Returns: Json
                            }
           }
           Enums: {
