@@ -38,37 +38,37 @@
   --radius-2xl: calc(var(--radius) * 1.8);
 }
 
-/* ESIL-LOCATION palette (mockup): deep black, white, beige, gold. */
+/* ESIL-LOCATION — shared luxury editorial / modern SaaS design tokens.
+   Runtime theme values remain controlled by Admin > Apparence via themeCss(). */
 :root {
-  --ink: #0f0e0c;
-  --ink-soft: #1c1a17;
-  --paper: #ffffff;
-  --linen: #f3eee5;
-  --sand: #d9ccb4;
-  --brass: #c9a24b; /* gold fills, icons, rules */
-  --brass-deep: #8a6a24; /* gold text on white (WCAG AA) */
-  --taupe: #6b645a;
+  --ink: #11100e;
+  --ink-soft: #1d1b18;
+  --paper: #fffefa;
+  --linen: #f5f2ec;
+  --sand: #e6dece;
+  --brass: #c7a45b;
+  --brass-deep: #806126;
+  --taupe: #716b61;
 
-  --background: #faf8f4;
+  --background: #f8f7f4;
   --foreground: var(--ink);
-  --card: #ffffff;
+  --card: #fffefa;
   --card-foreground: var(--ink);
-  --popover: #ffffff;
+  --popover: #fffefa;
   --popover-foreground: var(--ink);
   --primary: var(--brass);
   --primary-foreground: var(--ink);
   --secondary: var(--linen);
   --secondary-foreground: var(--ink);
-  --muted: #f4f0e8;
+  --muted: #f1eee8;
   --muted-foreground: var(--taupe);
   --accent: var(--linen);
   --accent-foreground: var(--ink);
   --destructive: #b3261e;
-  --border: #e7e0d3;
-  --input: #ddd4c4;
-  --ring: var(--brass);
-  --radius: 0.4rem;
-  /* Overridden by the theme from Admin › Apparence (src/lib/theme.ts). */
+  --border: #e9e4da;
+  --input: #ded8cd;
+  --ring: var(--brass-deep);
+  --radius: 0.7rem;
   --font-display: var(--font-classique-display);
   --font-body: var(--font-classique-body);
 }
@@ -77,25 +77,81 @@
   * {
     @apply border-border outline-ring/50;
   }
+
   html {
-    font-size: 80%;
+    font-size: 90%;
     @apply font-sans;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-size-adjust: 100%;
+    scroll-behavior: smooth;
   }
+
   body {
     @apply bg-background text-foreground;
+    min-height: 100vh;
+    font-feature-settings: "kern" 1, "liga" 1;
   }
+
   h1,
   h2,
   h3 {
     font-family: var(--font-display);
-    font-weight: 700;
-    letter-spacing: -0.005em;
+    font-weight: 600;
+    letter-spacing: -0.025em;
     text-wrap: balance;
   }
+
+  h1 {
+    letter-spacing: -0.035em;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  a,
+  button,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+
   :focus-visible {
-    outline: 2px solid var(--brass);
-    outline-offset: 2px;
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--brass) 32%, white);
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: 180ms;
+    transition-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+}
+
+@layer components {
+  .surface-panel {
+    @apply rounded-2xl border border-border/80 bg-card shadow-[0_8px_30px_rgba(27,24,18,0.035)];
+  }
+
+  .eyebrow {
+    @apply text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground;
+  }
+}
+
+@media (min-width: 1536px) {
+  html {
+    font-size: 93.75%;
   }
 }
 
@@ -103,7 +159,9 @@
   *,
   *::before,
   *::after {
+    scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }
