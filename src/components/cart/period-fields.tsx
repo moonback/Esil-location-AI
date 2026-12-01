@@ -31,7 +31,7 @@ export function PeriodFields({ idPrefix = "period" }: { idPrefix?: string }) {
 
   function choose(date: Date) {
     const value = toISODate(date);
-    if (!startDate || (startDate && endDate) || value < startDate) {
+    if (!startDate || (endDate && endDate !== startDate) || value < startDate) {
       cartActions.setPeriod(value, value);
       return;
     }
