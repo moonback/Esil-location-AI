@@ -48,9 +48,13 @@ export async function syncSearchConsole(db: SupabaseClient<Database>): Promise<S
   if (!config) return { ok: false, error: "Search Console non configurée (GSC_SERVICE_ACCOUNT_EMAIL, GSC_SERVICE_ACCOUNT_PRIVATE_KEY, GSC_SITE_URL)." };
   try {
     const { current, previous } = gscPeriods();
-    // Re-fetch the last 3 known days (Google revises recent data), else both comparison windows.
-    const { data: last } = await db.from("seo_search_console_daily").select("date").order("date", { ascending: false }).limit(1).maybeSingle();
-    const refetchFrom = last?.date ? new Date(Date.parse(last.date) - 3 * 86_400_000).toISOString().slice(0, 10) : previous.start;
+    // Resume from the last *completed* sync (minus 3 days Google may revise), else both comparison windows.
+    // Not max(date): the API sorts rows by clicks, so a partial sync can leave gaps behind the newest date.
+    const { data: lastSync } = await db.from("seo_agent_events").select("metadata").eq("event_type", "search_console_sync_completed").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    const lastEnd = (lastSync?.metadata as { end?: unknown } | null)?.end;
+    const refetchFrom = typeof lastEnd === "string" && /^\d{4}-\d{2}-\d{2}$/.test(lastEnd)
+      ? new Date(Date.parse(lastEnd) - 3 * 86_400_000).toISOString().slice(0, 10)
+      : previous.start;
     const period = { start: refetchFrom > previous.start ? refetchFrom : previous.start, end: current.end };
     if (period.start > period.end) return { ok: true, rows: 0, period };
 
@@ -72,9 +76,13 @@ export async function syncSearchConsole(db: SupabaseClient<Database>): Promise<S
         if (error) throw new Error(`Enregistrement Search Console impossible : ${error.message}`);
       }
       rows += batch.length;
-      if (batch.length < ROW_LIMIT) break;
+      if (batch.length < ROW_LIMIT) {
+        // Only a complete import moves the resume point forward.
+        await db.from("seo_agent_events").insert({ event_type: "search_console_sync_completed", status: "success", message: `Search Console : ${rows} ligne(s) du ${period.start} au ${period.end}.`, metadata: { start: period.start, end: period.end, rows } });
+        return { ok: true, rows, period };
+      }
     }
-    return { ok: true, rows, period };
+    return { ok: false, error: `Import Search Console incomplet (plus de ${MAX_PAGES * ROW_LIMIT} lignes) : la période sera reprise au prochain passage.` };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "Synchronisation Search Console impossible." };
   }
