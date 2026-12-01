@@ -5,6 +5,7 @@ import type { Database } from "@/types/database";
 import type { EricToolName } from "@/lib/eric/config";
 import { findGuide } from "@/lib/eric/guides";
 import { plainText } from "@/lib/seo/audit";
+import { searchProductsSemantically } from "@/lib/products/semantic-search";
 
 type Db = SupabaseClient<Database>;
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date attendue au format AAAA-MM-JJ.");
@@ -36,10 +37,40 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
   const args = parsed.data as Record<string,string|undefined>;
   switch (name) {
     case "chercher_produit": {
-      const pattern = `%${args.requete!.replace(/[%_\\]/g,c=>`\\${c}`)}%`;
-      const {data,error}=await db.from("products").select("name,slug,stock_quantity,daily_price_cents,is_active,categories(name)").ilike("name",pattern).order("is_active",{ascending:false}).limit(6);
-      if(error)return {erreur:"Recherche impossible pour le moment."};
-      return {resultats:data.map(p=>({nom:p.name,slug:p.slug,categorie:(Array.isArray(p.categories)?p.categories[0]:p.categories)?.name??null,stock:p.stock_quantity,prixParJour:p.daily_price_cents>0?euros(p.daily_price_cents):"sur devis",visibleSurLeSite:p.is_active}))};
+      try {
+        const products = await searchProductsSemantically(db, args.requete!, 6);
+        return {
+          modeRecherche: "vectorielle + textuelle",
+          resultats: products.map((product) => ({
+            nom: product.name,
+            slug: product.slug,
+            categorie: product.category_name,
+            pertinence: Math.round(product.relevance * 100),
+            stock: product.stock_quantity,
+            prixParJour: product.daily_price_cents > 0 ? euros(product.daily_price_cents) : "sur devis",
+            visibleSurLeSite: product.is_active,
+            resume: plainText(product.short_description ?? product.description ?? "").slice(0, 350),
+          })),
+          conseil: "La pertinence sémantique ne garantit pas la disponibilité. Utilise disponibilite pour vérifier les quantités sur les dates demandées.",
+        };
+      } catch {
+        const escaped = args.requete!.replace(/[%_\\]/g, (character) => `\\${character}`);
+        const { data, error } = await db.from("products")
+          .select("name,slug,short_description,stock_quantity,daily_price_cents,is_active,categories(name)")
+          .or(`name.ilike.%${escaped}%,short_description.ilike.%${escaped}%`)
+          .order("is_active", { ascending: false }).limit(6);
+        if (error) return { erreur: "Recherche du catalogue impossible pour le moment." };
+        return {
+          modeRecherche: "textuelle (secours)",
+          resultats: (data ?? []).map((product) => ({
+            nom: product.name, slug: product.slug,
+            categorie: (Array.isArray(product.categories) ? product.categories[0] : product.categories)?.name ?? null,
+            stock: product.stock_quantity,
+            prixParJour: product.daily_price_cents > 0 ? euros(product.daily_price_cents) : "sur devis",
+            visibleSurLeSite: product.is_active,
+          })),
+        };
+      }
     }
     case "fiche_produit": {
       const {data}=await db.from("products").select("name,slug,short_description,description,features,stock_quantity,daily_price_cents,is_active,categories(name)").eq("slug",args.slug!).maybeSingle();

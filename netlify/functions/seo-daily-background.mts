@@ -1,4 +1,4 @@
-export default async (request: Request) => {
+const handler = async (request: Request) => {
   const expected = process.env.CRON_SECRET;
   const supplied = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   if (!expected || supplied !== expected) {
@@ -22,6 +22,8 @@ export default async (request: Request) => {
     throw new Error(`SEO cron endpoint returned HTTP ${response.status}.`);
   }
 };
+
+export default handler;
 
 export const config = {
   background: true,

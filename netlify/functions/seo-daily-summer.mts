@@ -1,4 +1,4 @@
-export default async () => {
+const handler = async () => {
   const parisHour = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Europe/Paris",
     hour: "2-digit",
@@ -17,5 +17,7 @@ export default async () => {
   });
   if (!response.ok) throw new Error(`Could not start SEO background job: HTTP ${response.status}.`);
 };
+
+export default handler;
 
 export const config = { schedule: "0 6 * * *" };

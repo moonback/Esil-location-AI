@@ -1,6 +1,8 @@
 import { Headset, KeyRound, Timer, Wallet } from "lucide-react";
 import { EricSettingsForm } from "@/components/admin/eric-settings-form";
 import { EricActionQueue } from "@/components/admin/eric-action-queue";
+import { EricProductVectorIndexer } from "@/components/admin/eric-product-vector-indexer";
+import { getProductEmbeddingModels, getProductEmbeddingStats } from "@/app/actions/product-embeddings";
 import { AdminHeader, DataTable, Panel } from "@/components/admin/ui";
 import { monthlySpend, monthStartUtc, sessionMinutes } from "@/lib/eric/budget";
 import { ERIC_DEFAULT_MODEL, ERIC_TOOLS, isEricToolName } from "@/lib/eric/config";
@@ -14,10 +16,12 @@ const END_REASON: Record<string, string> = { user: "Raccroché", timeout: "Duré
 
 export default async function AdminEricPage() {
   const db = await createClient();
-  const [settings, { data: sessions }, { data: month }] = await Promise.all([
+  const [settings, { data: sessions }, { data: month }, vectorStats, embeddingModels] = await Promise.all([
     getEricSettings(db),
     db.from("eric_sessions").select("id, admin_id, page_path, started_at, duration_seconds, tools_used, estimated_cost_eur, end_reason").order("started_at", { ascending: false }).limit(20),
     db.from("eric_sessions").select("started_at, ended_at, max_minutes, estimated_cost_eur").gte("started_at", monthStartUtc()),
+    getProductEmbeddingStats(),
+    getProductEmbeddingModels(),
   ]);
 
   if (!settings) {
@@ -96,8 +100,13 @@ export default async function AdminEricPage() {
         </Panel>
       </div>
 
+      <Panel title="Recherche vectorielle du catalogue" className="mt-6">
+        <p className="text-muted-foreground mb-4 text-sm">La recherche sémantique permet à Eric de retrouver du matériel à partir d&apos;un usage, d&apos;un besoin ou de synonymes, même sans reprendre le nom exact du produit.</p>
+        <EricProductVectorIndexer stats={vectorStats} models={embeddingModels.models} modelsError={embeddingModels.ok ? undefined : embeddingModels.error} />
+      </Panel>
+
       <Panel title="Actions préparées par Eric" className="mt-6">
-        <p className="text-muted-foreground mb-4 text-sm">Eric peut préparer certaines opérations, mais rien n'est exécuté sans validation explicite ici. Les propositions expirent après 15 minutes. La confirmation d'une location relance le contrôle de stock côté base de données.</p>
+        <p className="text-muted-foreground mb-4 text-sm">Eric peut préparer certaines opérations, mais rien n&apos;est exécuté sans validation explicite ici. Les propositions expirent après 15 minutes. La confirmation d&apos;une location relance le contrôle de stock côté base de données.</p>
         <EricActionQueue initialItems={actionRequests ?? []} />
       </Panel>
 
@@ -121,7 +130,7 @@ export default async function AdminEricPage() {
       </Panel>
 
       <Panel title="Dernières sessions" className="mt-6">
-        <DataTable head={["Date", "Administrateur", "Page", "Durée", "Outils", "Coût estimé", "Fin"]} empty={sessions?.length ? undefined : "Aucune session pour l'instant."}>
+        <DataTable head={["Date", "Administrateur", "Page", "Durée", "Outils", "Coût estimé", "Fin"]} empty={sessions?.length ? undefined : "Aucune session pour l&apos;instant."}>
           {(sessions ?? []).map((session) => {
             const seconds = session.duration_seconds;
             return (
