@@ -264,6 +264,18 @@ sequenceDiagram
 Les outils sont organisés par catégories et leur accès peut être configuré dans `/admin/eric`.
 
 - **Catalogue** : `chercher_produit`, `fiche_produit`, `disponibilite`.
+
+#### Recherche vectorielle du catalogue
+
+L'outil `chercher_produit` utilise une recherche hybride **vectorielle + textuelle** pour retrouver le matériel à partir d'un besoin, d'un usage, de synonymes ou de caractéristiques, même lorsque la demande ne reprend pas le nom exact du produit.
+
+- Les embeddings sont générés avec Gemini `gemini-embedding-001` (768 dimensions) et stockés dans Supabase avec `pgvector`.
+- Les recherches combinent similarité vectorielle, recherche plein texte en français et correspondance exacte du nom.
+- Les changements de nom, description, caractéristiques, catégorie ou visibilité alimentent automatiquement une file d'indexation.
+- La page `/admin/eric` affiche le nombre de produits indexés et en attente et permet de lancer le traitement par lots.
+- La recherche vectorielle ne remplace jamais le contrôle métier de disponibilité : Eric doit appeler `disponibilite` pour confirmer les quantités sur une période.
+
+Migration : `20261201000023_product_vector_search.sql`. La clé serveur `GEMINI_API_KEY` existante est réutilisée ; aucune clé supplémentaire n'est requise.
 - **Administration** : `resume_tableau_de_bord`, `guide_admin`, `etat_seo`.
 - **Demandes et devis** : `rechercher_demande`, `rechercher_devis`.
 - **Locations et stocks** : `rechercher_location`, `planning_locations`, `historique_stock`.
