@@ -43,6 +43,8 @@ export default async function EditProductPage({ params }: PageProps<"/admin/prod
               slug: product.slug,
               short_description: product.short_description ?? "",
               description: product.description ?? "",
+              seo_title: product.seo_title ?? "",
+              seo_description: product.seo_description ?? "",
               features,
               daily_price_cents: product.daily_price_cents,
               stock_quantity: product.stock_quantity,
