@@ -551,6 +551,12 @@ Les migrations sont appliquées dans l'ordre chronologique :
 | `20261201000015_seo_runs_queued.sql` | Statut `queued` des audits lancés en arrière-plan |
 | `20261201000016_seo_keywords.sql` | Mot-clé principal et mots-clés des produits, propositions de mots-clés |
 | `20261201000017_eric_assistant.sql` | Réglages et journal des sessions de l'assistant vocal Eric |
+| `20261201000018_eric_operational_tools.sql` | Outils opérationnels en lecture seule pour Eric |
+| `20261201000019_eric_action_approvals.sql` | File de propositions d'actions avec expiration et RLS |
+| `20261201000020_eric_create_quote_draft.sql` | Création atomique d'un devis brouillon après approbation |
+| `20261201000021_eric_approval_tools.sql` | Activation des outils de proposition dans les réglages d'Eric |
+| `20261201000022_eric_secure_approval_rpcs.sql` | Transitions sécurisées de la file d'approbation par RPC |
+| `20261201000023_product_vector_search.sql` | Embeddings produits, file d'indexation, pgvector et recherche hybride |
 
 Une migration déjà appliquée ne doit pas être modifiée rétroactivement sur un environnement partagé : ajouter une nouvelle migration pour toute évolution du schéma.
 
