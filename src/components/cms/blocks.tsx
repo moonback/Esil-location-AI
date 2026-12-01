@@ -312,6 +312,83 @@ async function BlockView({ block, first }: { block: Block; first: boolean }) {
         </section>
       );
 
+    case "beforeAfter":
+      return (
+        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="bg-linen scroll-mt-20 py-16 sm:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            {block.title && <SectionHead id={titleId} title={block.title} />}
+            {block.text && <p className="text-muted-foreground mb-8 max-w-3xl leading-7">{block.text}</p>}
+            <div className="grid gap-5 md:grid-cols-2">
+              <figure className="surface-panel overflow-hidden p-3">
+                <div className="relative aspect-[4/3] overflow-hidden rounded-lg"><Picture image={block.before_image} sizes="(min-width: 768px) 50vw, 100vw" /></div>
+                <figcaption className="px-2 pt-3 text-sm font-medium">{block.before_caption || "Avant"}</figcaption>
+              </figure>
+              <figure className="surface-panel overflow-hidden p-3">
+                <div className="relative aspect-[4/3] overflow-hidden rounded-lg"><Picture image={block.after_image} sizes="(min-width: 768px) 50vw, 100vw" /></div>
+                <figcaption className="px-2 pt-3 text-sm font-medium">{block.after_caption || "Après"}</figcaption>
+              </figure>
+            </div>
+            {block.cta_label && block.cta_href && <div className="mt-8 text-center"><Button asChild size="lg"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button></div>}
+          </div>
+        </section>
+      );
+
+    case "thematic": {
+      const products = await getProductsByIds(block.product_ids);
+      if (!products.length) return null;
+      return (
+        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="scroll-mt-20 py-16 sm:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            {block.title && <SectionHead id={titleId} title={block.title} />}
+            {block.text && <p className="text-muted-foreground mb-8 max-w-3xl leading-7">{block.text}</p>}
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{products.map((product) => <ProductCard key={product.id} product={product} />)}</div>
+            {block.cta_label && block.cta_href && <div className="mt-8 text-center"><Button asChild size="lg" variant="outline"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button></div>}
+          </div>
+        </section>
+      );
+    }
+
+    case "process":
+      return (
+        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="bg-ink text-paper scroll-mt-20 py-16 sm:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            {block.title && <h2 id={titleId} className="text-center text-3xl sm:text-4xl">{block.title}</h2>}
+            {block.text && <p className="text-paper/70 mx-auto mt-4 max-w-2xl text-center leading-7">{block.text}</p>}
+            <ol className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+              {block.items.map((item, i) => {
+                const Icon = ICONS[item.icon];
+                return <li key={i} className="relative rounded-2xl border border-white/10 bg-white/[0.04] p-6">
+                  <div className="flex items-center justify-between"><span className="text-brass text-sm font-semibold tracking-widest">ÉTAPE {String(i + 1).padStart(2, "0")}</span><Icon className="text-brass size-5" aria-hidden /></div>
+                  <h3 className="mt-5 font-sans text-lg font-semibold">{item.title}</h3>
+                  {item.text && <p className="text-paper/70 mt-2 text-sm leading-6">{item.text}</p>}
+                </li>;
+              })}
+            </ol>
+          </div>
+        </section>
+      );
+
+    case "services":
+      return (
+        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="bg-linen scroll-mt-20 py-16 sm:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            {block.title && <SectionHead id={titleId} title={block.title} />}
+            {block.text && <p className="text-muted-foreground mb-8 max-w-3xl leading-7">{block.text}</p>}
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {block.items.map((item, i) => {
+                const Icon = ICONS[item.icon];
+                return <li key={i} className="surface-panel h-full p-6 transition-all duration-300 hover:-translate-y-0.5 hover:border-brass/50">
+                  <span className="grid size-11 place-items-center rounded-xl bg-ink text-brass"><Icon className="size-5" aria-hidden /></span>
+                  <h3 className="mt-4 font-sans text-lg font-semibold">{item.title}</h3>
+                  {item.text && <p className="text-muted-foreground mt-2 text-sm leading-6">{item.text}</p>}
+                </li>;
+              })}
+            </ul>
+            {block.cta_label && block.cta_href && <div className="mt-8"><Button asChild size="lg"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button></div>}
+          </div>
+        </section>
+      );
+
     case "testimonials": {
       const items = await getTestimonials(block.limit);
       if (!items.length) return null;
