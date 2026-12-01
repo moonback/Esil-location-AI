@@ -54,7 +54,7 @@ Constats à traiter pendant l'audit initial :
 - les métadonnées des fiches produits sont actuellement dérivées de `name` et `short_description` ; il n'existe pas, dans le schéma produit inspecté, de champs dédiés `seo_title` / `seo_description` ;
 - les pages produits contiennent déjà un JSON-LD de base, à enrichir et valider sans créer de données commerciales fictives ;
 - le sitemap expose les produits actifs et les catégories sous forme d'URL de catalogue avec paramètre ; il faudra vérifier les URL réellement canoniques et décider si des pages dédiées de catégories existent avant de modifier le sitemap ;
-- le dépôt ne déclare pas encore de fournisseur LLM, de connexion Search Console ni de service de tâches SEO.
+- le dépôt ne déclare pas encore de connexion Search Console ni de service de tâches SEO ; le fournisseur IA retenu pour cette évolution est OpenRouter.
 
 Ces constats proviennent du code consulté sur `main`. Ils devront être revalidés au début du développement, car le dépôt peut évoluer.
 
@@ -114,7 +114,7 @@ Si l'hébergement final n'est pas Vercel, conserver le même orchestrateur et re
 - `src/lib/seo/crawler.ts` : vérification HTTP des pages du propre domaine uniquement.
 - `src/lib/seo/rules/` : règles SEO déterministes, indépendantes du LLM.
 - `src/lib/seo/search-console.ts` : client Google Search Console.
-- `src/lib/seo/llm.ts` : fournisseur IA derrière une interface, avec sortie JSON validée par Zod.
+- `src/lib/seo/openrouter.ts` : client serveur OpenRouter, modèle choisi dans `/admin/seo`, sortie JSON validée par Zod ; la clé reste dans `OPENROUTER_API_KEY`.
 - `src/lib/seo/orchestrator.ts` : séquence des tâches, priorités et quotas.
 - `src/lib/seo/proposals.ts` : création, approbation, rejet et application des propositions.
 - `src/app/api/cron/seo/route.ts` : point d'entrée cron protégé.
@@ -138,7 +138,7 @@ Configuration globale, une seule ligne active :
 - domaine public autorisé ;
 - activation/désactivation des runs automatiques ;
 - heure et fuseau de planification ;
-- fournisseur et modèle IA (identifiant seulement, jamais la clé) ;
+- fournisseur OpenRouter et modèle sélectionné dans l'administration (identifiant uniquement, jamais la clé) ;
 - budgets quotidiens : nombre maximum de fiches analysées, appels IA et tokens ;
 - état de connexion Search Console ;
 - seuils et règles de validation.
@@ -384,7 +384,7 @@ Chaque proposition doit afficher :
 - confirmer l'hébergeur et le domaine de production ;
 - valider les routes de catégories et leurs canonicals ;
 - établir une baseline SEO ;
-- confirmer le modèle de coût et le fournisseur IA.
+- fournisseur retenu : OpenRouter ; modèle sélectionnable dans l'administration ; définir le plafond de dépense et les limites de consommation.
 
 **Livrable :** rapport d'audit et architecture confirmée.
 
@@ -496,7 +496,7 @@ Exécuter les commandes documentées par le dépôt :
 
 ## 10. Coûts et maîtrise du budget
 
-Les coûts dépendent du nombre de fiches, du fournisseur IA, de l'hébergement et des quotas Google. Ne pas engager d'abonnement ni activer une facturation avant d'avoir choisi les fournisseurs et vérifié les tarifs actuels.
+Les coûts dépendent du nombre de fiches, du modèle OpenRouter sélectionné, de l'hébergement et des quotas Google. Configurer des limites de dépense côté OpenRouter et limiter le nombre de fiches traitées par exécution.
 
 Mesures de maîtrise :
 
@@ -519,8 +519,8 @@ Les coûts fixes potentiels sont l'hébergement/cron et éventuellement la base 
 Noms proposés, à adapter à la solution d'hébergement retenue :
 
 - `SEO_CRON_SECRET` : authentifier le déclencheur cloud ;
-- `SEO_LLM_PROVIDER` et `SEO_LLM_MODEL` : configuration du modèle ;
-- `SEO_LLM_API_KEY` : clé fournisseur, serveur uniquement ;
+- `OPENROUTER_API_KEY` : clé OpenRouter, serveur uniquement ;
+- `seo_settings.openrouter_model` : identifiant du modèle choisi depuis `/admin/seo` ;
 - `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET` : OAuth ;
 - `SEO_TOKEN_ENCRYPTION_KEY` : chiffrement des jetons persistés si non stockés dans un coffre externe.
 
@@ -561,8 +561,8 @@ Un rapport du lendemain peut confirmer que le crawl, l'audit et les propositions
 1. Domaine canonique de production exact (avec ou sans `www`).
 2. Hébergeur actuel (Vercel ou autre) et possibilité d'y configurer un cron.
 3. Compte Google ayant accès à la propriété Search Console.
-4. Fournisseur IA et budget mensuel plafond.
+4. Budget mensuel plafond OpenRouter et modèle par défaut à utiliser.
 5. Volume approximatif de produits actifs.
 6. Validation du workflow : l'agent peut analyser et proposer sans intervention, mais toute modification publiée nécessite l'approbation d'un administrateur.
 
-**Décision par défaut recommandée :** démarrer en mode suggestions uniquement, sans publication automatique ; activer d'abord l'audit technique sans IA ; ajouter ensuite les propositions IA ; connecter Search Console ; enfin planifier le run quotidien.
+**Décision prise :** OpenRouter est le fournisseur IA ; le modèle est sélectionnable dans `/admin/seo`. Démarrer en mode suggestions uniquement, sans publication automatique ; connecter Search Console ; enfin planifier le run quotidien.
