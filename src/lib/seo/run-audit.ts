@@ -6,7 +6,7 @@ import type { Database } from "@/types/database";
 import { fail, type ActionResult } from "@/lib/errors";
 import { auditProductSeo, hashSeoProductSource, type SeoProductInput } from "@/lib/seo/audit";
 import { publicEnv } from "@/lib/env";
-import { generateOpenRouterSeoSuggestions } from "@/lib/seo/openrouter";
+import { estimateOpenRouterRequestMaxCostUsd, generateOpenRouterSeoSuggestions } from "@/lib/seo/openrouter";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function executeSeoAudit(
@@ -48,10 +48,15 @@ export async function executeSeoAudit(
         // Fail closed for AI calls when a current currency conversion is unavailable.
       }
     }
+    let maxRequestCostEur: number | null = null;
+    if (process.env.OPENROUTER_API_KEY && usdToEurRate !== null) {
+      const maxRequestCostUsd = await estimateOpenRouterRequestMaxCostUsd(settings.openrouter_model);
+      if (maxRequestCostUsd !== null) maxRequestCostEur = maxRequestCostUsd * usdToEurRate;
+    }
     const maxAiCallsPerRun = 5;
-    const reservePerAiCallEur = 0.20;
     let aiCallsThisRun = 0;
-    let budgetBlocked = monthlySpendEur + reservePerAiCallEur > monthlyBudgetEur;
+    let budgetBlocked = Boolean(process.env.OPENROUTER_API_KEY) &&
+      (maxRequestCostEur === null || monthlySpendEur + maxRequestCostEur > monthlyBudgetEur);
     const { data: activeCategories, error: categoriesError } = await db.from("categories").select("id").eq("is_active", true);
     if (categoriesError) throw categoriesError;
     const categoryIds = (activeCategories ?? []).map((category) => category.id);
@@ -75,7 +80,7 @@ export async function executeSeoAudit(
       };
       const audit = auditProductSeo(normalized);
       let aiSuggestions: typeof audit.suggestions = [];
-      if (process.env.OPENROUTER_API_KEY && usdToEurRate !== null && !budgetBlocked && aiCallsThisRun < maxAiCallsPerRun) {
+      if (process.env.OPENROUTER_API_KEY && usdToEurRate !== null && maxRequestCostEur !== null && !budgetBlocked && aiCallsThisRun < maxAiCallsPerRun) {
         const { data: reservationId, error: reservationError } = await db.rpc("reserve_seo_ai_usage", {
           p_run_id: run.id,
           p_product_id: product.id,
@@ -127,7 +132,7 @@ export async function executeSeoAudit(
             if (aiResult.warning) aiFailures += 1;
             if (aiResult.costUsd > 0) aiCallsThisRun += 1;
             monthlySpendEur += costEur;
-            budgetBlocked = monthlySpendEur + reservePerAiCallEur > monthlyBudgetEur;
+            budgetBlocked = maxRequestCostEur === null || monthlySpendEur + maxRequestCostEur > monthlyBudgetEur;
           }
         }
       }
@@ -191,6 +196,7 @@ export async function executeSeoAudit(
         ai_budget_blocked: budgetBlocked,
         ai_calls_this_run: aiCallsThisRun,
         ai_max_calls_per_run: maxAiCallsPerRun,
+        ai_max_request_cost_eur: maxRequestCostEur,
         ai_currency_rate_available: usdToEurRate !== null,
         publication: "manual_approval_required",
       },
