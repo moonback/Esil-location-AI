@@ -320,11 +320,11 @@ async function BlockView({ block, first }: { block: Block; first: boolean }) {
             {block.text && <p className="text-muted-foreground mb-8 max-w-3xl leading-7">{block.text}</p>}
             <div className="grid gap-5 md:grid-cols-2">
               <figure className="surface-panel overflow-hidden p-3">
-                <div className="relative aspect-[4/3] overflow-hidden rounded-lg"><Picture image={block.before_image} sizes="(min-width: 768px) 50vw, 100vw" /></div>
+                <div className="bg-card relative aspect-[4/3] overflow-hidden rounded-lg">{block.before_image ? <Picture image={block.before_image} sizes="(min-width: 768px) 50vw, 100vw" /> : <div className="text-muted-foreground grid h-full place-items-center text-sm">Photo avant à ajouter</div>}</div>
                 <figcaption className="px-2 pt-3 text-sm font-medium">{block.before_caption || "Avant"}</figcaption>
               </figure>
               <figure className="surface-panel overflow-hidden p-3">
-                <div className="relative aspect-[4/3] overflow-hidden rounded-lg"><Picture image={block.after_image} sizes="(min-width: 768px) 50vw, 100vw" /></div>
+                <div className="bg-card relative aspect-[4/3] overflow-hidden rounded-lg">{block.after_image ? <Picture image={block.after_image} sizes="(min-width: 768px) 50vw, 100vw" /> : <div className="text-muted-foreground grid h-full place-items-center text-sm">Photo après à ajouter</div>}</div>
                 <figcaption className="px-2 pt-3 text-sm font-medium">{block.after_caption || "Après"}</figcaption>
               </figure>
             </div>
