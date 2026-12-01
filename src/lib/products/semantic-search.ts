@@ -13,7 +13,7 @@ export function productContentHash(content: string): string {
 
 export async function searchProductsSemantically(db: Db, query: string, limit = 6) {
   const vector = await embedProductQuery(query);
-  const client = db as unknown as SupabaseClient<any>;
+  const client = db as unknown as SupabaseClient;
   const { data, error } = await client.rpc("search_products_semantic", {
     p_query: query,
     p_embedding: `[${vector.join(",")}]`,
