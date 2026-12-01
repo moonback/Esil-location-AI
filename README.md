@@ -44,6 +44,7 @@
 - [Installation](#-installation)
 - [Configuration](#-configuration)
 - [Commandes disponibles](#-commandes-disponibles)
+- [Captures d'écran](#-captures-décran)
 - [Tests et qualité](#-tests-et-qualité)
 - [Import WooCommerce](#-import-woocommerce)
 - [Déploiement en production](#-déploiement-en-production)
@@ -785,6 +786,55 @@ npm run typecheck
 ```
 
 Vérifier le diff généré avant de le committer.
+
+## 📸 Captures d'écran
+
+Le dépôt fournit un script Playwright pour générer automatiquement des captures pleine page des principaux écrans de l'application.
+
+### Prérequis
+
+- Démarrer l'application avec `npm run dev`.
+- Installer Chromium pour Playwright (à faire une fois) :
+
+```bash
+npx playwright install chromium
+```
+
+### Lancer les captures
+
+Dans un second terminal :
+
+```bash
+npm run screenshots
+```
+
+Par défaut, le script utilise `http://localhost:3000` et enregistre les images PNG dans `artifacts/screenshots/`. Le dossier est créé automatiquement. Les routes publiques, les écrans du compte et les écrans d'administration statiques sont inclus dans la liste par défaut.
+
+### Personnaliser l'exécution
+
+Capturer des routes supplémentaires ou remplacer la liste par défaut :
+
+```bash
+npm run screenshots -- --routes "/produits/mon-produit /blog/mon-article"
+```
+
+Définir une autre URL de base ou un autre dossier de sortie :
+
+```bash
+npm run screenshots -- --base-url "https://staging.exemple.fr" --output "artifacts/staging"
+```
+
+Les mêmes paramètres peuvent être fournis via les variables d'environnement `SCREENSHOT_BASE_URL`, `SCREENSHOT_OUTPUT` et `SCREENSHOT_ROUTES`.
+
+Pour les pages nécessitant une authentification, fournir un état de session Playwright au format `storageState` :
+
+```bash
+npm run screenshots -- --storage-state "./playwright/.auth/admin.json"
+```
+
+La variable d'environnement équivalente est `SCREENSHOT_STORAGE_STATE`. Le fichier d'état de session contient des informations sensibles : ne pas le committer ni le partager.
+
+Le script utilise Chromium, capture chaque route en pleine hauteur et signale les routes en échec avec un code de sortie non nul. Les pages dynamiques nécessitant un identifiant réel doivent être ajoutées explicitement avec `--routes`. Les captures ne remplacent pas les tests fonctionnels et doivent être générées contre un environnement de test approprié.
 
 ## 🧪 Tests et qualité
 
