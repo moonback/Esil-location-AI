@@ -1,6 +1,6 @@
 export default async (request: Request) => {
   const expected = process.env.CRON_SECRET;
-  const supplied = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "") ?? "";
+  const supplied = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   if (!expected || supplied !== expected) {
     console.error("[seo-cron] Rejected unauthorized background invocation.");
     return;
