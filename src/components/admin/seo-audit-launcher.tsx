@@ -1,0 +1,153 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { CheckCircle2, FileSearch, Loader2 } from "lucide-react";
+import { getLatestSeoAuditProgress, runSeoAudit } from "@/app/actions/admin-seo";
+import { Button } from "@/components/ui/button";
+
+type Progress = {
+  status: string;
+  productsDiscovered: number;
+  productsAudited: number;
+  findingsCount: number;
+  proposalsCount: number;
+};
+
+type Props = {
+  placement: "header" | "proposals";
+};
+
+export function SeoAuditLauncher({ placement }: Props) {
+  const router = useRouter();
+  const [running, setRunning] = useState(false);
+  const [progress, setProgress] = useState<Progress | null>(null);
+  const seenRunningRef = useRef(false);
+
+  useEffect(() => {
+    if (!running) return;
+
+    let cancelled = false;
+    let polling = false;
+
+    const refreshProgress = async () => {
+      if (polling || cancelled) return;
+      polling = true;
+      try {
+        const result = await getLatestSeoAuditProgress();
+        if (!cancelled && result.ok) {
+          const next = result.data;
+          if (next.status === "running") {
+            seenRunningRef.current = true;
+            setProgress(next);
+          } else if (seenRunningRef.current && (next.status === "completed" || next.status === "failed")) {
+            setProgress(next);
+          }
+        }
+      } catch {
+        // The audit action remains authoritative; a missed poll is retried.
+      } finally {
+        polling = false;
+      }
+    };
+
+    void refreshProgress();
+    const interval = window.setInterval(() => void refreshProgress(), 1200);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [running]);
+
+  const launch = async () => {
+    if (running) return;
+    seenRunningRef.current = false;
+    setProgress({
+      status: "running",
+      productsDiscovered: 0,
+      productsAudited: 0,
+      findingsCount: 0,
+      proposalsCount: 0,
+    });
+    setRunning(true);
+
+    try {
+      const result = await runSeoAudit();
+      if (!result.ok) {
+        toast.error(result.error);
+        setProgress((current) => current ? { ...current, status: "failed" } : null);
+      } else {
+        toast.success(result.message ?? "Audit SEO terminé.");
+        setProgress((current) => current ? { ...current, status: "completed" } : {
+          status: "completed",
+          productsDiscovered: 0,
+          productsAudited: 0,
+          findingsCount: 0,
+          proposalsCount: 0,
+        });
+      }
+      router.refresh();
+    } catch {
+      toast.error("Impossible de lancer l'audit SEO.");
+      setProgress((current) => current ? { ...current, status: "failed" } : null);
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  const discovered = progress?.productsDiscovered ?? 0;
+  const audited = progress?.productsAudited ?? 0;
+  const percent = progress?.status === "completed"
+    ? 100
+    : discovered > 0
+      ? Math.min(100, Math.round((audited / discovered) * 100))
+      : 0;
+  const finished = progress?.status === "completed" || progress?.status === "failed";
+
+  return (
+    <div className={placement === "header" ? "flex min-w-0 flex-col items-stretch gap-2" : "flex min-w-0 flex-col items-stretch gap-3"}>
+      <Button
+        type="button"
+        size="lg"
+        variant={placement === "header" ? "default" : "outline"}
+        onClick={launch}
+        disabled={running}
+      >
+        {running ? <Loader2 className="animate-spin" /> : finished && progress?.status === "completed" ? <CheckCircle2 /> : <FileSearch />}
+        {running ? "Audit en cours…" : placement === "header" ? "Lancer un audit" : "Relancer un audit"}
+      </Button>
+
+      {progress ? (
+        <div className="w-full min-w-48 space-y-1.5" aria-live="polite">
+          <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+            <span>
+              {running
+                ? discovered > 0 ? `Analyse des fiches : ${audited}/${discovered}` : "Préparation de l'audit…"
+                : progress.status === "completed" ? "Audit terminé" : progress.status === "failed" ? "Audit interrompu" : "Progression de l'audit"}
+            </span>
+            <span className="tabular-nums">{discovered > 0 || finished ? `${percent}%` : "…"}</span>
+          </div>
+          <div
+            className="h-2 overflow-hidden rounded-full bg-muted"
+            role="progressbar"
+            aria-label="Progression de l'audit SEO"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent}
+          >
+            <div
+              className={`h-full rounded-full transition-[width] duration-500 ${progress.status === "failed" ? "bg-destructive" : "bg-brass"} ${running && discovered === 0 ? "w-1/3 animate-pulse" : ""}`}
+              style={running && discovered === 0 ? undefined : { width: `${percent}%` }}
+            />
+          </div>
+          {discovered > 0 ? (
+            <p className="text-xs text-muted-foreground">
+              {audited} fiche(s) analysée(s) · {progress.findingsCount} constat(s) · {progress.proposalsCount} proposition(s)
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
