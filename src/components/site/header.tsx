@@ -5,20 +5,21 @@ import { CartLink } from "@/components/cart/cart-link";
 import { getCurrentUser } from "@/lib/auth";
 import { getNavigation } from "@/lib/data/navigation";
 import { getSettings } from "@/lib/data/settings";
+import { AnimatedBrand } from "./animated-brand";
 import { InstantSearch } from "./instant-search";
-import { Logo } from "./logo";
 import { MegaMenu } from "./mega-menu";
 import { MobileMenu } from "./mobile-menu";
 
 export async function SiteHeader() {
   const [session, nav, settings] = await Promise.all([getCurrentUser(), getNavigation(), getSettings()]);
   const isAdmin = session?.profile.role === "admin";
+  const companyName = settings.company_name || "ESIL-LOCATION";
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#11100e]/95 text-[#fffefa] shadow-[0_8px_32px_rgba(0,0,0,0.16)] backdrop-blur-2xl">
       <div className="mx-auto flex h-[4.5rem] max-w-[1480px] items-center gap-3 px-4 sm:px-6 lg:gap-7 xl:px-9">
-        <MobileMenu items={nav.main} signedIn={!!session} isAdmin={isAdmin} companyName={settings.company_name} logoUrl={settings.logo_url} />
-        <Logo className="shrink-0" />
+        <MobileMenu items={nav.main} signedIn={!!session} isAdmin={isAdmin} companyName={companyName} logoUrl={settings.logo_url} />
+        <AnimatedBrand name={companyName} className="shrink-0" />
         <div className="hidden min-w-0 flex-1 xl:block">
           <MegaMenu items={nav.main} />
         </div>
