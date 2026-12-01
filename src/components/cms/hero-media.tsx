@@ -31,7 +31,8 @@ export function HeroMedia({ images, video, autoplay, interval, priority = false 
   const next = () => setActive((current) => (current + 1) % count);
 
   return (
-    <div className="absolute inset-0 -z-20 overflow-hidden bg-ink" aria-label="Médias du bandeau principal">
+    <>
+      <div className="absolute inset-0 -z-20 overflow-hidden bg-ink" aria-label="Médias du bandeau principal">
       {images.map((image, index) => <div key={image.url + index} className={"absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none " + (active === index ? "opacity-60" : "opacity-0")}>
         <Image src={image.url} alt={image.alt} fill sizes="100vw" priority={priority && index === 0} className="object-cover" style={{ objectPosition: image.focus }} />
       </div>)}
@@ -46,5 +47,6 @@ export function HeroMedia({ images, video, autoplay, interval, priority = false 
       </div>
       <button type="button" onClick={next} aria-label="Média suivant" className="grid size-9 place-items-center rounded-full border border-white/50 bg-black/25 text-white backdrop-blur transition-colors hover:bg-black/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><ChevronRight className="size-5" /></button>
     </div>}
+    </>
   );
 }
