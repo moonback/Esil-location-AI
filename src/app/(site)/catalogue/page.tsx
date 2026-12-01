@@ -124,14 +124,14 @@ export default async function CataloguePage({ searchParams }: { searchParams: Se
 
       <div className="mx-auto max-w-[1320px] px-4 py-10 sm:px-6 lg:py-12">
         <MobileCatalogueDrawer>
-        <form action="/catalogue" className="mb-9 grid gap-3 rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-4 shadow-[0_6px_24px_rgba(27,24,18,0.035)] sm:grid-cols-2 sm:p-5 lg:grid-cols-[1fr_12rem_7rem_7rem_11rem_auto]">
+        <form action="/catalogue" className="mb-9 min-w-0 grid gap-3 rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-4 shadow-[0_6px_24px_rgba(27,24,18,0.035)] sm:grid-cols-2 sm:p-5 lg:grid-cols-[1fr_12rem_7rem_7rem_11rem_auto]">
           <div className="relative">
             <label htmlFor="f-q" className="sr-only">Rechercher un matériel</label>
             <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" aria-hidden />
-            <input id="f-q" name="q" type="search" defaultValue={q} placeholder="Rechercher un matériel…" className={cn(field, "w-full pl-9")} />
+            <input id="f-q" name="q" type="search" defaultValue={q} placeholder="Rechercher un matériel…" className={cn(field, "w-full min-w-0 pl-9")} />
           </div>
           <label htmlFor="f-cat" className="sr-only">Catégorie</label>
-          <select id="f-cat" name="categorie" defaultValue={category ?? ""} className={field}>
+          <select id="f-cat" name="categorie" defaultValue={category ?? ""} className={cn(field, "w-full min-w-0")}>
             <option value="">Toutes catégories</option>
             {treeOptions(tree.list).map((c) => <option key={c.id} value={tree.list.find((x) => x.id === c.id)!.slug}>{c.name}</option>)}
           </select>
@@ -148,7 +148,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Se
             <fieldset className="flex flex-wrap gap-3 sm:col-span-2 lg:col-span-6">
               <legend className="sr-only">Caractéristiques</legend>
               {filterOptions.map((o) => (
-                <div key={o.label}>
+                <div key={o.label} className="min-w-0">
                   <label htmlFor={filterKey(o.label)} className="sr-only">{o.label}</label>
                   <select id={filterKey(o.label)} name={filterKey(o.label)} defaultValue={features.find((f) => f.label === o.label)?.value ?? ""} className={field}>
                     <option value="">{o.label} : tous</option>
