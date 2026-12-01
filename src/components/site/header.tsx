@@ -15,7 +15,7 @@ export async function SiteHeader() {
   const isAdmin = session?.profile.role === "admin";
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#11100e]/95 text-[#fffefa] shadow-[0_8px_32px_rgba(0,0,0,0.16)] backdrop-blur-2xl">
+    <header className="sticky top-0 z-40 border-b border-white/[0.05] bg-[#11100e]/95 text-[#fffefa] shadow-[0_8px_32px_rgba(0,0,0,0.16)] backdrop-blur-2xl">
       <div className="mx-auto flex h-[4.5rem] max-w-[1480px] items-center gap-3 px-4 sm:px-6 lg:gap-7 xl:px-9">
         <MobileMenu items={nav.main} signedIn={!!session} isAdmin={isAdmin} companyName={settings.company_name} logoUrl={settings.logo_url} />
         <Logo variant="header" className="shrink-0" />
