@@ -59,6 +59,7 @@ export async function generateMotionComposition(
   if (projectError) return fail(projectError);
   if (!project) return { ok: false, error: "Projet introuvable." };
   if (productError) return fail(productError);
+  if ((products ?? []).length !== ids.data.length) return { ok: false, error: "Un ou plusieurs produits sélectionnés ne sont plus disponibles." };
 
   const productContext = (products ?? []).map((product) => ({
     name: product.name,
