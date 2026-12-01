@@ -5,15 +5,16 @@ import { toast } from "sonner";
 import { Check, Clock3, Loader2, X } from "lucide-react";
 import { approveEricAction, rejectEricAction } from "@/app/actions/eric";
 import { Button } from "@/components/ui/button";
+import type { Json } from "@/types/database";
 
 type ActionRow = {
   id: string;
   action_type: string;
-  summary: Record<string, unknown>;
+  summary: Json;
   status: string;
   created_at: string;
   expires_at: string;
-  result: Record<string, unknown> | null;
+  result: Json | null;
   error: string | null;
 };
 
@@ -37,6 +38,7 @@ export function EricActionQueue({ initialItems }: { initialItems: ActionRow[] })
       setItems(current => current.map(item => item.id === id ? {
         ...item,
         status: approve ? "completed" : "rejected",
+        result: approve && result.ok ? result.data as Json : item.result,
       } : item));
     }
     setBusy(null);
@@ -45,7 +47,7 @@ export function EricActionQueue({ initialItems }: { initialItems: ActionRow[] })
   return (
     <div className="space-y-3">
       {items.length === 0 ? <p className="text-muted-foreground text-sm">Aucune proposition d'Eric pour le moment.</p> : items.map(item => {
-        const summary = item.summary ?? {};
+        const summary = item.summary && typeof item.summary === "object" && !Array.isArray(item.summary) ? item.summary as Record<string, unknown> : {};\n        const resultData = item.result && typeof item.result === "object" && !Array.isArray(item.result) ? item.result as Record<string, unknown> : null;
         const pending = item.status === "pending";
         return (
           <article key={item.id} className="rounded-xl border p-4">
@@ -72,7 +74,7 @@ export function EricActionQueue({ initialItems }: { initialItems: ActionRow[] })
                 </div>
               </>
             ) : null}
-            {item.status === "completed" && item.result ? <p className="text-sm mt-3 text-emerald-700">Résultat : {display(item.result.quoteNumber) || display(item.result.rentalNumber) || "Action terminée"}</p> : null}
+            {item.status === "completed" && item.result ? <p className="text-sm mt-3 text-emerald-700">Résultat : {display(resultData?.quoteNumber) || display(resultData?.rentalNumber) || "Action terminée"}</p> : null}
             {item.error ? <p className="mt-3 text-sm text-destructive">{item.error}</p> : null}
           </article>
         );
