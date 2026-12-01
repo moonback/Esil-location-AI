@@ -102,7 +102,7 @@ export function MediaLibrary({ media }: { media: MediaAsset[] }) {
           <label htmlFor="media-file" className="text-sm font-medium">Fichier média</label>
           <input id="media-file" ref={file} type="file" accept="image/jpeg,image/png,image/webp,image/avif,video/mp4" className="block w-full text-sm" />
         </div>
-        <Field label="Description du média (obligatoire)" hint="Décrivez l'image pour les personnes malvoyantes." error={error}>
+        <Field label="Description du média (obligatoire)" hint="Décrivez le contenu du média pour les personnes malvoyantes." error={error}>
           <Input value={alt} maxLength={200} onChange={(e) => setAlt(e.target.value)} placeholder="Chapiteau blanc dressé pour un mariage" />
         </Field>
         <Field label="Dossier"><Input list="media-folders" value={folder} maxLength={60} onChange={(e) => setFolder(e.target.value)} /></Field>
