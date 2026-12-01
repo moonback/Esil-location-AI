@@ -181,6 +181,9 @@ export const BLOCK_LABELS: Record<BlockType, string> = {
   advantages: "Nos avantages",
 };
 
+/** Block types the AI generator may write: text-only, so nothing depends on images or catalogue ids it cannot know. */
+export const AI_BLOCK_TYPES = ["hero", "text", "custom", "cta", "features", "process", "services", "advantages", "packages"] as const satisfies readonly BlockType[];
+
 /** A new block of the given type with every field at its default (image and gallery stay invalid until a picture is picked). */
 export function emptyBlock(type: BlockType): Block {
   const id = crypto.randomUUID().slice(0, 8);

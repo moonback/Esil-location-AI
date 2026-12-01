@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { BLOCK_LABELS, emptyBlock, FEATURE_ICONS, type Block, type BlockType, type CmsImage, type PageContent } from "@/lib/cms/schema";
+import { AiBlockDialog } from "./ai-block-dialog";
 import { MediaPicker, type MediaItem } from "./media-picker";
 
 type Loose = Record<string, unknown>;
@@ -470,6 +471,7 @@ export function PageEditor({ id, kind, isHome, initial, initialSlug, initialCate
   const [scheduleAt, setScheduleAt] = useState("");
   const [openIds, setOpenIds] = useState<Set<string>>(new Set());
   const [pickerAt, setPickerAt] = useState<number | null>(null);
+  const [aiOpen, setAiOpen] = useState(false);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
   const [armedId, setArmedId] = useState<string>();
@@ -591,6 +593,7 @@ export function PageEditor({ id, kind, isHome, initial, initialSlug, initialCate
                 {allOpen ? <><ChevronsDownUp /> Tout replier</> : <><ChevronsUpDown /> Tout déplier</>}
               </Button>
             )}
+            <Button type="button" variant="outline" size="sm" onClick={() => setAiOpen(true)}><Sparkles className="text-brass-deep" /> Générer avec l&apos;IA</Button>
             <Button type="button" size="sm" onClick={() => setPickerAt(content.blocks.length)}><Plus /> Ajouter un bloc</Button>
           </div>
         </div>
@@ -679,6 +682,16 @@ export function PageEditor({ id, kind, isHome, initial, initialSlug, initialCate
           open={pickerAt !== null}
           onOpenChange={(o) => { if (!o) setPickerAt(null); }}
           onPick={(type) => { insertAt(pickerAt ?? content.blocks.length, emptyBlock(type)); setPickerAt(null); }}
+        />
+        <AiBlockDialog
+          open={aiOpen}
+          onOpenChange={setAiOpen}
+          pageTitle={content.title}
+          onInsert={(blocks) => {
+            setBlocks([...content.blocks, ...blocks]);
+            setOpenIds((s) => new Set([...s, ...blocks.map((b) => b.id)]));
+            toast.success(`${blocks.length} bloc${blocks.length > 1 ? "s" : ""} ajouté${blocks.length > 1 ? "s" : ""} au brouillon.`);
+          }}
         />
       </section>
     </div>
