@@ -62,7 +62,16 @@ export function MediaPicker({ media, onPick, trigger }: { media: MediaItem[]; on
           <Button type="button" variant="ghost" size="sm" onClick={() => router.refresh()}><RefreshCw /> Actualiser</Button>
           <Link href="/admin/medias" target="_blank" className="text-brass-deep ml-auto self-center text-sm underline">Ajouter des images ↗</Link>
         </div>
-        <section className="bg-muted/30 space-y-3 rounded-lg border border-dashed p-3">\n          <p className="text-sm font-medium">Importer une image directement</p>\n          <div className="flex flex-wrap items-center gap-2">\n            <Input type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label="Fichier image à importer" onChange={(e) => { const selected = e.target.files?.[0] ?? null; setFile(selected); setAlt(selected?.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ") ?? ""); }} className="max-w-sm" />\n            <Button type="button" size="sm" disabled={!file || pending} onClick={uploadSelected}>{pending ? "Importation…" : "Importer et utiliser"}</Button>\n          </div>\n          {file && <Input aria-label="Texte alternatif de l’image" placeholder="Description de l’image (texte alternatif)" value={alt} maxLength={200} onChange={(e) => setAlt(e.target.value)} />}\n          <p className="text-muted-foreground text-xs">Formats JPG, PNG, WebP ou AVIF · 5 Mo maximum. L’image sera ajoutée automatiquement à la médiathèque et sélectionnée ici.</p>\n        </section>\n        {list.length === 0 ? (
+        <section className="bg-muted/30 space-y-3 rounded-lg border border-dashed p-3">
+          <p className="text-sm font-medium">Importer une image directement</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Input type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label="Fichier image à importer" onChange={(e) => { const selected = e.target.files?.[0] ?? null; setFile(selected); setAlt(selected?.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ") ?? ""); }} className="max-w-sm" />
+            <Button type="button" size="sm" disabled={!file || pending} onClick={uploadSelected}>{pending ? "Importation…" : "Importer et utiliser"}</Button>
+          </div>
+          {file && <Input aria-label="Texte alternatif de l’image" placeholder="Description de l’image (texte alternatif)" value={alt} maxLength={200} onChange={(e) => setAlt(e.target.value)} />}
+          <p className="text-muted-foreground text-xs">Formats JPG, PNG, WebP ou AVIF · 5 Mo maximum. L’image sera ajoutée automatiquement à la médiathèque et sélectionnée ici.</p>
+        </section>
+        {list.length === 0 ? (
           <p className="text-muted-foreground py-10 text-center text-sm">Aucune image disponible. Vous pouvez en importer une directement ci-dessus.</p>
         ) : (
           <ul className="grid max-h-[60vh] grid-cols-3 gap-3 overflow-y-auto sm:grid-cols-4">
