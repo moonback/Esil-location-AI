@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { motionCompositionSchema, type MotionComposition } from "@/lib/motion/schema";
 import { fail, type ActionResult } from "@/lib/errors";
 
 const dbClient = async () => await createClient() as unknown as SupabaseClient;
@@ -12,19 +13,7 @@ const titleSchema = z.string().trim().min(1).max(160);
 const promptSchema = z.string().trim().min(12).max(4000);
 const uuid = z.uuid();
 
-export const motionCompositionSchema = z.object({
-  scenes: z.array(z.object({
-    durationFrames: z.number().int().min(45).max(900),
-    background: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-    accent: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-    headline: z.string().trim().min(1).max(100),
-    body: z.string().trim().max(240),
-    layout: z.enum(["center", "split", "product"]),
-  })).min(1).max(8),
-});
-export type MotionComposition = z.infer<typeof motionCompositionSchema>;
 
-export type MotionActionResult<T> = ActionResult<T>;
 
 export async function createMotionProject(title: string): Promise<ActionResult<{ id: string }>> {
   const { user } = await requireAdmin();
