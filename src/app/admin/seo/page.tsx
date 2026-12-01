@@ -60,7 +60,7 @@ export default async function AdminSeoPage() {
       <AdminHeader
         title="SEO intelligent"
         description="Audits des fiches de matériel événementiel et propositions à valider."
-        actions={<ActionButton action={runSeoAudit} size="lg"><FileSearch /> Lancer un audit</ActionButton>}
+        actions={<><OpenRouterModelSettings\n          selectedModel={settings?.openrouter_model ?? "openai/gpt-4.1-mini"}\n          models={models}\n          apiKeyConfigured={Boolean(process.env.OPENROUTER_API_KEY)}\n        /><ActionButton action={runSeoAudit} size="lg"><FileSearch /> Lancer un audit</ActionButton></>}
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -83,15 +83,6 @@ export default async function AdminSeoPage() {
           </div>
         </Panel>
       </div>
-
-      <Panel title="Fournisseur IA — OpenRouter" className="mt-6">
-        <OpenRouterModelSettings
-          selectedModel={settings?.openrouter_model ?? "openai/gpt-4.1-mini"}
-          models={models}
-          apiKeyConfigured={Boolean(process.env.OPENROUTER_API_KEY)}
-        />
-        {models.length === 0 && <p className="mt-2 text-xs text-muted-foreground">Impossible de charger le catalogue OpenRouter pour le moment. Le modèle enregistré reste conservé ; réessayez plus tard.</p>}
-      </Panel>
 
       <Panel title="Mode de fonctionnement" className="mt-6">
         <div className="flex items-start gap-3">
