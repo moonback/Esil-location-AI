@@ -1,18 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { addDays } from "date-fns";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { fail, type ActionResult } from "@/lib/errors";
 import { closingDurationSeconds } from "@/lib/eric/budget";
-import { toISODate } from "@/lib/pricing";
 import { notifyRentalConfirmed } from "@/lib/services/notifications";
 import { ERIC_TOOL_NAMES, isEricToolName } from "@/lib/eric/config";
 import { buildEricInstructions, createEricToken, ericApiKeyConfigured, getEricSettings } from "@/lib/eric/server";
 import { runEricTool } from "@/lib/eric/tools";
 import { createClient } from "@/lib/supabase/server";
+import type { Json } from "@/types/database";
 
 const uuid = z.uuid();
 
@@ -37,7 +35,7 @@ export async function approveEricAction(proposalId: string): Promise<ActionResul
   const { user } = await requireAdmin();
   if (!actionUuid.safeParse(proposalId).success) return { ok: false, error: "Proposition invalide." };
   const db = await createClient();
-  const actionDb = db as unknown as SupabaseClient<any>;
+  const actionDb = db;
   const now = new Date().toISOString();
   const { data: proposal, error: claimError } = await actionDb.from("eric_action_requests")
     .update({ status: "executing", approved_by: user.id })
@@ -53,7 +51,7 @@ export async function approveEricAction(proposalId: string): Promise<ActionResul
   try {
     let result: Record<string, unknown>;
     if (proposal.action_type === "create_quote_draft") {
-      const requestId = z.uuid().parse(proposal.payload?.request_id);
+      const payload = proposal.payload as { request_id?: string };\n      const requestId = z.uuid().parse(payload.request_id);
       const { data: quoteId, error } = await actionDb.rpc("eric_create_quote_draft", { p_request_id: requestId });
       if (error || !quoteId) throw new Error(error?.message ?? "Création du devis impossible.");
       const { data: quote } = await actionDb.from("quotes").select("quote_number").eq("id", quoteId).maybeSingle();
@@ -61,7 +59,7 @@ export async function approveEricAction(proposalId: string): Promise<ActionResul
       revalidatePath("/admin/demandes", "layout");
       revalidatePath("/admin/devis", "layout");
     } else if (proposal.action_type === "confirm_rental") {
-      const quoteId = z.uuid().parse(proposal.payload?.quote_id);
+      const payload = proposal.payload as { quote_id?: string };\n      const quoteId = z.uuid().parse(payload.quote_id);
       const { data: rentalId, error } = await db.rpc("confirm_rental", { p_quote_id: quoteId });
       if (error || !rentalId) throw new Error(error?.message ?? "Confirmation de la location impossible.");
       await notifyRentalConfirmed(rentalId);
@@ -75,7 +73,7 @@ export async function approveEricAction(proposalId: string): Promise<ActionResul
     }
 
     const { error: completeError } = await actionDb.from("eric_action_requests")
-      .update({ status: "completed", executed_at: new Date().toISOString(), result, error: null })
+      .update({ status: "completed", executed_at: new Date().toISOString(), result: result as Json, error: null })
       .eq("id", proposalId).eq("status", "executing");
     if (completeError) throw completeError;
     revalidatePath("/admin/eric");
