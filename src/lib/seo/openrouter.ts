@@ -12,6 +12,31 @@ const suggestionSchema = z.object({
   confidence: z.number().min(0).max(1),
 }).strict();
 
+type OpenRouterModelCatalog = {
+  data?: { id?: string; pricing?: { prompt?: string; completion?: string } }[];
+};
+
+/** Conservative upper-bound estimate for the configured request size (USD). */
+export async function estimateOpenRouterRequestMaxCostUsd(model: string): Promise<number | null> {
+  try {
+    const response = await fetch("https://openrouter.ai/api/v1/models", {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(6000),
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    const payload = await response.json() as OpenRouterModelCatalog;
+    const selected = payload.data?.find((item) => item.id === model);
+    const promptPrice = Number(selected?.pricing?.prompt);
+    const completionPrice = Number(selected?.pricing?.completion);
+    if (!Number.isFinite(promptPrice) || promptPrice < 0 || !Number.isFinite(completionPrice) || completionPrice < 0) return null;
+    // Catalogue fields are USD per token. Bound input generously and output to max_tokens.
+    return promptPrice * 15000 + completionPrice * 500;
+  } catch {
+    return null;
+  }
+}
+
 type OpenRouterResponse = {
   choices?: { message?: { content?: string | null } }[];
   usage?: { cost?: number | string; prompt_tokens?: number; completion_tokens?: number };
