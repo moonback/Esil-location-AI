@@ -170,7 +170,7 @@ export async function deleteBlogCategory(id: string): Promise<ActionResult> {
 // ------------------------------------------------------------------ media library
 const MAX_IMAGE = 5 * 1024 * 1024;
 const mediaSchema = z.object({
-  alt: z.string().trim().min(1, "Le texte alternatif est obligatoire.").max(200),
+  alt: z.string().trim().min(1, "La description du média est obligatoire.").max(200),
   folder: z.string().trim().min(1, "Dossier requis.").max(60),
   focus: z.string().regex(/^(100|\d{1,2})% (100|\d{1,2})%$/, "Point focal invalide.").default("50% 50%"),
 });
@@ -194,32 +194,50 @@ export async function uploadMedia(formData: FormData): Promise<ActionResult<{ id
   return { ok: true, data, message: "Image ajoutée à la médiathèque" };
 }
 
+export async function registerVideoMedia(input: unknown): Promise<ActionResult<{ id: string }>> {
+  const { db, userId } = await adminDb();
+  const parsed = z.object({
+    alt: z.string().trim().min(1, "La description du média est obligatoire.").max(200),
+    folder: z.string().trim().min(1, "Dossier requis.").max(60),
+    storage_path: z.string().regex(/^media\/[0-9a-f-]{36}\.mp4$/i, "Chemin MP4 invalide."),
+  }).safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const fileName = parsed.data.storage_path.slice("media/".length);
+  const { data: objects, error: listError } = await db.storage.from("catalog").list("media", { search: fileName, limit: 10 });
+  if (listError) return { ok: false, error: "Vérification du fichier impossible : " + listError.message };
+  if (!objects?.some((object) => object.name === fileName)) return { ok: false, error: "Le fichier MP4 téléversé est introuvable." };
+  const url = db.storage.from("catalog").getPublicUrl(parsed.data.storage_path).data.publicUrl;
+  const { data, error } = await db.from("media").insert({ alt: parsed.data.alt, folder: parsed.data.folder, url, storage_path: parsed.data.storage_path, media_type: "video", created_by: userId }).select("id").single();
+  if (error) return fail(error);
+  refreshSite();
+  return { ok: true, data, message: "Vidéo MP4 ajoutée à la médiathèque" };
+}
 export async function updateMedia(id: string, input: unknown): Promise<ActionResult> {
   const { db } = await adminDb();
-  if (!uuid.safeParse(id).success) return bad("Image");
+  if (!uuid.safeParse(id).success) return bad("Média");
   const parsed = mediaSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const { error } = await db.from("media").update(parsed.data).eq("id", id);
   if (error) return fail(error);
   refreshSite();
-  return done("Image mise à jour");
+  return done("Média mis à jour");
 }
 
 export async function deleteMedia(id: string): Promise<ActionResult> {
   const { db } = await adminDb();
-  if (!uuid.safeParse(id).success) return bad("Image");
+  if (!uuid.safeParse(id).success) return bad("Média");
   const { data: media } = await db.from("media").select("storage_path").eq("id", id).single();
-  if (!media) return { ok: false, error: "Image introuvable." };
-  // Pages keep a copy of the image URL: refuse to break a draft, a live page or its history.
+  if (!media) return { ok: false, error: "Média introuvable." };
+  // Pages keep a copy of the media URL: refuse to break a draft, a live page or its history.
   // shortcut: scans every page and version in memory, fine for hundreds of rows; move to SQL if versions reach tens of thousands.
   const [{ data: pages }, { data: versions }] = await Promise.all([db.from("pages").select("draft"), db.from("page_versions").select("content")]);
   const used = [...(pages ?? []).map((p) => p.draft), ...(versions ?? []).map((v) => v.content)].some((c) => JSON.stringify(c).includes(media.storage_path));
-  if (used) return { ok: false, error: "Cette image est utilisée par une page ou un article (ou leur historique) : retirez-la d'abord." };
+  if (used) return { ok: false, error: "Ce média est utilisé par une page ou un article (ou leur historique) : retirez-le d'abord." };
   const { error } = await db.from("media").delete().eq("id", id);
   if (error) return fail(error);
   await db.storage.from("catalog").remove([media.storage_path]);
   refreshSite();
-  return done("Image supprimée");
+  return done("Média supprimé");
 }
 
 // ------------------------------------------------------------------ FAQ

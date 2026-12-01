@@ -135,14 +135,14 @@ isOneToOne: false
                   ]
                 },"media": {
                   Row: {
-                    "alt": string,"created_at": string,"created_by": string | null,"focus": string,"folder": string,"id": string,"storage_path": string,"url": string
+                    "alt": string,"created_at": string,"created_by": string | null,"focus": string,"folder": string,"id": string,"media_type": string,"storage_path": string,"url": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "alt": string,"created_at"?: string,"created_by"?: string | null,"focus"?: string,"folder"?: string,"id"?: string,"storage_path": string,"url": string
+                    "alt": string,"created_at"?: string,"created_by"?: string | null,"focus"?: string,"folder"?: string,"id"?: string,"media_type"?: string,"storage_path": string,"url": string
                   }
                   Update: {
-                    "alt"?: string,"created_at"?: string,"created_by"?: string | null,"focus"?: string,"folder"?: string,"id"?: string,"storage_path"?: string,"url"?: string
+                    "alt"?: string,"created_at"?: string,"created_by"?: string | null,"focus"?: string,"folder"?: string,"id"?: string,"media_type"?: string,"storage_path"?: string,"url"?: string
                   }
                   Relationships: [
                     {

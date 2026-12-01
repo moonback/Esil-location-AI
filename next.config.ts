@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   // Ensure Markdown prompt assets are present in deployed server functions.
   outputFileTracingIncludes: { "/*": ["./prompts/eric/*.md"] },
-  // Image uploads go through Server Actions one file at a time (5 MB max + multipart overhead).
+  // Image uploads go through Server Actions one file at a time (5 MB max + multipart overhead); MP4s upload directly to Storage.
   experimental: { serverActions: { bodySizeLimit: "6mb" } },
   images: {
     // Only true when Supabase itself runs locally (dev); production Supabase URLs are public hosts.

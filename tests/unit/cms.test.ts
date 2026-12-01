@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseInline, parseRichText } from "@/lib/cms/rich-text";
-import { blockSchema, contentSchema, emptyBlock, isAllowedImageUrl, isSafeHref, RESERVED_SLUGS, type BlockType } from "@/lib/cms/schema";
+import { blockSchema, contentSchema, emptyBlock, isAllowedImageUrl, isSafeHref, RESERVED_SLUGS, videoSchema, type BlockType } from "@/lib/cms/schema";
 
 describe("editor links", () => {
   it("accepts site paths, anchors, http(s), mailto and tel", () => {
@@ -38,6 +38,22 @@ describe("page content schema", () => {
     expect(isAllowedImageUrl("https://evil.example/a.png")).toBe(false);
   });
 
+  it("accepts only MP4 assets stored in the public catalog bucket", () => {
+    const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    expect(videoSchema.safeParse({ url: `${base}/storage/v1/object/public/catalog/media/demo.mp4`, alt: "Vidéo de démonstration" }).success).toBe(true);
+    expect(videoSchema.safeParse({ url: "https://evil.example/demo.mp4", alt: "Vidéo" }).success).toBe(false);
+  });
+
+  it("keeps legacy hero images valid and supports the new media carousel", () => {
+    const image = { url: "https://images.unsplash.com/photo-1", alt: "Salle de réception", focus: "50% 50%" };
+    const video = { url: `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/catalog/media/demo.mp4`, alt: "Vidéo de présentation" };
+    expect(blockSchema.safeParse({ id: "legacy", type: "hero", title: "Ancien hero", image }).success).toBe(true);
+    expect(blockSchema.safeParse({ id: "background", type: "hero", title: "Image", media_mode: "image", image }).success).toBe(true);
+    expect(blockSchema.safeParse({ id: "carousel", type: "hero", title: "Carrousel", media_mode: "carousel", images: [image], autoplay: true, interval: 5 }).success).toBe(true);
+    expect(blockSchema.safeParse({ id: "video", type: "hero", title: "Vidéo", media_mode: "video", video }).success).toBe(true);
+    expect(blockSchema.safeParse({ id: "bad-mode", type: "hero", title: "Mode invalide", media_mode: "audio" }).success).toBe(false);
+    expect(blockSchema.safeParse({ id: "too-many", type: "hero", title: "Trop d’images", media_mode: "carousel", images: Array(11).fill(image) }).success).toBe(false);
+  });
   it("requires alt text on images", () => {
     const image = { url: "https://images.unsplash.com/photo-1", alt: " ", focus: "50% 50%" };
     expect(blockSchema.safeParse({ id: "x", type: "image", image }).success).toBe(false);

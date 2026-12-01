@@ -11,6 +11,7 @@ import { getCategoryTree, getProductSelection, getProductsByIds } from "@/lib/da
 import { getFaq, getTestimonials } from "@/lib/data/cms";
 import { cn } from "@/lib/utils";
 import { CmsSlider } from "@/components/cms/slider";
+import { HeroMedia } from "@/components/cms/hero-media";
 
 const ICONS = { check: Check, shield: ShieldCheck, messages: MessagesSquare, truck: Truck, headset: Headset, star: Star, calendar: CalendarDays, sparkles: Sparkles };
 
@@ -77,10 +78,13 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
   const anchor = block.anchor || undefined;
   const titleId = `b-${block.id}`;
   switch (block.type) {
-    case "hero":
+    case "hero": {
+      const mediaMode = block.media_mode ?? "image";
+      const heroImages = mediaMode === "carousel" ? block.images : mediaMode === "image" && block.image ? [block.image] : [];
+      const heroVideo = mediaMode === "video" ? block.video : null;
       return (
         <section id={anchor} className={cn("cms-hero bg-ink relative isolate scroll-mt-20 overflow-hidden", home ? "min-h-[29rem] sm:min-h-[34rem] lg:min-h-[37rem]" : "min-h-[34rem] sm:min-h-[40rem]")}>
-          {block.image && <Picture image={block.image} sizes="100vw" priority={first} className="cms-hero__image -z-20 opacity-60" />}
+          <HeroMedia images={heroImages} video={heroVideo} autoplay={block.autoplay} interval={block.interval} priority={first} />
           <div className="cms-hero__shade absolute inset-0 -z-10" aria-hidden />
           <div className="cms-hero__glow cms-hero__glow--one" aria-hidden />
           <div className="cms-hero__glow cms-hero__glow--two" aria-hidden />
@@ -98,6 +102,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
           <span className="cms-hero__signature" aria-hidden>ESIL-LOCATION</span>
         </section>
       );
+    }
 
     case "text":
       return (

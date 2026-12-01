@@ -22,7 +22,7 @@ export default async function EditPage({ params }: PageProps<"/admin/pages/[id]"
   const [{ data: page }, { data: versions }, { data: media }, { data: products }, { data: categories }, { data: faq }, { data: blogCategories }] = await Promise.all([
     db.from("pages").select("*").eq("id", id).maybeSingle(),
     db.from("page_versions").select("id, publish_at, created_at, content, profiles(first_name, last_name)").eq("page_id", id).order("publish_at", { ascending: false }).limit(30),
-    db.from("media").select("id, url, alt, focus, folder").order("created_at", { ascending: false }).limit(500),
+    db.from("media").select("id, url, alt, focus, folder, media_type").order("created_at", { ascending: false }).limit(500),
     db.from("products").select("id, name").eq("is_active", true).order("name"),
     db.from("categories").select("slug, name").eq("is_active", true).order("sort_order"),
     db.from("faq_items").select("theme"),
@@ -98,7 +98,8 @@ export default async function EditPage({ params }: PageProps<"/admin/pages/[id]"
           initialCategoryId={page.category_id}
           blogCategories={blogCategories ?? []}
           opts={{
-            media: (media ?? []).map((m) => ({ id: m.id, url: m.url, alt: m.alt, focus: m.focus, folder: m.folder })),
+            media: (media ?? []).filter((m) => m.media_type === "image").map((m) => ({ id: m.id, url: m.url, alt: m.alt, focus: m.focus, folder: m.folder })),
+            videos: (media ?? []).filter((m) => m.media_type === "video").map((m) => ({ id: m.id, url: m.url, alt: m.alt, folder: m.folder })),
             products: products ?? [],
             categories: categories ?? [],
             themes: [...new Set((faq ?? []).map((f) => f.theme))].sort(),

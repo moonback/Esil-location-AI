@@ -20,13 +20,15 @@ import { cn } from "@/lib/utils";
 import { BLOCK_LABELS, emptyBlock, FEATURE_ICONS, type Block, type BlockType, type CmsImage, type PageContent } from "@/lib/cms/schema";
 import { AiBlockDialog } from "./ai-block-dialog";
 import { MediaPicker, type MediaItem } from "./media-picker";
+import { VideoPicker, type VideoItem } from "./video-picker";
 
 type Loose = Record<string, unknown>;
-type Kind = "text" | "textarea" | "richtext" | "href" | "number" | "select" | "image" | "optionalImage" | "images" | "slides" | "items" | "products" | "category" | "theme" | "deliveryAreas" | "packages";
+type Kind = "text" | "textarea" | "richtext" | "href" | "number" | "select" | "image" | "optionalImage" | "optionalVideo" | "images" | "slides" | "items" | "products" | "category" | "theme" | "deliveryAreas" | "packages";
 type FieldDef = { key: string; label: string; kind: Kind; options?: [string, string][]; hint?: string; when?: (b: Loose) => boolean };
 
 export type EditorOptions = {
   media: MediaItem[];
+  videos: VideoItem[];
   products: { id: string; name: string }[];
   categories: { slug: string; name: string }[];
   themes: string[];
@@ -43,7 +45,12 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "eyebrow", label: "Surtitre", kind: "text" },
     { key: "title", label: "Titre", kind: "text", hint: "Entourez un mot d'astérisques (*mot*) pour l'afficher en doré." },
     { key: "text", label: "Texte", kind: "textarea" },
-    { key: "image", label: "Image de fond", kind: "optionalImage" },
+    { key: "media_mode", label: "Type de média du bandeau", kind: "select", options: [["image", "Image de fond"], ["carousel", "Images du carrousel"], ["video", "Vidéo MP4"]] },
+    { key: "image", label: "Image de fond", kind: "optionalImage", when: (b) => !b.media_mode || b.media_mode === "image" },
+    { key: "images", label: "Images du carrousel (10 maximum)", kind: "images", when: (b) => b.media_mode === "carousel" },
+    { key: "video", label: "Vidéo MP4", kind: "optionalVideo", when: (b) => b.media_mode === "video" },
+    { key: "autoplay", label: "Lecture automatique", kind: "select", options: [["true", "Activée"], ["false", "Désactivée"]], when: (b) => b.media_mode === "carousel" || b.media_mode === "video" },
+    { key: "interval", label: "Durée par image (secondes)", kind: "number", hint: "De 3 à 12 secondes.", when: (b) => b.media_mode === "carousel" },
     ...link("primary", "bouton principal"),
     ...link("secondary", "bouton secondaire"),
   ],
@@ -317,11 +324,25 @@ function BlockFields({ block, onChange, errors, opts }: { block: Loose; onChange
       {[...FIELDS[block.type as BlockType], ANCHOR].filter((f) => !f.when || f.when(block)).map((f) => {
         const value = block[f.key];
         const err = errors(f.key);
-        const wide = ["textarea", "richtext", "image", "optionalImage", "images", "slides", "items", "products", "deliveryAreas", "packages"].includes(f.kind) ? "md:col-span-2" : undefined;
+        const wide = ["textarea", "richtext", "image", "optionalImage", "optionalVideo", "images", "slides", "items", "products", "deliveryAreas", "packages"].includes(f.kind) ? "md:col-span-2" : undefined;
         switch (f.kind) {
           case "image":
           case "optionalImage":
             return <div key={f.key} className={wide}><ImageField label={f.label} value={(value as CmsImage | null) ?? null} nullable={f.kind === "optionalImage"} onChange={(v) => set(f.key, v)} media={opts.media} error={err ?? errors(`${f.key}.alt`) ?? errors(`${f.key}.url`)} /></div>;
+          case "optionalVideo": {
+            const video = (value as { url: string; alt: string } | null) ?? null;
+            return <fieldset key={f.key} className={"space-y-2 " + (wide ?? "")}>
+              <legend className="text-sm font-medium">{f.label} <span className="text-muted-foreground font-normal">(facultatif)</span></legend>
+              {video ? <div className="flex flex-wrap items-start gap-3">
+                <video src={video.url} controls muted playsInline preload="metadata" className="aspect-video w-48 rounded-md bg-black object-contain" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <Input aria-label="Description de la vidéo" value={video.alt} maxLength={200} onChange={(e) => set(f.key, { ...video, alt: e.target.value })} />
+                  <Button type="button" variant="ghost" size="sm" onClick={() => set(f.key, null)}>Retirer la vidéo</Button>
+                </div>
+              </div> : <VideoPicker videos={opts.videos} onPick={(v) => set(f.key, v)} trigger={<Button type="button" variant="outline" size="sm"><Plus /> Choisir une vidéo</Button>} />}
+              {err && <p className="text-destructive text-sm">{err}</p>}
+            </fieldset>;
+          }
           case "images": {
             const list = (value as CmsImage[]) ?? [];
             return (
@@ -329,13 +350,14 @@ function BlockFields({ block, onChange, errors, opts }: { block: Loose; onChange
                 <legend className="text-sm font-medium">{f.label}</legend>
                 <ul className="flex flex-wrap gap-3">
                   {list.map((img, i) => (
-                    <li key={i} className="w-24 space-y-1">
+                    <li key={i} className="w-28 space-y-1">
                       <Thumb image={img} />
-                      <Button type="button" variant="ghost" size="sm" className="w-full" onClick={() => set(f.key, list.filter((_, j) => j !== i))} aria-label={`Retirer ${img.alt}`}><X /> Retirer</Button>
+                      <RowActions index={i} count={list.length} label={`l’image ${i + 1}`} onMove={(to) => set(f.key, moveItem(list, i, to))} onRemove={() => set(f.key, list.filter((_, j) => j !== i))} />
                     </li>
                   ))}
                 </ul>
-                <MediaPicker media={opts.media} onPick={(img) => set(f.key, [...list, img])} trigger={<Button type="button" variant="outline" size="sm"><Plus /> Ajouter une image</Button>} />
+                <MediaPicker media={opts.media} onPick={(img) => set(f.key, [...list, img])} trigger={<Button type="button" variant="outline" size="sm" disabled={list.length >= (block.type === "hero" ? 10 : 24)}><Plus /> Ajouter une image</Button>} />
+                {block.type === "hero" && <p className="text-muted-foreground text-xs">{list.length}/10 images sélectionnées.</p>}
                 {err && <p className="text-destructive text-sm">{err}</p>}
               </fieldset>
             );
@@ -483,7 +505,7 @@ function BlockFields({ block, onChange, errors, opts }: { block: Loose; onChange
           case "richtext":
             return <Field key={f.key} label={f.label} hint={f.hint} error={err} className={wide}><Textarea rows={f.kind === "richtext" ? 8 : 3} value={String(value ?? "")} onChange={(e) => set(f.key, e.target.value)} /></Field>;
           case "number":
-            return <Field key={f.key} label={f.label} hint={f.hint} error={err}><Input type="number" min={1} max={24} value={Number(value ?? 1)} onChange={(e) => set(f.key, Number(e.target.value))} /></Field>;
+            return <Field key={f.key} label={f.label} hint={f.hint} error={err}><Input type="number" min={f.key === "interval" ? 3 : 1} max={f.key === "interval" ? 12 : 24} value={Number(value ?? 1)} onChange={(e) => set(f.key, Number(e.target.value))} /></Field>;
           default:
             return <Field key={f.key} label={f.label} hint={f.hint} error={err}><Input placeholder={f.kind === "href" ? "/catalogue" : undefined} value={String(value ?? "")} onChange={(e) => set(f.key, e.target.value)} /></Field>;
         }
