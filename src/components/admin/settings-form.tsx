@@ -17,10 +17,11 @@ import { settingsSchema } from "@/lib/validation";
 
 type Values = z.infer<typeof settingsSchema>;
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
   return (
     <fieldset className="rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-5 shadow-[0_5px_22px_rgba(27,24,18,0.03)] sm:p-6">
       <legend className="px-1 font-semibold">{title}</legend>
+      <p className="mb-5 text-xs leading-5 text-muted-foreground">{description}</p>
       <div className="grid gap-5 md:grid-cols-2">{children}</div>
     </fieldset>
   );
@@ -88,7 +89,7 @@ export function SettingsForm({ defaults, logoUrl }: { defaults: Values; logoUrl:
           }),
         )}
       >
-        <Section title="Entreprise">
+        <Section title="Entreprise" description="Coordonnées légales et contacts utilisés sur les documents et notifications.">
           <Field label="Nom de l'entreprise" error={e.company_name?.message}><Input {...r("company_name")} /></Field>
           <Field label="SIRET" optional hint="14 chiffres, sans espaces." error={e.siret?.message}><Input inputMode="numeric" {...r("siret")} /></Field>
           <Field label="N° TVA intracommunautaire" optional error={e.vat_number?.message}><Input {...r("vat_number")} /></Field>
@@ -102,7 +103,7 @@ export function SettingsForm({ defaults, logoUrl }: { defaults: Values; logoUrl:
           </Field>
         </Section>
 
-        <Section title="Devis">
+        <Section title="Devis" description="Valeurs préremplies lors de la création des propositions commerciales.">
           <Field label="Frais de livraison par défaut (€)" error={e.delivery_fee_cents?.message}>
             <Input
               inputMode="decimal"
@@ -120,7 +121,7 @@ export function SettingsForm({ defaults, logoUrl }: { defaults: Values; logoUrl:
           <Field label="Pied de page des devis PDF" optional className="md:col-span-2" error={e.quote_footer?.message}><Input {...r("quote_footer")} /></Field>
         </Section>
 
-        <Section title="Bandeau d'annonce">
+        <Section title="Bandeau d'annonce" description="Message temporaire affiché sur le site, avec période de visibilité facultative.">
           <Field label="Message" optional className="md:col-span-2" hint="Affiché en haut de toutes les pages du site. Laissez vide pour masquer le bandeau." error={e.announcement_text?.message}>
             <Input maxLength={200} placeholder="Fermeture annuelle du 1er au 15 août" {...r("announcement_text")} />
           </Field>
@@ -131,7 +132,7 @@ export function SettingsForm({ defaults, logoUrl }: { defaults: Values; logoUrl:
           </div>
         </Section>
 
-        <Section title="Pages légales">
+        <Section title="Pages légales" description="Textes de référence affichés aux visiteurs et associés aux locations.">
           <Field label="Mentions légales" optional className="md:col-span-2" error={e.legal_notice?.message}><Textarea rows={8} {...r("legal_notice")} /></Field>
           <Field label="Conditions générales de location" optional className="md:col-span-2" error={e.rental_terms?.message}><Textarea rows={10} {...r("rental_terms")} /></Field>
         </Section>
