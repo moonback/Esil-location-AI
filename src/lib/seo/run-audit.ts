@@ -85,6 +85,7 @@ export async function executeSeoAudit(
           p_run_id: run.id,
           p_product_id: product.id,
           p_model: settings.openrouter_model,
+          p_max_cost_eur: maxRequestCostEur,
         });
         if (reservationError) {
           aiFailures += 1;
