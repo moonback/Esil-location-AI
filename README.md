@@ -239,29 +239,55 @@ Chaque fiche affiche un aperçu Google après validation, la valeur actuelle, la
 
 ## 🎧 Eric, technicien vocal
 
-Assistant vocal **réservé aux administrateurs** : un bouton flottant « Eric » en bas à gauche du site public et du back-office ouvre une conversation vocale bidirectionnelle en temps réel avec Gemini Live (`gemini-3.8-live` par défaut). Eric aide à utiliser l'administration et à diagnostiquer le matériel ; on peut l'interrompre à tout moment.
+Assistant vocal **réservé aux administrateurs** : un bouton flottant « Eric » ouvre une conversation vocale bidirectionnelle en temps réel avec Gemini Live (`gemini-3.8-live` par défaut). Eric aide à utiliser l'administration, à consulter les données métier et à préparer certaines opérations. Il peut être interrompu à tout moment.
 
 ```mermaid
 sequenceDiagram
     participant A as Navigateur (admin)
     participant S as Next.js
     participant G as Gemini Live
+    participant DB as Supabase
     A->>S: POST /api/eric/token
     S->>S: Rôle admin, activation, quotas, budget
     S->>G: Jeton éphémère à usage unique (configuration verrouillée)
     S-->>A: Jeton + identifiant de session
     A->>G: WebSocket audio (micro 16 kHz)
     G-->>A: Voix + transcription + appels d'outils
-    A->>S: Outil en lecture seule (Server Action)
-    A->>S: Fin de session (durée et coût calculés côté serveur)
+    A->>S: Consultation ou proposition d'action
+    S->>DB: Lecture ou création d'une proposition en attente
+    A->>S: Confirmation / refus explicite dans l'administration
+    S->>DB: Exécution contrôlée et journalisée
 ```
 
-- **Sécurité** : `GEMINI_API_KEY` reste sur le serveur ; le navigateur reçoit un jeton éphémère à usage unique dont le modèle, la voix, les consignes et les outils sont verrouillés. Visiteurs et clients ne reçoivent ni le bouton ni son code (la RLS de `eric_settings` ne renvoie rien aux non-administrateurs).
-- **Outils en lecture seule** : chercher un produit, lire une fiche, vérifier une disponibilité, résumé du tableau de bord, guides du back-office, état du SEO. Eric ne modifie aucune donnée.
-- **Réglages** (`/admin/eric`) : activation, affichage sur le site, modèle, voix, langue, consignes, durée maximale, sessions par jour, budget mensuel, coût estimé par minute, outils autorisés, transcription, test de connexion.
+### Outils disponibles
+
+Les outils sont organisés par catégories et leur accès peut être configuré dans `/admin/eric`.
+
+- **Catalogue** : `chercher_produit`, `fiche_produit`, `disponibilite`.
+- **Administration** : `resume_tableau_de_bord`, `guide_admin`, `etat_seo`.
+- **Demandes et devis** : `rechercher_demande`, `rechercher_devis`.
+- **Locations et stocks** : `rechercher_location`, `planning_locations`, `historique_stock`.
+- **CMS et activité** : `rechercher_page`, `resume_activite`.
+- **Propositions d'opérations** : `preparer_devis_brouillon` et `proposer_confirmation_location`.
+
+### Validation humaine des opérations
+
+Eric ne peut pas exécuter directement une opération métier sensible depuis la conversation vocale. Lorsqu'une action est prise en charge, il crée une proposition qui apparaît dans la file **Administration > Eric**.
+
+- Un administrateur doit cliquer explicitement sur **Confirmer et exécuter** ou refuser la proposition.
+- Les propositions expirent après **15 minutes**.
+- La création d'un devis brouillon est effectuée de manière atomique après approbation.
+- La confirmation d'une location repasse par le contrôle métier du stock dans la transaction.
+- Les propositions conservent leur état, le demandeur, l'approbateur, les dates et le résultat ou l'erreur.
+- Les actions non implémentées restent indisponibles : Eric n'envoie pas de devis, ne modifie pas les devis existants, les statuts de demande, le stock ou le CMS.
+
+### Sécurité, réglages et confidentialité
+
+- **Sécurité** : `GEMINI_API_KEY` reste sur le serveur ; le navigateur reçoit un jeton éphémère à usage unique dont le modèle, la voix, les consignes et les outils sont verrouillés. Les fonctions de validation sont réservées aux administrateurs et protégées par des RPC dédiées.
+- **Réglages** (`/admin/eric`) : activation, affichage, modèle, voix, langue, consignes, durée maximale, sessions par jour, budget mensuel, coût estimé par minute, catégories d'outils autorisées, transcription et test de connexion.
 - **Budget** : estimé à partir de la durée et du coût par minute saisi ; une session non clôturée compte à sa durée maximale. Le bouton refuse d'ouvrir une session qui dépasserait le budget.
-- **Vie privée** : aucun audio ni transcription n'est conservé ; seul un journal (durée, page, outils, coût) est enregistré.
-- **Navigateurs** : micro requis ; sur iOS, l'audio démarre au clic sur le bouton.
+- **Vie privée** : aucun audio ni transcription n'est conservé ; seul un journal de session (durée, page, outils et coût) est enregistré.
+- **Navigateurs** : microphone requis ; sur iOS, l'audio démarre au clic sur le bouton.
 
 ## 🔄 Parcours métier
 
@@ -488,7 +514,7 @@ Le schéma est défini dans `supabase/migrations`. Les types TypeScript de la ba
 | Communication | `contact_messages`, `notification_log` | Messages et suivi des emails |
 | Traçabilité | `audit_log` | Historique des modifications importantes |
 | SEO | `seo_settings`, `seo_runs`, `seo_page_audits`, `seo_proposals`, `seo_agent_events`, `seo_ai_usage` | Réglages, audits, scores, propositions, journal et budget IA |
-| Assistant vocal | `eric_settings`, `eric_sessions` | Réglages d'Eric et journal des sessions (sans audio) |
+| Assistant vocal | `eric_settings`, `eric_sessions`, `eric_action_requests` | Réglages, sessions et file de propositions d'actions soumises à validation humaine |
 
 ### Migrations
 
@@ -597,8 +623,8 @@ La RLS reste indispensable même lorsque l'interface masque une action : toute n
 ### 1. Récupérer le projet
 
 ```bash
-git clone https://github.com/moonback/Esil-location-new.git
-cd Esil-location-new
+git clone https://github.com/moonback/Esil-location-AI.git
+cd Esil-location-AI
 ```
 
 ### 2. Installer les dépendances
