@@ -36,7 +36,7 @@ export function HeroMedia({ images, video, autoplay, interval, priority = false 
         <Image src={image.url} alt={image.alt} fill sizes="100vw" priority={priority && index === 0} className="object-cover" style={{ objectPosition: image.focus }} />
       </div>)}
       {video && <div className={"absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none " + (active === videoIndex ? "opacity-60" : "pointer-events-none opacity-0")}>
-        {active === videoIndex && <video src={video.url} aria-label={video.alt} autoPlay={shouldAutoplay} controls={!shouldAutoplay} muted playsInline preload="metadata" onEnded={next} className="h-full w-full object-cover" /> }
+        {active === videoIndex && <video src={video.url} aria-label={video.alt} autoPlay={shouldAutoplay} controls={!shouldAutoplay} loop={images.length === 0} muted playsInline preload="metadata" onEnded={next} className="h-full w-full object-cover" /> }
       </div>}
       {count > 1 && <div className="absolute inset-x-0 bottom-5 z-10 flex items-center justify-center gap-3">
         <button type="button" onClick={previous} aria-label="Média précédent" className="grid size-9 place-items-center rounded-full border border-white/50 bg-black/25 text-white backdrop-blur transition-colors hover:bg-black/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><ChevronLeft className="size-5" /></button>
