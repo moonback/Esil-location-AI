@@ -41,6 +41,7 @@ export async function runSeoAudit(): Promise<ActionResult<{ runId: string }>> {
 
     let findingsCount = 0;
     let proposalsCount = 0;
+    let aiFailures = 0;
     for (const product of products ?? []) {
       const normalized: SeoProductInput = {
         ...product,
@@ -48,9 +49,15 @@ export async function runSeoAudit(): Promise<ActionResult<{ runId: string }>> {
         product_images: product.product_images ?? [],
       };
       const audit = auditProductSeo(normalized);
-      const aiSuggestions = process.env.OPENROUTER_API_KEY
-        ? await generateOpenRouterSeoSuggestions(normalized, audit, settings.openrouter_model)
-        : [];
+      let aiSuggestions: typeof audit.suggestions = [];
+      if (process.env.OPENROUTER_API_KEY) {
+        try {
+          aiSuggestions = await generateOpenRouterSeoSuggestions(normalized, audit, settings.openrouter_model);
+        } catch (error) {
+          aiFailures += 1;
+          console.error("[seo/openrouter] Generation failed for product", product.id, error);
+        }
+      }
       const suggestions = aiSuggestions.length
         ? [...audit.suggestions.filter((item) => !aiSuggestions.some((ai) => ai.fieldName === item.fieldName)), ...aiSuggestions]
         : audit.suggestions;
@@ -102,7 +109,12 @@ export async function runSeoAudit(): Promise<ActionResult<{ runId: string }>> {
       products_audited: products?.length ?? 0,
       findings_count: findingsCount,
       proposals_count: proposalsCount,
-      summary: { mode: process.env.OPENROUTER_API_KEY ? "openrouter_with_deterministic_fallback" : "deterministic", model: process.env.OPENROUTER_API_KEY ? settings.openrouter_model : null, publication: "manual_approval_required" },
+      summary: {
+        mode: process.env.OPENROUTER_API_KEY ? "openrouter" : "deterministic",
+        model: process.env.OPENROUTER_API_KEY ? settings.openrouter_model : null,
+        ai_failures: aiFailures,
+        publication: "manual_approval_required",
+      },
     }).eq("id", run.id);
     if (updateError) throw updateError;
 
@@ -110,7 +122,7 @@ export async function runSeoAudit(): Promise<ActionResult<{ runId: string }>> {
       run_id: run.id,
       event_type: "audit_completed",
       status: "success",
-      message: `Audit terminé : ${products?.length ?? 0} fiche(s), ${findingsCount} constat(s), ${proposalsCount} proposition(s).`,
+      message: `Audit terminé : ${products?.length ?? 0} fiche(s), ${findingsCount} constat(s), ${proposalsCount} proposition(s), ${aiFailures} échec(s) IA.`,
     });
     revalidatePath("/admin/seo");
     return { ok: true, data: { runId: run.id }, message: `Audit terminé : ${products?.length ?? 0} fiche(s) analysée(s), ${proposalsCount} proposition(s) à examiner.` };
