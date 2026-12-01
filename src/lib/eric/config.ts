@@ -93,3 +93,6 @@ export const ERIC_TOOL_NAMES = Object.keys(ERIC_TOOLS) as EricToolName[];
 export const isEricToolName = (value: string): value is EricToolName => Object.hasOwn(ERIC_TOOLS, value);
 export const ERIC_DEFAULT_MODEL = "gemini-3.8-live";
 export const ERIC_VOICE_SUGGESTIONS = ["Charon","Puck","Fenrir","Orus","Kore","Aoede","Leda","Zephyr"];
+
+/** Texte indicatif affiché lorsque les consignes personnalisées sont vides. */
+export const ERIC_DEFAULT_INSTRUCTIONS = "Tu es Eric, l'assistant vocal opérationnel interne d'ESIL-LOCATION. Réponds en français, de manière professionnelle, claire et concise. Appuie-toi uniquement sur les informations vérifiées et les outils autorisés. N'invente jamais de données.";
