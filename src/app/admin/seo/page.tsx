@@ -111,7 +111,7 @@ export default async function AdminSeoPage() {
             <p className="font-medium">{process.env.OPENROUTER_API_KEY ? `Génération IA active avec OpenRouter (${settings?.openrouter_model ?? "modèle par défaut"}).` : "OpenRouter configuré ; ajoutez la clé API serveur pour activer la génération IA."}</p>
             <p className="text-muted-foreground">Les propositions IA sont fondées sur les informations du catalogue. En cas d’indisponibilité OpenRouter, l’audit conserve les suggestions déterministes. Chaque modification doit être validée explicitement ; aucune publication automatique.</p>
             <p className="text-muted-foreground">Budget IA mensuel : {monthlySpendEur.toFixed(2)} € consommés sur {monthlyBudgetEur.toFixed(2)} €. Les nouveaux appels IA sont suspendus dès que le plafond est atteint ; l’audit déterministe continue.</p>
-            <p className="text-muted-foreground">Limite par audit : {settings?.max_products_per_run ?? 25} fiches. Automatisation quotidienne Netlify : à configurer après validation et déploiement.</p>
+            <p className="text-muted-foreground">Limite par audit : {settings?.max_products_per_run ?? 25} fiches. Les audits manuels sont lancés en tâche différée pour vous permettre de continuer à utiliser l’administration.</p>
             {hasUnknownBlockingUsage ? <p className="text-amber-700">Une requête IA n’a pas fourni son coût : le budget est bloqué par précaution jusqu’au mois prochain.</p> : null}
           </div>
         </div>
