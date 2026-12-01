@@ -96,9 +96,9 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
   beforeAfter: [
     { key: "title", label: "Titre", kind: "text" },
     { key: "text", label: "Introduction", kind: "textarea" },
-    { key: "before_image", label: "Photo avant", kind: "image" },
+    { key: "before_image", label: "Photo avant", kind: "optionalImage" },
     { key: "before_caption", label: "Légende avant", kind: "text" },
-    { key: "after_image", label: "Photo après", kind: "image" },
+    { key: "after_image", label: "Photo après", kind: "optionalImage" },
     { key: "after_caption", label: "Légende après", kind: "text" },
     { key: "cta_label", label: "Texte du bouton", kind: "text" },
     { key: "cta_href", label: "Lien du bouton", kind: "href" },
