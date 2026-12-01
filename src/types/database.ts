@@ -592,7 +592,7 @@ isOneToOne: false
 { Args: { "p_token": string }; Returns: Json
                            },
 "reserve_seo_ai_usage":
-{ Args: { "p_model": string,"p_product_id": string,"p_run_id": string }; Returns: string | null
+{ Args: { "p_max_cost_eur": number,"p_model": string,"p_product_id": string,"p_run_id": string }; Returns: string | null
                            },
 "finalize_seo_ai_usage":
 { Args: { "p_cost_eur": number,"p_cost_status": string,"p_cost_usd": number | null,"p_input_tokens": number | null,"p_output_tokens": number | null,"p_usage_id": string,"p_usd_to_eur_rate": number | null }; Returns: undefined
