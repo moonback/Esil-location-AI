@@ -52,7 +52,7 @@ function MediaCard({ item }: { item: MediaAsset }) {
         <Input aria-label="Dossier" list="media-folders" value={folder} maxLength={60} onChange={(e) => setFolder(e.target.value)} />
         <div className="flex gap-1">
           <Button size="sm" disabled={pending || !changed || !alt.trim()} onClick={() => run(() => updateMedia(item.id, { alt, folder, focus }))}>Enregistrer</Button>
-          <Button size="sm" variant="ghost" disabled={pending} aria-label={`Supprimer « ${item.alt} »`} className="ml-auto" onClick={() => { if (confirm("Supprimer définitivement cette image ?")) run(() => deleteMedia(item.id)); }}><Trash2 className="text-destructive" /></Button>
+          <Button size="sm" variant="ghost" disabled={pending} aria-label={`Supprimer « ${item.alt} »`} className="ml-auto" onClick={() => { if (confirm("Supprimer définitivement ce média ?")) run(() => deleteMedia(item.id)); }}><Trash2 className="text-destructive" /></Button>
         </div>
       </div>
     </li>
@@ -102,7 +102,7 @@ export function MediaLibrary({ media }: { media: MediaAsset[] }) {
           <label htmlFor="media-file" className="text-sm font-medium">Fichier média</label>
           <input id="media-file" ref={file} type="file" accept="image/jpeg,image/png,image/webp,image/avif,video/mp4" className="block w-full text-sm" />
         </div>
-        <Field label="Texte alternatif (obligatoire)" hint="Décrivez l'image pour les personnes malvoyantes." error={error}>
+        <Field label="Description du média (obligatoire)" hint="Décrivez l'image pour les personnes malvoyantes." error={error}>
           <Input value={alt} maxLength={200} onChange={(e) => setAlt(e.target.value)} placeholder="Chapiteau blanc dressé pour un mariage" />
         </Field>
         <Field label="Dossier"><Input list="media-folders" value={folder} maxLength={60} onChange={(e) => setFolder(e.target.value)} /></Field>
