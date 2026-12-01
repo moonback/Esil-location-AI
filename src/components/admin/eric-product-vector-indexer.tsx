@@ -99,7 +99,7 @@ export function EricProductVectorIndexer({
       {!progress.available ? <p className="text-sm text-destructive">La base vectorielle n&apos;est pas disponible. Appliquez les migrations 20261201000023 et 20261201000024.</p> : (
         <>
           <div className="space-y-2 rounded-lg border p-3">
-            <label htmlFor="eric-embedding-model" className="block text-sm font-medium">Modèle d'embeddings OpenRouter</label>
+            <label htmlFor="eric-embedding-model" className="block text-sm font-medium">Modèle d&apos;embeddings OpenRouter</label>
             <select
               id="eric-embedding-model"
               className="border-input h-10 w-full rounded-md border bg-white px-3 text-sm"
