@@ -5,13 +5,15 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
-import { deleteMedia, updateMedia, uploadMedia } from "@/app/actions/admin-cms";
+import { deleteMedia, updateMedia, uploadMedia, uploadVideo } from "@/app/actions/admin-cms";
 import { Field } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { MediaItem } from "./media-picker";
 
-function MediaCard({ item }: { item: MediaItem }) {
+type MediaAsset = MediaItem & { media_type: "image" | "video" };
+
+function MediaCard({ item }: { item: MediaAsset }) {
   const router = useRouter();
   const [alt, setAlt] = useState(item.alt);
   const [folder, setFolder] = useState(item.folder);
@@ -28,19 +30,23 @@ function MediaCard({ item }: { item: MediaItem }) {
 
   return (
     <li className="overflow-hidden rounded-2xl border border-[#e9e4da] bg-[#fffefa] shadow-[0_6px_24px_rgba(27,24,18,0.04)] transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(27,24,18,0.08)]">
-      <button
-        type="button"
-        className="relative block aspect-[4/3] w-full cursor-crosshair bg-[#f1eee8]"
-        aria-label={`Définir le point focal de « ${item.alt} » (cliquez sur la zone à garder visible)`}
-        onClick={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          const pct = (v: number) => Math.min(100, Math.max(0, Math.round(v * 100)));
-          setFocus(`${pct((e.clientX - r.left) / r.width)}% ${pct((e.clientY - r.top) / r.height)}%`);
-        }}
-      >
-        <Image src={item.url} alt="" fill sizes="(min-width: 1280px) 20vw, 50vw" className="object-contain" />
-        <span className="border-paper bg-brass/70 pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2" style={{ left: focus.split(" ")[0], top: focus.split(" ")[1] }} aria-hidden />
-      </button>
+      {item.media_type === "video" ? (
+        <video src={item.url} controls muted playsInline preload="metadata" className="aspect-[4/3] w-full bg-black object-contain" />
+      ) : (
+        <button
+          type="button"
+          className="relative block aspect-[4/3] w-full cursor-crosshair bg-[#f1eee8]"
+          aria-label={`Définir le point focal de « ${item.alt} » (cliquez sur la zone à garder visible)`}
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            const pct = (v: number) => Math.min(100, Math.max(0, Math.round(v * 100)));
+            setFocus(`${pct((e.clientX - r.left) / r.width)}% ${pct((e.clientY - r.top) / r.height)}%`);
+          }}
+        >
+          <Image src={item.url} alt="" fill sizes="(min-width: 1280px) 20vw, 50vw" className="object-contain" />
+          <span className="border-paper bg-brass/70 pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2" style={{ left: focus.split(" ")[0], top: focus.split(" ")[1] }} aria-hidden />
+        </button>
+      )}
       <div className="space-y-3 p-4">
         <Input aria-label="Texte alternatif" value={alt} maxLength={200} onChange={(e) => setAlt(e.target.value)} />
         <Input aria-label="Dossier" list="media-folders" value={folder} maxLength={60} onChange={(e) => setFolder(e.target.value)} />
@@ -53,7 +59,7 @@ function MediaCard({ item }: { item: MediaItem }) {
   );
 }
 
-export function MediaLibrary({ media }: { media: MediaItem[] }) {
+export function MediaLibrary({ media }: { media: MediaAsset[] }) {
   const router = useRouter();
   const file = useRef<HTMLInputElement>(null);
   const [alt, setAlt] = useState("");
@@ -74,12 +80,12 @@ export function MediaLibrary({ media }: { media: MediaItem[] }) {
           e.preventDefault();
           const data = new FormData();
           const f = file.current?.files?.[0];
-          if (!f) return setError("Choisissez une image.");
+          if (!f) return setError("Choisissez un fichier image ou MP4.");
           data.append("file", f);
           data.append("alt", alt);
           data.append("folder", folder);
           start(async () => {
-            const result = await uploadMedia(data);
+            const result = f.type === "video/mp4" ? await uploadVideo(data) : await uploadMedia(data);
             if (!result.ok) {
               setError(result.fieldErrors?.alt ?? result.error);
               return;
@@ -93,8 +99,8 @@ export function MediaLibrary({ media }: { media: MediaItem[] }) {
         }}
       >
         <div className="space-y-1.5">
-          <label htmlFor="media-file" className="text-sm font-medium">Image</label>
-          <input id="media-file" ref={file} type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="block w-full text-sm" />
+          <label htmlFor="media-file" className="text-sm font-medium">Fichier média</label>
+          <input id="media-file" ref={file} type="file" accept="image/jpeg,image/png,image/webp,image/avif,video/mp4" className="block w-full text-sm" />
         </div>
         <Field label="Texte alternatif (obligatoire)" hint="Décrivez l'image pour les personnes malvoyantes." error={error}>
           <Input value={alt} maxLength={200} onChange={(e) => setAlt(e.target.value)} placeholder="Chapiteau blanc dressé pour un mariage" />
@@ -105,7 +111,7 @@ export function MediaLibrary({ media }: { media: MediaItem[] }) {
       </form>
 
       <div className="flex flex-wrap gap-2">
-        <Input type="search" aria-label="Rechercher une image" placeholder="Rechercher…" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs" />
+        <Input type="search" aria-label="Rechercher un média" placeholder="Rechercher un média…" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs" />
         <select aria-label="Dossier" value={filter} onChange={(e) => setFilter(e.target.value)} className="border-input h-9 rounded-md border bg-white px-2 text-sm">
           <option value="">Tous les dossiers ({media.length})</option>
           {folders.map((f) => <option key={f} value={f}>{f}</option>)}
@@ -114,7 +120,7 @@ export function MediaLibrary({ media }: { media: MediaItem[] }) {
       </div>
 
       {list.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-[#dcd5c8] bg-[#fffefa] p-10 text-center text-sm text-[#777166]">Aucune image.</p>
+        <p className="rounded-2xl border border-dashed border-[#dcd5c8] bg-[#fffefa] p-10 text-center text-sm text-[#777166]">Aucun média.</p>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {list.map((m) => <MediaCard key={`${m.id}-${m.alt}-${m.folder}-${m.focus}`} item={m} />)}
