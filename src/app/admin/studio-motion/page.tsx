@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AdminHeader } from "@/components/admin/ui";
 import { StudioMotionWorkspace } from "@/components/admin/studio-motion-workspace";
-import type { MotionComposition } from "@/app/actions/admin-motion";
+import type { MotionComposition } from "@/lib/motion/schema";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Studio Motion" };
