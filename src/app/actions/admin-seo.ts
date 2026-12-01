@@ -16,6 +16,33 @@ export async function runSeoAudit(): Promise<ActionResult<{ runId: string }>> {
   return executeSeoAudit(db, "manual");
 }
 
+export async function getLatestSeoAuditProgress(): Promise<ActionResult<{
+  status: string;
+  productsDiscovered: number;
+  productsAudited: number;
+  findingsCount: number;
+  proposalsCount: number;
+}>> {
+  await requireAdmin();
+  const db = await createClient();
+  const { data, error } = await db.from("seo_runs")
+    .select("status, products_discovered, products_audited, findings_count, proposals_count")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) return fail(error);
+  return {
+    ok: true,
+    data: {
+      status: data?.status ?? "idle",
+      productsDiscovered: data?.products_discovered ?? 0,
+      productsAudited: data?.products_audited ?? 0,
+      findingsCount: data?.findings_count ?? 0,
+      proposalsCount: data?.proposals_count ?? 0,
+    },
+  };
+}
+
 export async function applySeoProposal(proposalId: string): Promise<ActionResult> {
   const { user } = await requireAdmin();
   if (!uuid.safeParse(proposalId).success) return { ok: false, error: "Proposition SEO invalide." };
