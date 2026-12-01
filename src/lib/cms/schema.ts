@@ -90,6 +90,42 @@ export const blockSchema = z.discriminatedUnion("type", [
       .max(12),
   }),
   z.object({ ...base, type: z.literal("testimonials"), title: str(160), limit: z.coerce.number().int().min(1).max(12).default(3) }),
+  z.object({
+    ...base,
+    type: z.literal("delivery"),
+    title: str(160),
+    text: str(500),
+    map: imageSchema.nullable().default(null),
+    map_caption: str(120),
+    areas: z.array(z.object({ city: z.string().trim().min(1).max(100), department: str(100) })).min(1, "Ajoutez au moins une zone desservie.").max(30),
+    conditions: str(1000),
+    cta_label: str(60),
+    cta_href: href,
+  }),
+  z.object({
+    ...base,
+    type: z.literal("packages"),
+    title: str(160),
+    text: str(500),
+    packages: z.array(z.object({
+      name: z.string().trim().min(1).max(100),
+      description: str(300),
+      product_ids: z.array(z.uuid()).max(24).default([]),
+      indicative_price: str(80),
+    })).min(1, "Ajoutez au moins une formule.").max(12),
+    cta_label: str(60),
+    cta_href: href,
+  }),
+  z.object({
+    ...base,
+    type: z.literal("advantages"),
+    title: str(160),
+    items: z.array(z.object({
+      title: z.string().trim().min(1).max(100),
+      text: str(300),
+      icon: z.enum(FEATURE_ICONS).default("check"),
+    })).min(1, "Ajoutez au moins un avantage.").max(12),
+  }),
 ]);
 export type Block = z.infer<typeof blockSchema>;
 export type BlockType = Block["type"];
@@ -130,6 +166,9 @@ export const BLOCK_LABELS: Record<BlockType, string> = {
   categories: "Catégories",
   features: "Étapes / engagements",
   testimonials: "Témoignages",
+  delivery: "Zone de livraison",
+  packages: "Formules événementielles",
+  advantages: "Nos avantages",
 };
 
 /** A new block of the given type with every field at its default (image and gallery stay invalid until a picture is picked). */
@@ -147,6 +186,9 @@ export function emptyBlock(type: BlockType): Block {
     categories: {},
     features: { items: [{ title: "Élément", text: "", icon: "check" }] },
     testimonials: {},
+    delivery: { title: "Notre zone de livraison", text: "Nous livrons votre matériel événementiel dans les secteurs suivants.", areas: [{ city: "Votre ville", department: "" }], conditions: "Les frais et modalités sont précisés dans votre devis.", cta_label: "Demander un devis", cta_href: "/demande-de-devis" },
+    packages: { title: "Nos formules événementielles", text: "Des sélections de matériel pensées pour votre événement.", packages: [{ name: "Formule Mariage", description: "Une sélection de matériel pour votre réception.", product_ids: [], indicative_price: "" }, { name: "Formule Anniversaire", description: "Le nécessaire pour organiser votre événement.", product_ids: [], indicative_price: "" }, { name: "Formule Séminaire", description: "Une sélection adaptée à vos rencontres professionnelles.", product_ids: [], indicative_price: "" }], cta_label: "Demander un devis", cta_href: "/demande-de-devis" },
+    advantages: { title: "Pourquoi choisir ESIL-LOCATION ?", items: [{ title: "Matériel de qualité", text: "Du matériel sélectionné pour vos événements.", icon: "shield" }, { title: "Large choix de références", text: "Composez votre sélection parmi les références du catalogue.", icon: "star" }, { title: "Accompagnement personnalisé", text: "Notre équipe vous accompagne dans la préparation de votre projet.", icon: "headset" }, { title: "Livraison possible", text: "Les modalités sont définies selon votre adresse et votre devis.", icon: "truck" }] },
   };
   const parsed = blockSchema.safeParse({ id, type, ...seed[type] });
   return parsed.success ? parsed.data : ({ id, type, anchor: "", ...seed[type] } as Block);
