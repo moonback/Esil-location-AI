@@ -13,6 +13,16 @@ export const ERIC_TOOLS = {
     description: "Détail d'un produit par son slug.",
     parametersJsonSchema: { type: "object", properties: { slug: { type: "string" } }, required: ["slug"] },
   }),
+  lister_categories: defineTool("Lister les catégories du site", {
+    name: "lister_categories",
+    description: "Liste les catégories et sous-catégories actives du catalogue public, avec leurs liens.",
+    parametersJsonSchema: { type: "object", properties: {} },
+  }),
+  naviguer_site: defineTool("Naviguer sur le site", {
+    name: "naviguer_site",
+    description: "Ouvre une page publique ESIL-LOCATION ou une fiche produit active. Pour une fiche produit, fournis son slug.",
+    parametersJsonSchema: { type: "object", properties: { destination: { type: "string", enum: ["accueil","catalogue","categories","contact","produit"] }, slug: { type: "string" } }, required: ["destination"] },
+  }),
   disponibilite: defineTool("Vérifier une disponibilité", {
     name: "disponibilite",
     description: "Unités disponibles d'un produit sur une période.",
@@ -82,7 +92,7 @@ export const ERIC_TOOLS = {
 
 export type EricToolName = keyof typeof ERIC_TOOLS;
 export const ERIC_TOOL_GROUPS = {
-  catalogue: { label: "Catalogue et stock", tools: ["chercher_produit","fiche_produit","disponibilite","historique_stock"] },
+  catalogue: { label: "Catalogue et stock", tools: ["chercher_produit","fiche_produit","lister_categories","naviguer_site","disponibilite","historique_stock"] },
   commercial: { label: "Commercial", tools: ["rechercher_demande","rechercher_devis","preparer_devis_brouillon"] },
   locations: { label: "Locations et planning", tools: ["rechercher_location","planning_locations","proposer_confirmation_location"] },
   administration: { label: "Administration et pilotage", tools: ["resume_tableau_de_bord","resume_activite"] },
