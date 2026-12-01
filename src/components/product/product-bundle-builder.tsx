@@ -28,6 +28,10 @@ export function ProductBundleBuilder({ product, products }: { product: CatalogPr
   const periodKey = cart.days ? `${cart.startDate}_${cart.endDate}_${idsKey}` : null;
 
   useEffect(() => {
+    setSelectedIds([product.id]);
+  }, [product.id]);
+
+  useEffect(() => {
     if (!periodKey) return;
     let cancelled = false;
     getAvailability(ids, cart.startDate!, cart.endDate!).then((values) => {
@@ -57,6 +61,7 @@ export function ProductBundleBuilder({ product, products }: { product: CatalogPr
   function addPack(goToQuote: boolean) {
     if (selected.length === 0 || unavailableSelected) return;
     for (const item of selected) {
+      if (cart.items.some((cartItem) => cartItem.productId === item.id)) continue;
       cartActions.add({
         productId: item.id,
         slug: item.slug,
