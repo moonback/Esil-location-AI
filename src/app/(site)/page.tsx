@@ -39,7 +39,7 @@ export default async function HomePage() {
     <Blocks
       home
       blocks={[
-        { id: "fallback", type: "hero", anchor: "", hidden: false, eyebrow: "Location événementielle", title: `*${settings.company_name}*`, text: "", image: null, primary_label: "Découvrir notre catalogue", primary_href: "/catalogue", secondary_label: "Demander un devis", secondary_href: "/demande-de-devis" },
+        { id: "fallback", type: "hero", anchor: "", hidden: false, eyebrow: "Location événementielle", title: `*${settings.company_name}*`, text: "", media_mode: "image", image: null, images: [], video: null, autoplay: true, interval: 5, overlay_opacity: 100, primary_label: "Découvrir notre catalogue", primary_href: "/catalogue", secondary_label: "Demander un devis", secondary_href: "/demande-de-devis" },
       ]}
     />
   );
