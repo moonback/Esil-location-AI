@@ -67,7 +67,7 @@ export default async function AdminQuotePage({ params }: PageProps<"/admin/devis
           </>
         }
       />
-      <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
+      <div className="grid gap-5 xl:grid-cols-[1fr_20rem] xl:gap-6">
         <Panel>
           <QuoteEditor
             quoteId={quote.id}
@@ -87,17 +87,17 @@ export default async function AdminQuotePage({ params }: PageProps<"/admin/devis
             }}
           />
         </Panel>
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-5 xl:space-y-6">
           <Panel title="Statut">
             <StatusBadge kind="quote" status={s} />
-            <dl className="mt-3 space-y-1 text-sm">
+            <dl className="mt-4 space-y-2 border-t border-[#eee9df] pt-4 text-sm">
               <div className="flex justify-between"><dt className="text-muted-foreground">Émis le</dt><dd>{frDate(quote.issue_date)}</dd></div>
               {quote.sent_at && <div className="flex justify-between"><dt className="text-muted-foreground">Envoyé</dt><dd>{new Date(quote.sent_at).toLocaleDateString("fr-FR")}</dd></div>}
               {quote.responded_at && <div className="flex justify-between"><dt className="text-muted-foreground">Réponse</dt><dd>{new Date(quote.responded_at).toLocaleDateString("fr-FR")}</dd></div>}
             </dl>
           </Panel>
           <Panel title="Client">
-            <p className="text-sm">{r.first_name} {r.last_name}<br />{r.email}<br />{r.phone}</p>
+            <p className="rounded-xl bg-[#f8f6f1] p-4 text-sm leading-7">{r.first_name} {r.last_name}<br />{r.email}<br />{r.phone}</p>
             <p className="text-muted-foreground mt-2 text-sm">{r.event_type} — {r.delivery_address ?? r.event_address}</p>
             <Button asChild size="sm" variant="outline" className="mt-3"><Link href={`/admin/demandes/${r.id}`}>Voir la demande</Link></Button>
           </Panel>
