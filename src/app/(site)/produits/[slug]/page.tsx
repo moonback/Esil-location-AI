@@ -135,7 +135,7 @@ export default async function ProductPage({ params }: { params: Params }) {
         />
       </div>
 
-      <ProductBundleBuilder products={similar} />
+      <ProductBundleBuilder product={product} products={similar} />
     </div>
   );
 }
