@@ -229,6 +229,16 @@ export const settingsSchema = z.object({
   rental_terms: optionalText(20_000),
   delivery_fee_cents: cents,
   quote_validity_days: z.number().int().min(1).max(365),
+  // Same rule as private.valid_duration_grid() in migration 20261201000029.
+  duration_coefficients: z
+    .array(z.number().finite("Coefficient invalide : nombre à 2 décimales maximum.").multipleOf(0.01, "2 décimales maximum."))
+    .min(1, "Indiquez au moins le coefficient d'un jour.")
+    .max(366)
+    .refine((g) => g[0] === 1, "Le premier coefficient (1 jour) doit valoir 1.")
+    .refine(
+      (g) => g.every((c, i) => i === 0 || (c > g[i - 1] && c - g[i - 1] <= 1 + 1e-9)),
+      "Chaque jour doit ajouter plus de 0 et au plus 1 jour facturé.",
+    ),
   quote_default_conditions: optionalText(5000),
   quote_footer: optionalText(500),
   admin_notification_email: z.union([z.literal(""), emailField]),

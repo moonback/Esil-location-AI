@@ -1,7 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { estimateTotalCents, rentalDays } from "@/lib/pricing";
+import { billedDays, estimateTotalCents, rentalDays } from "@/lib/pricing";
+import { useDurationGrid } from "./duration-grid";
 
 export type CartItem = {
   productId: string;
@@ -141,13 +142,18 @@ export const cartActions = {
 
 export function useCart() {
   const cart = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const grid = useDurationGrid();
   const days =
     cart.startDate && cart.endDate ? rentalDays(cart.startDate, cart.endDate) : null;
   return {
     ...cart,
     days,
     count: cart.items.reduce((n, i) => n + i.quantity, 0),
-    estimateCents: days ? estimateTotalCents(cart.items, days) : null,
+    /** Billed days after the duration discount (e.g. 7 days billed 3.5). */
+    billedDays: days ? billedDays(days, grid) : null,
+    estimateCents: days ? estimateTotalCents(cart.items, days, grid) : null,
+    /** Same estimate without the duration discount, to show what the customer saves. */
+    fullPriceCents: days ? estimateTotalCents(cart.items, days) : null,
     dailyTotalCents: estimateTotalCents(cart.items, 1),
   };
 }

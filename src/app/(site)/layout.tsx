@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DurationGridProvider } from "@/components/cart/duration-grid";
 import { CompareBar } from "@/components/product/compare";
 import { FloatingContact } from "@/components/site/floating-contact";
 import { SiteFooter } from "@/components/site/footer";
@@ -49,7 +50,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
     },
   ];
   return (
-    <>
+    <DurationGridProvider grid={settings.duration_coefficients ?? [] /* column missing until migration 029 */}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <a href="#contenu" className="bg-ink text-paper sr-only z-50 px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Aller au contenu
@@ -66,6 +67,6 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       <SiteFooter />
       <CompareBar />
       <FloatingContact />
-    </>
+    </DurationGridProvider>
   );
 }

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/product/status-badge";
 import { frDate } from "@/lib/email/templates";
-import { formatEuros, toISODate } from "@/lib/pricing";
+import { formatDays, formatEuros, toISODate } from "@/lib/pricing";
 import { loadQuoteByToken } from "@/lib/services/quotes";
 import { createClient } from "@/lib/supabase/server";
 import type { Enums } from "@/types/database";
@@ -57,7 +57,12 @@ export default async function PublicQuotePage({ params }: { params: Promise<{ to
               <tr key={i} className="border-b">
                 <td className="py-2">{item.label}</td>
                 <td className="py-2 text-right">{item.quantity}</td>
-                <td className="py-2 text-right">{item.days}</td>
+                <td className="py-2 text-right">
+                  {item.days}
+                  {item.billed_days != null && item.billed_days < item.days && (
+                    <span className="text-muted-foreground block text-xs">{formatDays(item.billed_days)} facturés</span>
+                  )}
+                </td>
                 <td className="py-2 text-right">{formatEuros(item.unit_price_cents)}</td>
                 <td className="py-2 text-right">{formatEuros(item.line_total_cents)}</td>
               </tr>

@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { DEPOT_PICKUP, frDate, logisticsDetails } from "@/lib/email/templates";
-import { formatEuros, lineTotalCents } from "@/lib/pricing";
+import { durationDiscountLabel, formatEuros, lineTotalCents } from "@/lib/pricing";
 import { joinAddress, quoteRequestFormSchema } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 
@@ -257,11 +257,28 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
                   <tr key={i.productId} className="border-b">
                     <td className="py-2">{i.name}</td>
                     <td className="py-2 text-right">{i.quantity}</td>
-                    <td className="py-2 text-right">{formatEuros(lineTotalCents(i.quantity, i.dailyPriceCents, cart.days ?? 1))}</td>
+                    <td className="py-2 text-right">{formatEuros(lineTotalCents(i.quantity, i.dailyPriceCents, cart.billedDays ?? 1))}</td>
                   </tr>
                 ))}
               </tbody>
-              <tfoot><tr><th colSpan={2} className="py-3 text-left">Montant estimatif</th><td className="py-3 text-right font-medium">{formatEuros(cart.estimateCents ?? 0)}</td></tr></tfoot>
+              <tfoot>
+                {cart.days && durationDiscountLabel(cart.days, cart.billedDays) && (
+                  <tr>
+                    <th colSpan={2} className="pt-3 text-left font-normal">Prix plein ({cart.days} jours)</th>
+                    <td className="pt-3 text-right">{formatEuros(cart.fullPriceCents ?? 0)}</td>
+                  </tr>
+                )}
+                {cart.days && durationDiscountLabel(cart.days, cart.billedDays) && (
+                  <tr>
+                    <th colSpan={2} className="pt-3 text-left font-normal">
+                      Tarif dégressif
+                      <span className="text-muted-foreground block text-xs">{durationDiscountLabel(cart.days, cart.billedDays)}</span>
+                    </th>
+                    <td className="pt-3 text-right whitespace-nowrap">− {formatEuros((cart.fullPriceCents ?? 0) - (cart.estimateCents ?? 0))}</td>
+                  </tr>
+                )}
+                <tr><th colSpan={2} className="py-3 text-left">Montant estimatif</th><td className="py-3 text-right font-medium">{formatEuros(cart.estimateCents ?? 0)}</td></tr>
+              </tfoot>
             </table>
             <p className="text-muted-foreground">Estimation hors frais de livraison, recalculée à partir des tarifs en vigueur. Cette demande ne constitue pas une réservation.</p>
           </div>

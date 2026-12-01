@@ -12,10 +12,14 @@ import { Field } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { centsToEurosInput, eurosToCents } from "@/lib/pricing";
+import { billedDays, centsToEurosInput, eurosToCents, formatDays } from "@/lib/pricing";
 import { settingsSchema } from "@/lib/validation";
 
 type Values = z.infer<typeof settingsSchema>;
+
+/** "1 ; 1,5 ; 2" → [1, 1.5, 2]; unreadable values become NaN so the schema rejects them. */
+const parseGrid = (value: string) =>
+  value.split(";").map((v) => v.trim()).filter(Boolean).map((v) => (eurosToCents(v) ?? NaN) / 100);
 
 function Section({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
   return (
@@ -31,6 +35,8 @@ export function SettingsForm({ defaults, logoUrl }: { defaults: Values; logoUrl:
   const router = useRouter();
   const [pending, start] = useTransition();
   const [fee, setFee] = useState(centsToEurosInput(defaults.delivery_fee_cents));
+  const [grid, setGrid] = useState(defaults.duration_coefficients.map(formatDays).join(" ; "));
+  const gridValues = parseGrid(grid);
   const logoInput = useRef<HTMLInputElement>(null);
   const form = useForm<Values>({ resolver: zodResolver(settingsSchema), defaultValues: defaults });
   const e = form.formState.errors;
@@ -115,6 +121,23 @@ export function SettingsForm({ defaults, logoUrl }: { defaults: Values; logoUrl:
             />
           </Field>
           <Field label="Durée de validité (jours)" error={e.quote_validity_days?.message}><Input type="number" min={1} max={365} {...r("quote_validity_days", { valueAsNumber: true })} /></Field>
+          <Field
+            label="Coefficients de durée (prix dégressifs)"
+            className="md:col-span-2"
+            hint={`Jours facturés pour 1, 2, 3… jours de location, séparés par « ; ». Au-delà, chaque jour ajoute le dernier écart. « 1 » seul : pas de dégressivité. Exemple : ${gridValues.every(Number.isFinite)
+              ? [3, 7, 14, 30].map((d) => `${d} j → ${formatDays(billedDays(d, gridValues))}`).join(" · ")
+              : "—"}`}
+            error={e.duration_coefficients?.message ?? e.duration_coefficients?.root?.message ?? e.duration_coefficients?.find?.((x) => x)?.message}
+          >
+            <Input
+              inputMode="decimal"
+              value={grid}
+              onChange={(ev) => {
+                setGrid(ev.target.value);
+                form.setValue("duration_coefficients", parseGrid(ev.target.value));
+              }}
+            />
+          </Field>
           <Field label="Conditions par défaut" optional className="md:col-span-2" hint="Préremplies sur chaque nouveau devis." error={e.quote_default_conditions?.message}>
             <Textarea rows={5} {...r("quote_default_conditions")} />
           </Field>

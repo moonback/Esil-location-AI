@@ -9,15 +9,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { centsToEurosInput, eurosToCents, formatEuros, quoteTotals, rentalDays } from "@/lib/pricing";
+import { billedDays, centsToEurosInput, eurosToCents, formatDays, formatEuros, lineTotalCents, quoteTotals, rentalDays, type DurationGrid } from "@/lib/pricing";
 import type { QuoteInput } from "@/lib/validation";
 
-type Line = { key: string; product_id: string | null; label: string; quantity: string; price: string; days: string };
+// billed: stored billed days, kept on issued quotes so they show what the customer received.
+type Line = { key: string; product_id: string | null; label: string; quantity: string; price: string; days: string; billed?: number };
+type Initial = Omit<QuoteInput, "lines"> & { lines: (QuoteInput["lines"][number] & { billed_days?: number | null })[] };
 type Product = { id: string; name: string; daily_price_cents: number };
 
 const toInt = (v: string) => (/^\d+$/.test(v.trim()) ? Number(v) : NaN);
 
-export function QuoteEditor({ quoteId, initial, products, editable }: { quoteId: string; initial: QuoteInput; products: Product[]; editable: boolean }) {
+export function QuoteEditor({ quoteId, initial, products, editable, grid }: { quoteId: string; initial: Initial; products: Product[]; editable: boolean; grid: DurationGrid }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [header, setHeader] = useState({
@@ -39,6 +41,7 @@ export function QuoteEditor({ quoteId, initial, products, editable }: { quoteId:
       quantity: String(l.quantity),
       price: centsToEurosInput(l.unit_price_cents),
       days: String(l.days),
+      billed: editable ? undefined : (l.billed_days ?? l.days),
     })),
   );
   const [picker, setPicker] = useState("");
@@ -68,10 +71,11 @@ export function QuoteEditor({ quoteId, initial, products, editable }: { quoteId:
     [payload.delivery_fee_cents, payload.discount_cents, payload.extra_fees_cents].every(Number.isFinite);
   const totals = valid
     ? quoteTotals({
-        lines: parsedLines.map((l) => ({ quantity: l.quantity, unitPriceCents: l.unit_price_cents, days: l.days })),
+        lines: parsedLines.map((l, i) => ({ quantity: l.quantity, unitPriceCents: l.unit_price_cents, days: l.days, billed: lines[i].billed })),
         deliveryFeeCents: payload.delivery_fee_cents,
         extraFeesCents: payload.extra_fees_cents,
         discountCents: payload.discount_cents,
+        grid,
       })
     : null;
 
@@ -130,14 +134,18 @@ export function QuoteEditor({ quoteId, initial, products, editable }: { quoteId:
           <tbody>
             {lines.map((l, i) => {
               const p = parsedLines[i];
-              const lineTotal = p.quantity * p.unit_price_cents * p.days;
+              const billed = l.billed ?? (p.days > 0 ? billedDays(p.days, grid) : NaN);
+              const lineTotal = lineTotalCents(p.quantity, p.unit_price_cents, billed);
               return (
                 <tr key={l.key} className="border-b">
                   <td className="py-2 pr-2"><input aria-label={`Désignation ligne ${i + 1}`} className={field} value={l.label} onChange={(e) => update(l.key, { label: e.target.value })} /></td>
                   <td className="py-2 pr-2"><input aria-label={`Quantité ligne ${i + 1}`} inputMode="numeric" className={field} value={l.quantity} onChange={(e) => update(l.key, { quantity: e.target.value })} /></td>
                   <td className="py-2 pr-2"><input aria-label={`Prix unitaire ligne ${i + 1}`} inputMode="decimal" className={field} value={l.price} onChange={(e) => update(l.key, { price: e.target.value })} /></td>
                   <td className="py-2 pr-2"><input aria-label={`Jours ligne ${i + 1}`} inputMode="numeric" className={field} value={l.days} onChange={(e) => update(l.key, { days: e.target.value })} /></td>
-                  <td className="py-2 pr-2 text-right whitespace-nowrap">{Number.isFinite(lineTotal) ? formatEuros(lineTotal) : "—"}</td>
+                  <td className="py-2 pr-2 text-right whitespace-nowrap">
+                    {Number.isFinite(lineTotal) ? formatEuros(lineTotal) : "—"}
+                    {billed < p.days && <span className="text-muted-foreground block text-xs">{formatDays(billed)} j facturés</span>}
+                  </td>
                   <td className="py-2"><Button type="button" size="icon-sm" variant="ghost" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} aria-label={`Retirer la ligne ${i + 1}`}><Trash2 className="text-destructive" /></Button></td>
                 </tr>
               );

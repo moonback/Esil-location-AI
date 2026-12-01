@@ -1,5 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { estimateTotalCents, quoteTotals } from "@/lib/pricing";
+
+// Default duration grid from migration 20261201000029_duration_pricing.sql.
+const DEFAULT_GRID = [1, 1.5, 2, 2.5, 3, 3.25, 3.5];
 import {
   acceptedQuote,
   anonClient,
@@ -78,10 +81,10 @@ describe("quote request submission", () => {
     const end = isoDate(12);
     const request = await submitRequest(anonClient(), [{ product_id: product.id, quantity: 4 }], start, end);
     expect(request.request_number).toMatch(/^DEM-\d{4}-\d{6}$/);
-    expect(request.estimated_total_cents).toBe(estimateTotalCents([{ quantity: 4, dailyPriceCents: 2500 }], 3));
+    expect(request.estimated_total_cents).toBe(estimateTotalCents([{ quantity: 4, dailyPriceCents: 2500 }], 3, DEFAULT_GRID));
     const { data: items } = await service.from("quote_items").select("*").eq("quote_request_id", request.id);
     expect(items).toHaveLength(1);
-    expect(items![0]).toMatchObject({ daily_price_cents: 2500, days: 3, quantity: 4, line_total_cents: 30000 });
+    expect(items![0]).toMatchObject({ daily_price_cents: 2500, days: 3, billed_days: 2, quantity: 4, line_total_cents: 20000 });
   });
 
   it("merges duplicate lines and generates unique numbers", async () => {
@@ -217,6 +220,7 @@ describe("quote management", () => {
       deliveryFeeCents: 5000,
       extraFeesCents: 1500,
       discountCents: 2000,
+      grid: DEFAULT_GRID,
     });
     expect(saved).toEqual({ subtotal_cents: expected.subtotalCents, total_cents: expected.totalCents });
 

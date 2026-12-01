@@ -1,7 +1,7 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
 import { z } from "zod";
 import { DEPOT_PICKUP, frDate } from "@/lib/email/templates";
-import { formatEuros } from "@/lib/pricing";
+import { daysCell, formatEuros } from "@/lib/pricing";
 import { readTheme } from "@/lib/theme";
 
 /** Quote PDF options edited in Admin › Apparence (company_settings.quote_pdf). */
@@ -32,7 +32,7 @@ export type QuotePdfData = {
     conditions: string | null;
     notes: string | null;
   };
-  items: { label: string; quantity: number; days: number; unit_price_cents: number; line_total_cents: number }[];
+  items: { label: string; quantity: number; days: number; billed_days?: number | null; unit_price_cents: number; line_total_cents: number }[];
   client: {
     request_number: string;
     first_name: string;
@@ -205,10 +205,11 @@ export async function renderQuotePdf(data: QuotePdfData): Promise<Uint8Array> {
 
   // ---------------------------------------------------------------- lines table
   const cols = { qty: M + width * 0.6, days: M + width * 0.7, unit: M + width * 0.85, total: A4[0] - M };
+  const discounted = data.items.some((i) => daysCell(i.days, i.billed_days) !== String(i.days));
   const tableHeader = () => {
     text("Désignation", M, 9, bold);
     textRight("Qté", cols.qty, 9, bold);
-    textRight("Jours", cols.days, 9, bold);
+    textRight(discounted ? "Jours (fact.)" : "Jours", cols.days, 9, bold);
     textRight("P.U. / jour", cols.unit, 9, bold);
     textRight("Total HT", cols.total, 9, bold);
     y -= 8;
@@ -220,7 +221,7 @@ export async function renderQuotePdf(data: QuotePdfData): Promise<Uint8Array> {
     const labelLines = wrap(clean(item.label), regular, 10, width * 0.55);
     ensure(labelLines.length * 13 + 10, tableHeader);
     textRight(String(item.quantity), cols.qty);
-    textRight(String(item.days), cols.days);
+    textRight(daysCell(item.days, item.billed_days), cols.days);
     textRight(money(item.unit_price_cents), cols.unit);
     textRight(money(item.line_total_cents), cols.total);
     for (const line of labelLines) {

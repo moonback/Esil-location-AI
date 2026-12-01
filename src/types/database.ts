@@ -73,14 +73,14 @@ isOneToOne: false
                   ]
                 },"company_settings": {
                   Row: {
-                    "address": string | null,"admin_notification_email": string | null,"announcement_ends_on": string | null,"announcement_link": string | null,"announcement_starts_on": string | null,"announcement_text": string | null,"catalog_filters": (string)[],"city": string | null,"company_name": string,"delivery_fee_cents": number,"email": string | null,"favicon_url": string | null,"floating_contact": NonNullable<Json>,"id": number,"legal_notice": string | null,"logo_url": string | null,"phone": string | null,"postal_code": string | null,"quote_default_conditions": string | null,"quote_footer": string | null,"quote_pdf": NonNullable<Json>,"quote_validity_days": number,"rental_terms": string | null,"siret": string | null,"theme": NonNullable<Json>,"updated_at": string,"vat_number": string | null
+                    "address": string | null,"admin_notification_email": string | null,"announcement_ends_on": string | null,"announcement_link": string | null,"announcement_starts_on": string | null,"announcement_text": string | null,"catalog_filters": (string)[],"city": string | null,"company_name": string,"delivery_fee_cents": number,"duration_coefficients": (number)[],"email": string | null,"favicon_url": string | null,"floating_contact": NonNullable<Json>,"id": number,"legal_notice": string | null,"logo_url": string | null,"phone": string | null,"postal_code": string | null,"quote_default_conditions": string | null,"quote_footer": string | null,"quote_pdf": NonNullable<Json>,"quote_validity_days": number,"rental_terms": string | null,"siret": string | null,"theme": NonNullable<Json>,"updated_at": string,"vat_number": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"admin_notification_email"?: string | null,"announcement_ends_on"?: string | null,"announcement_link"?: string | null,"announcement_starts_on"?: string | null,"announcement_text"?: string | null,"catalog_filters"?: (string)[],"city"?: string | null,"company_name"?: string,"delivery_fee_cents"?: number,"email"?: string | null,"favicon_url"?: string | null,"floating_contact"?: NonNullable<Json>,"id"?: number,"legal_notice"?: string | null,"logo_url"?: string | null,"phone"?: string | null,"postal_code"?: string | null,"quote_default_conditions"?: string | null,"quote_footer"?: string | null,"quote_pdf"?: NonNullable<Json>,"quote_validity_days"?: number,"rental_terms"?: string | null,"siret"?: string | null,"theme"?: NonNullable<Json>,"updated_at"?: string,"vat_number"?: string | null
+                    "address"?: string | null,"admin_notification_email"?: string | null,"announcement_ends_on"?: string | null,"announcement_link"?: string | null,"announcement_starts_on"?: string | null,"announcement_text"?: string | null,"catalog_filters"?: (string)[],"city"?: string | null,"company_name"?: string,"delivery_fee_cents"?: number,"duration_coefficients"?: (number)[],"email"?: string | null,"favicon_url"?: string | null,"floating_contact"?: NonNullable<Json>,"id"?: number,"legal_notice"?: string | null,"logo_url"?: string | null,"phone"?: string | null,"postal_code"?: string | null,"quote_default_conditions"?: string | null,"quote_footer"?: string | null,"quote_pdf"?: NonNullable<Json>,"quote_validity_days"?: number,"rental_terms"?: string | null,"siret"?: string | null,"theme"?: NonNullable<Json>,"updated_at"?: string,"vat_number"?: string | null
                   }
                   Update: {
-                    "address"?: string | null,"admin_notification_email"?: string | null,"announcement_ends_on"?: string | null,"announcement_link"?: string | null,"announcement_starts_on"?: string | null,"announcement_text"?: string | null,"catalog_filters"?: (string)[],"city"?: string | null,"company_name"?: string,"delivery_fee_cents"?: number,"email"?: string | null,"favicon_url"?: string | null,"floating_contact"?: NonNullable<Json>,"id"?: number,"legal_notice"?: string | null,"logo_url"?: string | null,"phone"?: string | null,"postal_code"?: string | null,"quote_default_conditions"?: string | null,"quote_footer"?: string | null,"quote_pdf"?: NonNullable<Json>,"quote_validity_days"?: number,"rental_terms"?: string | null,"siret"?: string | null,"theme"?: NonNullable<Json>,"updated_at"?: string,"vat_number"?: string | null
+                    "address"?: string | null,"admin_notification_email"?: string | null,"announcement_ends_on"?: string | null,"announcement_link"?: string | null,"announcement_starts_on"?: string | null,"announcement_text"?: string | null,"catalog_filters"?: (string)[],"city"?: string | null,"company_name"?: string,"delivery_fee_cents"?: number,"duration_coefficients"?: (number)[],"email"?: string | null,"favicon_url"?: string | null,"floating_contact"?: NonNullable<Json>,"id"?: number,"legal_notice"?: string | null,"logo_url"?: string | null,"phone"?: string | null,"postal_code"?: string | null,"quote_default_conditions"?: string | null,"quote_footer"?: string | null,"quote_pdf"?: NonNullable<Json>,"quote_validity_days"?: number,"rental_terms"?: string | null,"siret"?: string | null,"theme"?: NonNullable<Json>,"updated_at"?: string,"vat_number"?: string | null
                   }
                   Relationships: [
                     
@@ -355,14 +355,14 @@ isOneToOne: false
                   ]
                 },"quote_items": {
                   Row: {
-                    "created_at": string,"daily_price_cents": number,"days": number,"id": string,"line_total_cents": number | null,"product_id": string | null,"product_name": string,"quantity": number,"quote_request_id": string
+                    "billed_days": number | null,"created_at": string,"daily_price_cents": number,"days": number,"id": string,"line_total_cents": number | null,"product_id": string | null,"product_name": string,"quantity": number,"quote_request_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"daily_price_cents": number,"days": number,"id"?: string,"line_total_cents"?: never,"product_id"?: string | null,"product_name": string,"quantity": number,"quote_request_id": string
+                    "billed_days"?: number | null,"created_at"?: string,"daily_price_cents": number,"days": number,"id"?: string,"line_total_cents"?: never,"product_id"?: string | null,"product_name": string,"quantity": number,"quote_request_id": string
                   }
                   Update: {
-                    "created_at"?: string,"daily_price_cents"?: number,"days"?: number,"id"?: string,"line_total_cents"?: never,"product_id"?: string | null,"product_name"?: string,"quantity"?: number,"quote_request_id"?: string
+                    "billed_days"?: number | null,"created_at"?: string,"daily_price_cents"?: number,"days"?: number,"id"?: string,"line_total_cents"?: never,"product_id"?: string | null,"product_name"?: string,"quantity"?: number,"quote_request_id"?: string
                   }
                   Relationships: [
                     {
@@ -381,14 +381,14 @@ isOneToOne: false
                   ]
                 },"quote_items_pricing": {
                   Row: {
-                    "created_at": string,"days": number,"id": string,"label": string,"line_total_cents": number | null,"product_id": string | null,"quantity": number,"quote_id": string,"sort_order": number,"unit_price_cents": number
+                    "billed_days": number | null,"created_at": string,"days": number,"id": string,"label": string,"line_total_cents": number | null,"product_id": string | null,"quantity": number,"quote_id": string,"sort_order": number,"unit_price_cents": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"days": number,"id"?: string,"label": string,"line_total_cents"?: never,"product_id"?: string | null,"quantity": number,"quote_id": string,"sort_order"?: number,"unit_price_cents": number
+                    "billed_days"?: number | null,"created_at"?: string,"days": number,"id"?: string,"label": string,"line_total_cents"?: never,"product_id"?: string | null,"quantity": number,"quote_id": string,"sort_order"?: number,"unit_price_cents": number
                   }
                   Update: {
-                    "created_at"?: string,"days"?: number,"id"?: string,"label"?: string,"line_total_cents"?: never,"product_id"?: string | null,"quantity"?: number,"quote_id"?: string,"sort_order"?: number,"unit_price_cents"?: number
+                    "billed_days"?: number | null,"created_at"?: string,"days"?: number,"id"?: string,"label"?: string,"line_total_cents"?: never,"product_id"?: string | null,"quantity"?: number,"quote_id"?: string,"sort_order"?: number,"unit_price_cents"?: number
                   }
                   Relationships: [
                     {

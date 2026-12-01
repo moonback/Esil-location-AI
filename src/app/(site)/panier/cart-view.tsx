@@ -20,7 +20,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { formatEuros, lineTotalCents } from "@/lib/pricing";
+import { durationDiscountLabel, formatEuros, lineTotalCents } from "@/lib/pricing";
 
 /** Free units per product for the selected period, keyed by period + product ids. */
 function useAvailability(ids: string[], start: string | null, end: string | null, valid: boolean) {
@@ -46,6 +46,7 @@ export function CartView() {
   const ids = cart.items.map((i) => i.productId);
   const idsKey = ids.join(",");
   const availability = useAvailability(ids, cart.startDate, cart.endDate, cart.days !== null);
+  const discount = cart.days ? durationDiscountLabel(cart.days, cart.billedDays) : null;
 
   // Re-read prices, stock and status from the server whenever the product list changes.
   useEffect(() => {
@@ -107,7 +108,7 @@ export function CartView() {
                     onChange={(q) => cartActions.setQuantity(item.productId, q)}
                   />
                   <p className="text-sm font-medium">
-                    {formatEuros(lineTotalCents(item.quantity, item.dailyPriceCents, cart.days ?? 1))}
+                    {formatEuros(lineTotalCents(item.quantity, item.dailyPriceCents, cart.billedDays ?? 1))}
                     <span className="text-muted-foreground font-normal">{cart.days ? "" : " / jour"}</span>
                   </p>
                   <Button variant="ghost" size="sm" onClick={() => cartActions.remove(item.productId)} aria-label={`Retirer ${item.name}`}>
@@ -147,6 +148,21 @@ export function CartView() {
             <dt>Total par jour</dt>
             <dd>{formatEuros(cart.dailyTotalCents)}</dd>
           </div>
+          {discount && (
+            <div className="flex justify-between">
+              <dt>Prix plein ({cart.days} jours)</dt>
+              <dd>{formatEuros(cart.fullPriceCents ?? 0)}</dd>
+            </div>
+          )}
+          {discount && (
+            <div className="flex justify-between gap-4">
+              <dt>
+                Tarif dégressif
+                <span className="text-muted-foreground block text-xs">{discount}</span>
+              </dt>
+              <dd className="whitespace-nowrap">− {formatEuros((cart.fullPriceCents ?? 0) - (cart.estimateCents ?? 0))}</dd>
+            </div>
+          )}
           <div className="flex justify-between">
             <dt>Frais de livraison</dt>
             <dd className="text-muted-foreground">Sur devis</dd>

@@ -25,17 +25,41 @@ export function rentalDays(start: string, end: string): number | null {
   return days >= 1 && days <= MAX_RENTAL_DAYS ? days : null;
 }
 
-export function lineTotalCents(quantity: number, unitPriceCents: number, days: number): number {
-  return quantity * unitPriceCents * days;
+/** Admin grid (Admin › Paramètres): billed days for a rental of 1, 2, … n days. Empty = no degressivity. */
+export type DurationGrid = readonly number[];
+
+/**
+ * Billed days ("coefficient") for a rental of `days`. Beyond the grid, each extra day adds the
+ * grid's last step. Same rule as `private.billed_days()` in SQL; result has 2 decimals.
+ */
+export function billedDays(days: number, grid: DurationGrid = []): number {
+  const c = grid.map((x) => Math.round(x * 100));
+  if (!c.length) return days;
+  if (days <= c.length) return c[days - 1] / 100;
+  const last = c[c.length - 1];
+  const step = last - (c.length > 1 ? c[c.length - 2] : 0);
+  return (last + (days - c.length) * step) / 100;
+}
+
+/** Duration discount in whole percent, compared with paying every day in full. */
+export function durationDiscountPercent(days: number, billed: number): number {
+  return Math.round((1 - billed / days) * 100);
+}
+
+/** quantity × unit price × billed days, rounded to the cent (SQL `round(numeric)`, half up). */
+export function lineTotalCents(quantity: number, unitPriceCents: number, billed: number): number {
+  return Math.round((quantity * unitPriceCents * Math.round(billed * 100)) / 100);
 }
 
 export type EstimateLine = { quantity: number; dailyPriceCents: number };
 
-export function estimateTotalCents(lines: EstimateLine[], days: number): number {
-  return lines.reduce((sum, l) => sum + lineTotalCents(l.quantity, l.dailyPriceCents, days), 0);
+export function estimateTotalCents(lines: EstimateLine[], days: number, grid: DurationGrid = []): number {
+  const billed = billedDays(days, grid);
+  return lines.reduce((sum, l) => sum + lineTotalCents(l.quantity, l.dailyPriceCents, billed), 0);
 }
 
-export type QuoteLine = { quantity: number; unitPriceCents: number; days: number };
+/** `billed` overrides the grid (lines already stored with their billed days). */
+export type QuoteLine = { quantity: number; unitPriceCents: number; days: number; billed?: number };
 
 /** Mirrors the `quote_before_write` trigger: total = subtotal + delivery + extra − discount. */
 export function quoteTotals(input: {
@@ -43,9 +67,10 @@ export function quoteTotals(input: {
   deliveryFeeCents: number;
   extraFeesCents: number;
   discountCents: number;
+  grid?: DurationGrid;
 }) {
   const subtotalCents = input.lines.reduce(
-    (sum, l) => sum + lineTotalCents(l.quantity, l.unitPriceCents, l.days),
+    (sum, l) => sum + lineTotalCents(l.quantity, l.unitPriceCents, l.billed ?? billedDays(l.days, input.grid)),
     0,
   );
   const totalCents =
@@ -64,6 +89,24 @@ export function eurosToCents(value: string): number | null {
   const normalized = value.replace(/\s/g, "").replace(",", ".");
   if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null;
   return Math.round(Number(normalized) * 100);
+}
+
+const decimal = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
+
+/** "3,5" — billed days or a grid coefficient, French decimal comma. */
+export function formatDays(value: number): string {
+  return decimal.format(value);
+}
+
+/** "7 jours au prix de 3,5 (−50 %)", or null when the duration gives no discount. */
+export function durationDiscountLabel(days: number, billed: number | null | undefined): string | null {
+  if (billed == null || billed >= days) return null;
+  return `${days} jours au prix de ${formatDays(billed)} (−${durationDiscountPercent(days, billed)} %)`;
+}
+
+/** Days column of a quote line: "7 (3,5)" when the duration discount bills fewer days. */
+export function daysCell(days: number, billed: number | null | undefined): string {
+  return billed != null && billed < days ? `${days} (${formatDays(billed)})` : String(days);
 }
 
 export function centsToEurosInput(cents: number): string {

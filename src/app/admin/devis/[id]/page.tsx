@@ -10,6 +10,7 @@ import { AdminHeader, Panel } from "@/components/admin/ui";
 import { StatusBadge } from "@/components/product/status-badge";
 import { Button } from "@/components/ui/button";
 import { DEPOT_PICKUP, frDate } from "@/lib/email/templates";
+import { getSettings } from "@/lib/data/settings";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Devis" };
@@ -18,7 +19,7 @@ export default async function AdminQuotePage({ params }: PageProps<"/admin/devis
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const db = await createClient();
-  const [{ data: quote }, { data: products }] = await Promise.all([
+  const [{ data: quote }, { data: products }, settings] = await Promise.all([
     db
       .from("quotes")
       .select("*, quote_items_pricing(*), quote_requests(id, request_number, first_name, last_name, email, phone, event_type, event_address, delivery_mode, delivery_address), rentals(id, rental_number)")
@@ -26,6 +27,7 @@ export default async function AdminQuotePage({ params }: PageProps<"/admin/devis
       .order("sort_order", { referencedTable: "quote_items_pricing" })
       .maybeSingle(),
     db.from("products").select("id, name, daily_price_cents").eq("is_active", true).order("name"),
+    getSettings(),
   ]);
   if (!quote || !quote.quote_requests) notFound();
   const r = quote.quote_requests;
@@ -73,6 +75,7 @@ export default async function AdminQuotePage({ params }: PageProps<"/admin/devis
             quoteId={quote.id}
             editable={s === "draft"}
             products={products ?? []}
+            grid={settings.duration_coefficients ?? []}
             initial={{
               valid_until: quote.valid_until,
               start_date: quote.start_date,
@@ -83,7 +86,7 @@ export default async function AdminQuotePage({ params }: PageProps<"/admin/devis
               extra_fees_label: quote.extra_fees_label ?? "",
               conditions: quote.conditions ?? "",
               notes: quote.notes ?? "",
-              lines: quote.quote_items_pricing.map((l) => ({ product_id: l.product_id, label: l.label, quantity: l.quantity, unit_price_cents: l.unit_price_cents, days: l.days })),
+              lines: quote.quote_items_pricing.map((l) => ({ product_id: l.product_id, label: l.label, quantity: l.quantity, unit_price_cents: l.unit_price_cents, days: l.days, billed_days: l.billed_days })),
             }}
           />
         </Panel>

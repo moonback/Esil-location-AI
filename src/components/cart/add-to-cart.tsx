@@ -6,7 +6,7 @@ import { FileText, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { getAvailability } from "@/app/actions/cart";
-import { formatEuros } from "@/lib/pricing";
+import { durationDiscountLabel, formatEuros, lineTotalCents } from "@/lib/pricing";
 import { QuantityInput } from "./quantity-input";
 import { PeriodFields } from "./period-fields";
 import { cartActions, useCart, type CartItem } from "./use-cart";
@@ -73,10 +73,13 @@ export function AddToCart({ product }: Props) {
       >
         <FileText /> Demander un devis
       </Button>
-      {cart.days && (
+      {cart.days && cart.billedDays && (
         <p className="text-muted-foreground text-sm">
-          Estimation : {formatEuros(quantity * product.dailyPriceCents * cart.days)} pour {cart.days} jour
+          Estimation : {formatEuros(lineTotalCents(quantity, product.dailyPriceCents, cart.billedDays))} pour {cart.days} jour
           {cart.days > 1 ? "s" : ""}.
+          {durationDiscountLabel(cart.days, cart.billedDays) && (
+            <span className="text-foreground block font-medium">Tarif dégressif : {durationDiscountLabel(cart.days, cart.billedDays)}</span>
+          )}
         </p>
       )}
       {inCart > 0 && <p className="text-muted-foreground text-sm">Déjà {inCart} dans votre panier.</p>}

@@ -11,7 +11,7 @@ import { StatusBadge } from "@/components/product/status-badge";
 import { Button } from "@/components/ui/button";
 import { DEPOT_PICKUP, frDate, logisticsDetails } from "@/lib/email/templates";
 import { requestStatus } from "@/lib/labels";
-import { formatEuros } from "@/lib/pricing";
+import { daysCell, formatEuros } from "@/lib/pricing";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Demande" };
@@ -64,7 +64,7 @@ export default async function AdminRequestPage({ params }: PageProps<"/admin/dem
                   <td>{i.product_id ? <Link href={`/admin/produits/${i.product_id}`} className="hover:underline">{i.product_name}</Link> : `${i.product_name} (supprimé)`}</td>
                   <td>{i.quantity}</td>
                   <td>{formatEuros(i.daily_price_cents)}</td>
-                  <td>{i.days}</td>
+                  <td>{daysCell(i.days, i.billed_days)}</td>
                   <td>{formatEuros(i.line_total_cents ?? 0)}</td>
                 </tr>
               ))}
