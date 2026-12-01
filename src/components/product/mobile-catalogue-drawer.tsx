@@ -38,7 +38,7 @@ export function MobileCatalogueDrawer({ children }: { children: ReactNode }) {
 
       <div
         id="mobile-catalogue-filters"
-        className={`fixed inset-y-0 right-0 z-[70] w-[min(25rem,calc(100vw-1rem))] overflow-y-auto border-l border-[#e9e4da] bg-[#fffefa] px-5 pb-8 pt-20 shadow-2xl transition-transform duration-200 lg:static lg:w-auto lg:translate-x-0 lg:overflow-visible lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:transition-none ${
+        className={`fixed inset-y-0 right-0 z-[70] w-[min(25rem,calc(100vw-1rem))] overflow-y-auto border-l border-[#e9e4da] bg-[#fffefa] px-5 pb-8 pt-20 shadow-2xl transition-transform duration-200 lg:static lg:visible lg:w-auto lg:translate-x-0 lg:overflow-visible lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:transition-none ${
           isOpen ? "visible translate-x-0" : "invisible translate-x-full"
         }`}
       >
