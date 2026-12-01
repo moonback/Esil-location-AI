@@ -12,8 +12,21 @@ const suggestionSchema = z.object({
   confidence: z.number().min(0).max(1),
 }).strict();
 
+type OpenRouterPricing = {
+  prompt?: string;
+  completion?: string;
+  request?: string;
+  internal_reasoning?: string;
+  overrides?: {
+    prompt?: string;
+    completion?: string;
+    request?: string;
+    internal_reasoning?: string;
+  }[];
+};
+
 type OpenRouterModelCatalog = {
-  data?: { id?: string; pricing?: { prompt?: string; completion?: string } }[];
+  data?: { id?: string; pricing?: OpenRouterPricing }[];
 };
 
 /** Conservative upper-bound estimate for the configured request size (USD). */
@@ -27,11 +40,18 @@ export async function estimateOpenRouterRequestMaxCostUsd(model: string): Promis
     if (!response.ok) return null;
     const payload = await response.json() as OpenRouterModelCatalog;
     const selected = payload.data?.find((item) => item.id === model);
-    const promptPrice = Number(selected?.pricing?.prompt);
-    const completionPrice = Number(selected?.pricing?.completion);
-    if (!Number.isFinite(promptPrice) || promptPrice < 0 || !Number.isFinite(completionPrice) || completionPrice < 0) return null;
-    // Catalogue fields are USD per token. Bound input generously and output to max_tokens.
-    return promptPrice * 15000 + completionPrice * 500;
+    if (!selected?.pricing) return null;
+    const pricingVariants = [selected.pricing, ...(selected.pricing.overrides ?? [])];
+    const maxCost = pricingVariants.reduce((maximum, pricing) => {
+      const prompt = Number(pricing.prompt ?? selected.pricing?.prompt);
+      const completion = Number(pricing.completion ?? selected.pricing?.completion);
+      const request = Number(pricing.request ?? selected.pricing?.request ?? 0);
+      const reasoning = Number(pricing.internal_reasoning ?? selected.pricing?.internal_reasoning ?? 0);
+      if (![prompt, completion, request, reasoning].every((value) => Number.isFinite(value) && value >= 0)) return Number.POSITIVE_INFINITY;
+      // Catalogue prices are USD per token/request. Bound input generously and output/reasoning to 500 tokens.
+      return Math.max(maximum, prompt * 15000 + completion * 500 + request + reasoning * 500);
+    }, 0);
+    return Number.isFinite(maxCost) ? maxCost : null;
   } catch {
     return null;
   }
@@ -106,6 +126,7 @@ export async function generateOpenRouterSeoSuggestions(
       model,
       temperature: 0.2,
       max_tokens: 500,
+      usage: { include: true },
       response_format: { type: "json_object" },
       messages: [
         {
