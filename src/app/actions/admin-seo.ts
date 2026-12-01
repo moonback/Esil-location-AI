@@ -27,6 +27,29 @@ export async function runSeoAudit(): Promise<ActionResult<{ runId: string }>> {
   if (runError || !run) return fail(runError ?? { message: "Impossible de démarrer l'audit SEO." });
 
   try {
+    const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
+    const { data: monthUsage, error: usageError } = await db
+      .from("seo_ai_usage")
+      .select("cost_eur")
+      .gte("created_at", monthStart);
+    if (usageError) throw usageError;
+    let monthlySpendEur = (monthUsage ?? []).reduce((total, item) => total + Number(item.cost_eur), 0);
+    const monthlyBudgetEur = Number(settings.monthly_ai_budget_eur ?? 5);
+    let usdToEurRate: number | null = null;
+    if (process.env.OPENROUTER_API_KEY) {
+      try {
+        const fxResponse = await fetch("https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR", {
+          signal: AbortSignal.timeout(5000),
+          cache: "no-store",
+        });
+        const fxPayload = await fxResponse.json() as { rates?: { EUR?: number } };
+        const rate = Number(fxPayload.rates?.EUR);
+        if (fxResponse.ok && Number.isFinite(rate) && rate > 0) usdToEurRate = rate;
+      } catch {
+        // Fail closed for AI calls when a current currency conversion is unavailable.
+      }
+    }
+    let budgetBlocked = monthlySpendEur >= monthlyBudgetEur;
     const { data: activeCategories, error: categoriesError } = await db.from("categories").select("id").eq("is_active", true);
     if (categoriesError) throw categoriesError;
     const categoryIds = (activeCategories ?? []).map((category) => category.id);
@@ -50,11 +73,43 @@ export async function runSeoAudit(): Promise<ActionResult<{ runId: string }>> {
       };
       const audit = auditProductSeo(normalized);
       let aiSuggestions: typeof audit.suggestions = [];
-      if (process.env.OPENROUTER_API_KEY) {
+      if (process.env.OPENROUTER_API_KEY && usdToEurRate !== null && !budgetBlocked) {
         try {
-          aiSuggestions = await generateOpenRouterSeoSuggestions(normalized, audit, settings.openrouter_model);
+          const aiResult = await generateOpenRouterSeoSuggestions(normalized, audit, settings.openrouter_model);
+          aiSuggestions = aiResult.suggestions;
+          if (aiResult.costUsd > 0) {
+            const costEur = aiResult.costUsd * usdToEurRate;
+            const { error: usageInsertError } = await db.from("seo_ai_usage").insert({
+              run_id: run.id,
+              product_id: product.id,
+              model: settings.openrouter_model,
+              cost_usd: aiResult.costUsd,
+              cost_eur: costEur,
+              usd_to_eur_rate: usdToEurRate,
+              input_tokens: aiResult.inputTokens,
+              output_tokens: aiResult.outputTokens,
+              cost_status: "reported",
+            });
+            if (usageInsertError) throw new Error("Coût OpenRouter reçu mais impossible à enregistrer ; arrêt de l'audit IA pour éviter une consommation non suivie.");
+            monthlySpendEur += costEur;
+            budgetBlocked = monthlySpendEur >= monthlyBudgetEur;
+          }
         } catch (error) {
           aiFailures += 1;
+          const errorMessage = error instanceof Error ? error.message : "Erreur OpenRouter inconnue.";
+          if (errorMessage.includes("n'a pas fourni le coût réel")) {
+            await db.from("seo_ai_usage").insert({
+              run_id: run.id,
+              product_id: product.id,
+              model: settings.openrouter_model,
+              cost_usd: null,
+              cost_eur: monthlyBudgetEur,
+              usd_to_eur_rate: usdToEurRate,
+              cost_status: "unknown_blocking",
+            });
+            monthlySpendEur = monthlyBudgetEur;
+            budgetBlocked = true;
+          }
           console.error("[seo/openrouter] Generation failed for product", product.id, error);
         }
       }
@@ -113,6 +168,10 @@ export async function runSeoAudit(): Promise<ActionResult<{ runId: string }>> {
         mode: process.env.OPENROUTER_API_KEY ? "openrouter" : "deterministic",
         model: process.env.OPENROUTER_API_KEY ? settings.openrouter_model : null,
         ai_failures: aiFailures,
+        ai_monthly_spend_eur: Number(monthlySpendEur.toFixed(4)),
+        ai_monthly_budget_eur: monthlyBudgetEur,
+        ai_budget_blocked: budgetBlocked,
+        ai_currency_rate_available: usdToEurRate !== null,
         publication: "manual_approval_required",
       },
     }).eq("id", run.id);
@@ -122,10 +181,10 @@ export async function runSeoAudit(): Promise<ActionResult<{ runId: string }>> {
       run_id: run.id,
       event_type: "audit_completed",
       status: "success",
-      message: `Audit terminé : ${products?.length ?? 0} fiche(s), ${findingsCount} constat(s), ${proposalsCount} proposition(s), ${aiFailures} échec(s) IA.`,
+      message: `Audit terminé : ${products?.length ?? 0} fiche(s), ${findingsCount} constat(s), ${proposalsCount} proposition(s), ${aiFailures} échec(s) IA. Budget IA : ${monthlySpendEur.toFixed(2)} € / ${monthlyBudgetEur.toFixed(2)} € ce mois.`,
     });
     revalidatePath("/admin/seo");
-    return { ok: true, data: { runId: run.id }, message: `Audit terminé : ${products?.length ?? 0} fiche(s) analysée(s), ${proposalsCount} proposition(s) à examiner.` };
+    return { ok: true, data: { runId: run.id }, message: `Audit terminé : ${products?.length ?? 0} fiche(s) analysée(s), ${proposalsCount} proposition(s) à examiner. Budget IA : ${monthlySpendEur.toFixed(2)} € / ${monthlyBudgetEur.toFixed(2)} € ce mois.` };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Erreur inattendue pendant l'audit SEO.";
     await db.from("seo_runs").update({ status: "failed", finished_at: new Date().toISOString(), error_message: message }).eq("id", run.id);
