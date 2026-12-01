@@ -1,29 +1,65 @@
 import Link from "next/link";
-import { CheckCircle2, Clock3, FileSearch, Sparkles } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock3, ExternalLink, Gauge, Info, Pencil, Sparkles, Wallet } from "lucide-react";
 import { applySeoProposal, rejectSeoProposal } from "@/app/actions/admin-seo";
 import { ActionButton } from "@/components/admin/action-button";
 import { SeoAuditLauncher } from "@/components/admin/seo-audit-launcher";
 import { AdminHeader, DataTable, Panel } from "@/components/admin/ui";
+import { publicEnv } from "@/lib/env";
+import { cn } from "@/lib/utils";
+import { plainText, SEO_LIMITS, type SeoFinding } from "@/lib/seo/audit";
 import { createClient } from "@/lib/supabase/server";
 import { OpenRouterModelSettings, type OpenRouterModelOption } from "@/components/admin/openrouter-model-settings";
 
 export const metadata = { title: "SEO intelligent" };
 
-function plainText(value: string | null | undefined): string {
-  return (value ?? "")
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/\s+/g, " ")
-    .trim();
+const priorityStyle: Record<string, { label: string; className: string }> = {
+  critical: { label: "critique", className: "border-red-200 bg-red-50 text-red-700" },
+  high: { label: "haute", className: "border-amber-200 bg-amber-50 text-amber-800" },
+  normal: { label: "normale", className: "border-border bg-muted/50 text-foreground" },
+  low: { label: "basse", className: "border-border text-muted-foreground" },
+};
+
+const runStatus: Record<string, { label: string; className: string }> = {
+  completed: { label: "Terminé", className: "bg-emerald-50 text-emerald-700" },
+  failed: { label: "Échec", className: "bg-red-50 text-red-700" },
+  running: { label: "En cours", className: "bg-brass/10 text-brass" },
+  queued: { label: "En attente", className: "bg-muted text-muted-foreground" },
+};
+
+function scoreTone(score: number) {
+  return score >= 80 ? "text-emerald-700 bg-emerald-50 border-emerald-200" : score >= 50 ? "text-amber-800 bg-amber-50 border-amber-200" : "text-red-700 bg-red-50 border-red-200";
 }
 
-const priorityLabel: Record<string, string> = {
-  critical: "Critique",
-  high: "Haute",
-  normal: "Normale",
-  low: "Basse",
-};
+function ScoreBadge({ score }: { score: number }) {
+  return (
+    <span className={cn("inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums", scoreTone(score))}>
+      {score}/100
+    </span>
+  );
+}
+
+/** Character count with a text verdict so the status never relies on colour alone. */
+function LengthMeter({ value, min, max }: { value: string; min: number; max: number }) {
+  const length = value.length;
+  const verdict = length > max ? { label: "trop long", className: "text-red-700" } : length < min ? { label: "court", className: "text-amber-800" } : { label: "longueur idéale", className: "text-emerald-700" };
+  return (
+    <span className={cn("text-[11px] font-medium tabular-nums", verdict.className)}>
+      {length}/{max} car. · {verdict.label}
+    </span>
+  );
+}
+
+/** Approximation of a Google result, rendered server-side. */
+function SerpPreview({ title, description, path }: { title: string; description: string; path: string }) {
+  const host = publicEnv.siteUrl.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  return (
+    <div className="rounded-lg border bg-white p-4 font-[Arial,sans-serif]">
+      <p className="truncate text-xs text-[#202124]">{host} › {path.split("/").filter(Boolean).join(" › ")}</p>
+      <p className="mt-1 truncate text-lg leading-snug text-[#1a0dab]">{title}</p>
+      <p className="mt-1 line-clamp-2 text-sm leading-5 text-[#4d5156]">{description}</p>
+    </div>
+  );
+}
 
 async function getOpenRouterModels(): Promise<OpenRouterModelOption[]> {
   try {
@@ -43,184 +79,281 @@ async function getOpenRouterModels(): Promise<OpenRouterModelOption[]> {
   }
 }
 
+type ProductRow = { id: string; name: string; slug: string; seo_title: string | null; seo_description: string | null; short_description: string | null; description: string | null };
+
+/** What Google shows today for a field: custom SEO value, else the public page fallback. */
+function liveValue(product: ProductRow | undefined, isTitle: boolean): string | null {
+  if (!product) return null;
+  if (isTitle) return product.seo_title?.trim() || `Location ${product.name}`;
+  return product.seo_description?.trim() || plainText(product.short_description) || plainText(product.description) || `Location ${product.name}.`;
+}
+
 export default async function AdminSeoPage() {
   const db = await createClient();
   const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
   const [models, { data: settings }, { data: runs }, { data: proposals }, { count: pendingCount }, { count: productCount }, { data: monthUsage }] = await Promise.all([
     getOpenRouterModels(),
     db.from("seo_settings").select("*").eq("id", 1).maybeSingle(),
-    db.from("seo_runs").select("id, status, created_at, finished_at, products_audited, findings_count, proposals_count").order("created_at", { ascending: false }).limit(10),
-    db.from("seo_proposals").select("id, product_id, field_name, current_value, proposed_value, rationale, priority, confidence, created_at").eq("status", "pending").order("created_at", { ascending: false }).limit(50),
+    db.from("seo_runs").select("id, status, trigger_source, created_at, started_at, finished_at, products_audited, findings_count, proposals_count, error_message").order("created_at", { ascending: false }).limit(10),
+    db.from("seo_proposals").select("id, product_id, field_name, current_value, proposed_value, rationale, target_keyword, priority, confidence, created_at").eq("status", "pending").order("created_at", { ascending: false }).limit(50),
     db.from("seo_proposals").select("id", { count: "exact", head: true }).eq("status", "pending"),
     db.from("products").select("id", { count: "exact", head: true }).eq("is_active", true),
     db.from("seo_ai_usage").select("cost_eur, cost_status").gte("created_at", monthStart),
   ]);
   const monthlySpendEur = (monthUsage ?? []).filter((item) => item.cost_status === "reported").reduce((total, item) => total + Number(item.cost_eur), 0);
   const monthlyBudgetEur = Number(settings?.monthly_ai_budget_eur ?? 5);
-  const aiBudgetHeld = (monthUsage ?? []).some((item) => item.cost_status !== "reported");
+  const budgetPercent = monthlyBudgetEur > 0 ? Math.min(100, Math.round((monthlySpendEur / monthlyBudgetEur) * 100)) : 100;
   const hasUnknownBlockingUsage = (monthUsage ?? []).some((item) => item.cost_status === "unknown_blocking");
+  const aiActive = Boolean(process.env.OPENROUTER_API_KEY);
+  const model = settings?.openrouter_model ?? "openai/gpt-4.1-mini";
 
-  const proposalProducts = proposals?.length
-    ? await db.from("products").select("id, name, slug, seo_title, seo_description, short_description, description, categories(name)").in("id", proposals.map((proposal) => proposal.product_id))
-    : { data: [] as { id: string; name: string; slug: string; seo_title: string | null; seo_description: string | null; short_description: string | null; description: string | null; categories: { name: string } | null }[] };
-  const productById = new Map((proposalProducts.data ?? []).map((product) => [product.id, product]));
+  const lastCompletedRun = runs?.find((run) => run.status === "completed");
+  const { data: pageAudits } = lastCompletedRun
+    ? await db.from("seo_page_audits").select("product_id, score, findings").eq("run_id", lastCompletedRun.id).order("score", { ascending: true })
+    : { data: [] };
+  const audits = pageAudits ?? [];
+  const averageScore = audits.length ? Math.round(audits.reduce((total, audit) => total + audit.score, 0) / audits.length) : null;
+  const toImprove = audits.filter((audit) => audit.score < 100);
+  const shownToImprove = toImprove.slice(0, 12);
+  const auditByProduct = new Map(audits.map((audit) => [audit.product_id, audit]));
+
+  const productIds = [...new Set([
+    ...(proposals ?? []).map((proposal) => proposal.product_id),
+    ...shownToImprove.flatMap((audit) => audit.product_id ? [audit.product_id] : []),
+  ])];
+  const { data: products } = productIds.length
+    ? await db.from("products").select("id, name, slug, seo_title, seo_description, short_description, description").in("id", productIds)
+    : { data: [] as ProductRow[] };
+  const productById = new Map((products ?? []).map((product) => [product.id, product]));
+
   const proposalsByProduct = new Map<string, NonNullable<typeof proposals>>();
   for (const proposal of proposals ?? []) {
     const productProposals = proposalsByProduct.get(proposal.product_id) ?? [];
     productProposals.push(proposal);
     proposalsByProduct.set(proposal.product_id, productProposals);
   }
-  const lastRun = runs?.[0];
+
   return (
     <>
       <AdminHeader
         title="SEO intelligent"
         description="Audits des fiches de matériel événementiel et propositions à valider."
-        actions={<><OpenRouterModelSettings
-          selectedModel={settings?.openrouter_model ?? "openai/gpt-4.1-mini"}
-          models={models}
-          apiKeyConfigured={Boolean(process.env.OPENROUTER_API_KEY)}
-        /><SeoAuditLauncher placement="header" /></>}
+        actions={<><OpenRouterModelSettings selectedModel={model} models={models} apiKeyConfigured={aiActive} /><SeoAuditLauncher placement="header" /></>}
       />
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Panel>
-          <div className="flex items-center gap-3">
-            <FileSearch className="text-brass size-5" />
-            <div><p className="text-muted-foreground text-xs">Fiches actives</p><p className="text-2xl font-semibold">{productCount ?? 0}</p></div>
+          <div className="flex items-start gap-3">
+            <Gauge className="text-brass mt-0.5 size-5 shrink-0" aria-hidden />
+            <div className="min-w-0">
+              <p className="text-muted-foreground text-xs">Score SEO moyen</p>
+              <p className={cn("text-2xl font-semibold tabular-nums", averageScore === null ? "" : averageScore >= 80 ? "text-emerald-700" : averageScore >= 50 ? "text-amber-800" : "text-red-700")}>
+                {averageScore === null ? "—" : `${averageScore}/100`}
+              </p>
+              <p className="text-muted-foreground text-xs">{lastCompletedRun ? `${audits.length} fiche(s) · audit du ${new Date(lastCompletedRun.created_at).toLocaleDateString("fr-FR")}` : "Aucun audit terminé"}</p>
+            </div>
           </div>
         </Panel>
         <Panel>
-          <div className="flex items-center gap-3">
-            <Clock3 className="text-brass size-5" />
-            <div><p className="text-muted-foreground text-xs">Propositions à valider</p><p className="text-2xl font-semibold">{pendingCount ?? 0}</p></div>
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="text-brass mt-0.5 size-5 shrink-0" aria-hidden />
+            <div>
+              <p className="text-muted-foreground text-xs">Fiches à améliorer</p>
+              <p className="text-2xl font-semibold tabular-nums">{lastCompletedRun ? toImprove.length : "—"}</p>
+              <p className="text-muted-foreground text-xs">sur {productCount ?? 0} fiche(s) active(s)</p>
+            </div>
           </div>
         </Panel>
         <Panel>
-          <div className="flex items-center gap-3">
-            <CheckCircle2 className="text-brass size-5" />
-            <div><p className="text-muted-foreground text-xs">Dernier audit</p><p className="text-lg font-semibold">{lastRun ? new Date(lastRun.created_at).toLocaleString("fr-FR") : "Aucun audit"}</p></div>
+          <div className="flex items-start gap-3">
+            <Clock3 className="text-brass mt-0.5 size-5 shrink-0" aria-hidden />
+            <div>
+              <p className="text-muted-foreground text-xs">Propositions à valider</p>
+              <p className="text-2xl font-semibold tabular-nums">{pendingCount ?? 0}</p>
+              <p className="text-muted-foreground text-xs">Rien n’est publié sans votre accord</p>
+            </div>
+          </div>
+        </Panel>
+        <Panel>
+          <div className="flex items-start gap-3">
+            <Wallet className="text-brass mt-0.5 size-5 shrink-0" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <p className="text-muted-foreground text-xs">Budget IA du mois</p>
+              <p className="text-2xl font-semibold tabular-nums">{monthlySpendEur.toFixed(2)} €<span className="text-muted-foreground text-sm font-normal"> / {monthlyBudgetEur.toFixed(2)} €</span></p>
+              <div className="bg-muted mt-2 h-1.5 overflow-hidden rounded-full" role="progressbar" aria-label="Budget IA consommé" aria-valuemin={0} aria-valuemax={100} aria-valuenow={budgetPercent}>
+                <div className={cn("h-full rounded-full", budgetPercent >= 90 ? "bg-destructive" : "bg-brass")} style={{ width: `${budgetPercent}%` }} />
+              </div>
+            </div>
           </div>
         </Panel>
       </div>
 
-      <Panel title="Mode de fonctionnement" className="mt-6">
-        <div className="flex items-start gap-3">
-          <Sparkles className="text-brass mt-0.5 size-5 shrink-0" />
-          <div className="space-y-1 text-sm">
-            <p className="font-medium">{process.env.OPENROUTER_API_KEY ? `Génération IA active avec OpenRouter (${settings?.openrouter_model ?? "modèle par défaut"}).` : "OpenRouter configuré ; ajoutez la clé API serveur pour activer la génération IA."}</p>
-            <p className="text-muted-foreground">Les propositions IA sont fondées sur les informations du catalogue. En cas d’indisponibilité OpenRouter, l’audit conserve les suggestions déterministes. Chaque modification doit être validée explicitement ; aucune publication automatique.</p>
-            <p className="text-muted-foreground">Budget IA mensuel : {monthlySpendEur.toFixed(2)} € consommés sur {monthlyBudgetEur.toFixed(2)} €. Les nouveaux appels IA sont suspendus dès que le plafond est atteint ; l’audit déterministe continue.</p>
-            <p className="text-muted-foreground">Limite par audit : {settings?.max_products_per_run ?? 25} fiches. Les audits manuels sont lancés en tâche différée pour vous permettre de continuer à utiliser l’administration.</p>
-            {hasUnknownBlockingUsage ? <p className="text-amber-700">Une requête IA n’a pas fourni son coût : le budget est bloqué par précaution jusqu’au mois prochain.</p> : null}
-          </div>
+      <div className="mt-4 flex items-start gap-3 rounded-lg border border-brass/30 bg-brass/5 px-4 py-3 text-sm">
+        <Sparkles className="text-brass mt-0.5 size-4 shrink-0" aria-hidden />
+        <div className="space-y-1">
+          <p className="font-medium">
+            {aiActive ? <>Génération IA active · <span className="font-mono text-xs">{model}</span></> : "Mode déterministe : ajoutez la clé OPENROUTER_API_KEY côté serveur pour activer l’IA."}
+          </p>
+          <p className="text-muted-foreground">
+            Jusqu’à {settings?.max_products_per_run ?? 25} fiches par audit, exécuté en arrière-plan. Les suggestions reposent uniquement sur les données du catalogue (titre ≤ {SEO_LIMITS.titleMax} car., description ≤ {SEO_LIMITS.descriptionMax} car.). Si le budget est atteint, l’audit continue sans IA.
+          </p>
+          {hasUnknownBlockingUsage ? <p className="text-amber-800">Une requête IA n’a pas fourni son coût : le budget est bloqué par précaution jusqu’au mois prochain.</p> : null}
         </div>
-      </Panel>
+      </div>
 
-      <Panel title="Propositions en attente" className="mt-6">
+      <Panel
+        title="Propositions en attente"
+        className="mt-6"
+        actions={proposals?.length ? <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-brass/10 px-3 py-1 text-xs font-semibold text-brass">{proposals.length} à examiner</span><SeoAuditLauncher placement="proposals" /></div> : null}
+      >
         {proposals?.length ? (
           <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-muted-foreground">Comparez la valeur actuelle à la suggestion IA avant de décider.</p>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-brass/10 px-3 py-1 text-xs font-semibold text-brass">{proposals.length} à examiner</span>
-                <SeoAuditLauncher placement="proposals" />
-              </div>
-            </div>
-            <div className="space-y-4">
-              {Array.from(proposalsByProduct.entries()).map(([productId, productProposals]) => {
-                const product = productById.get(productId);
-                const titleProposals = productProposals.filter((proposal) => proposal.field_name === "seo_title");
-                const descriptionProposals = productProposals.filter((proposal) => proposal.field_name === "seo_description");
-                const renderProposal = (proposal: (typeof productProposals)[number], isTitle: boolean) => {
-                  const liveSeoValue = isTitle ? product?.seo_title : product?.seo_description;
-                  const category = Array.isArray(product?.categories)
-                    ? product.categories[0]?.name
-                    : product?.categories?.name;
-                  const fallbackValue = isTitle
-                    ? product ? `Location ${product.name}` : null
-                    : product
-                      ? plainText(product.short_description) ||
-                        plainText(product.description) ||
-                        `Location de ${product.name}${category ? ` (${category.toLocaleLowerCase("fr-FR")})` : ""}. Consultez les caractéristiques et demandez un devis personnalisé.`
-                      : null;
-                  const currentDisplayValue = proposal.current_value?.trim() || liveSeoValue?.trim() || fallbackValue;
-                  return (
-                    <div key={proposal.id} className="space-y-3 rounded-lg border border-border/70 p-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs text-muted-foreground">
-                          Proposition du {new Date(proposal.created_at).toLocaleDateString("fr-FR")}
-                        </span>
-                        <span className="rounded-full border border-border px-2.5 py-1 text-[11px] font-medium">
-                          Priorité {priorityLabel[proposal.priority] ?? proposal.priority}
-                        </span>
+            <p className="text-sm text-muted-foreground">L’aperçu montre le résultat Google une fois les suggestions de la fiche validées. Comparez la valeur actuelle et la suggestion avant de décider.</p>
+            {Array.from(proposalsByProduct.entries()).map(([productId, productProposals]) => {
+              const product = productById.get(productId);
+              const audit = auditByProduct.get(productId);
+              const titleProposals = productProposals.filter((proposal) => proposal.field_name === "seo_title");
+              const descriptionProposals = productProposals.filter((proposal) => proposal.field_name === "seo_description");
+              const path = product ? `/produits/${product.slug}` : "/produits";
+
+              const renderProposal = (proposal: (typeof productProposals)[number], isTitle: boolean) => {
+                const current = proposal.current_value?.trim() || liveValue(product, isTitle);
+                const limits = isTitle ? { min: SEO_LIMITS.titleMin, max: SEO_LIMITS.titleMax } : { min: SEO_LIMITS.descriptionMin, max: SEO_LIMITS.descriptionMax };
+                const priority = priorityStyle[proposal.priority] ?? { label: proposal.priority, className: "border-border" };
+                return (
+                  <div key={proposal.id} className="space-y-3 rounded-lg border border-border/70 p-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={cn("rounded-full border px-2.5 py-0.5 text-[11px] font-medium", priority.className)}>Priorité {priority.label}</span>
+                      <span className="rounded-full border px-2.5 py-0.5 text-[11px] text-muted-foreground tabular-nums">Confiance {Math.round(Number(proposal.confidence) * 100)} %</span>
+                      {proposal.target_keyword ? <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] text-muted-foreground">Mot-clé : « {proposal.target_keyword} »</span> : null}
+                    </div>
+                    <section className="rounded-md bg-muted/50 p-3">
+                      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          {proposal.current_value?.trim() ? "Valeur actuelle" : "Valeur automatique utilisée"}
+                        </p>
+                        {current ? <LengthMeter value={current} {...limits} /> : null}
                       </div>
-                      <section className="rounded-md bg-muted/50 p-3">
-                        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                          {proposal.current_value?.trim() ? "Valeur au moment de l’audit" : liveSeoValue?.trim() ? "Valeur SEO actuelle" : "Valeur actuellement utilisée"}
-                        </p>
-                        <p className="whitespace-pre-wrap break-words text-sm leading-6">
-                          {currentDisplayValue || "Valeur indisponible — fiche supprimée"}
-                        </p>
-                      </section>
-                      <section className="rounded-md border border-brass/40 bg-brass/5 p-3">
-                        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-brass">Suggestion SEO</p>
-                        <p className="whitespace-pre-wrap break-words text-sm font-medium leading-6">{proposal.proposed_value}</p>
-                      </section>
-                      {proposal.rationale ? (
-                        <p className="text-xs leading-5 text-muted-foreground">{proposal.rationale}</p>
-                      ) : null}
-                      <div className="flex flex-wrap justify-end gap-2 border-t border-border/70 pt-3">
+                      <p className="whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{current || "Valeur indisponible — fiche supprimée"}</p>
+                    </section>
+                    <section className="rounded-md border border-brass/40 bg-brass/5 p-3">
+                      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-brass">Suggestion</p>
+                        <LengthMeter value={proposal.proposed_value} {...limits} />
+                      </div>
+                      <p className="whitespace-pre-wrap break-words text-sm font-medium leading-6">{proposal.proposed_value}</p>
+                    </section>
+                    {proposal.rationale ? (
+                      <p className="flex gap-1.5 text-xs leading-5 text-muted-foreground"><Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />{proposal.rationale}</p>
+                    ) : null}
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
+                      <span className="text-[11px] text-muted-foreground">Proposée le {new Date(proposal.created_at).toLocaleDateString("fr-FR")}</span>
+                      <div className="flex gap-2">
                         <ActionButton action={rejectSeoProposal.bind(null, proposal.id)} size="sm" variant="ghost">Rejeter</ActionButton>
                         <ActionButton action={applySeoProposal.bind(null, proposal.id)} size="sm"><CheckCircle2 /> Valider</ActionButton>
                       </div>
                     </div>
-                  );
-                };
-
-                return (
-                  <article key={productId} className="space-y-4 rounded-xl border border-border p-5">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <Link className="font-semibold hover:underline" href={product?.slug ? `/produits/${product.slug}` : "/admin/produits"} target="_blank" rel="noreferrer">
-                        {product?.name ?? "Fiche supprimée"}
-                      </Link>
-                      <span className="text-xs text-muted-foreground">{productProposals.length} proposition(s) à examiner</span>
-                    </div>
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <section className="min-w-0 space-y-3">
-                        <h3 className="text-sm font-semibold">Titre SEO</h3>
-                        {titleProposals.length ? titleProposals.map((proposal) => renderProposal(proposal, true)) : <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">Aucune proposition de titre.</p>}
-                      </section>
-                      <section className="min-w-0 space-y-3">
-                        <h3 className="text-sm font-semibold">Description SEO</h3>
-                        {descriptionProposals.length ? descriptionProposals.map((proposal) => renderProposal(proposal, false)) : <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">Aucune proposition de description.</p>}
-                      </section>
-                    </div>
-                  </article>
+                  </div>
                 );
-              })}
-            </div>
+              };
+
+              return (
+                <article key={productId} className="space-y-4 rounded-xl border border-border p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <h3 className="font-semibold">{product?.name ?? "Fiche supprimée"}</h3>
+                      {audit ? <ScoreBadge score={audit.score} /> : null}
+                    </div>
+                    {product ? (
+                      <div className="flex flex-wrap gap-3 text-xs">
+                        <Link className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 hover:underline" href={path} target="_blank" rel="noreferrer"><ExternalLink className="size-3.5" aria-hidden /> Voir la fiche</Link>
+                        <Link className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 hover:underline" href={`/admin/produits/${product.id}`}><Pencil className="size-3.5" aria-hidden /> Modifier</Link>
+                      </div>
+                    ) : null}
+                  </div>
+                  {product ? (
+                    <div>
+                      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Aperçu Google après validation</p>
+                      <SerpPreview
+                        path={path}
+                        title={titleProposals[0]?.proposed_value ?? liveValue(product, true) ?? ""}
+                        description={descriptionProposals[0]?.proposed_value ?? liveValue(product, false) ?? ""}
+                      />
+                    </div>
+                  ) : null}
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <section className="min-w-0 space-y-3">
+                      <h4 className="text-sm font-semibold">Titre SEO</h4>
+                      {titleProposals.length ? titleProposals.map((proposal) => renderProposal(proposal, true)) : <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">Le titre actuel est conservé.</p>}
+                    </section>
+                    <section className="min-w-0 space-y-3">
+                      <h4 className="text-sm font-semibold">Meta description</h4>
+                      {descriptionProposals.length ? descriptionProposals.map((proposal) => renderProposal(proposal, false)) : <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">La description actuelle est conservée.</p>}
+                    </section>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         ) : (
           <div className="rounded-xl border border-dashed border-border px-6 py-10 text-center">
-            <CheckCircle2 className="mx-auto mb-3 size-8 text-muted-foreground" />
+            <CheckCircle2 className="mx-auto mb-3 size-8 text-muted-foreground" aria-hidden />
             <p className="font-medium">Aucune proposition à valider</p>
             <p className="mt-1 text-sm text-muted-foreground">Lancez un audit pour analyser les fiches actives et générer de nouvelles suggestions.</p>
           </div>
         )}
       </Panel>
 
+      {shownToImprove.length ? (
+        <Panel title="Fiches à améliorer" className="mt-6" actions={<span className="text-muted-foreground text-xs">Dernier audit terminé · scores les plus faibles d’abord</span>}>
+          <ul className="divide-y">
+            {shownToImprove.map((audit, index) => {
+              const product = audit.product_id ? productById.get(audit.product_id) : undefined;
+              const findings = (Array.isArray(audit.findings) ? audit.findings : []) as SeoFinding[];
+              return (
+                <li key={audit.product_id ?? index} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:gap-4">
+                  <div className="flex w-full min-w-0 shrink-0 items-center gap-2 sm:w-64">
+                    <ScoreBadge score={audit.score} />
+                    {product ? <Link href={`/admin/produits/${product.id}`} className="truncate text-sm font-medium hover:underline">{product.name}</Link> : <span className="text-muted-foreground text-sm">Fiche supprimée</span>}
+                  </div>
+                  <ul className="min-w-0 flex-1 space-y-1">
+                    {findings.map((finding) => (
+                      <li key={finding.code} className="flex gap-1.5 text-xs leading-5">
+                        {finding.severity === "info"
+                          ? <Info className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-label="Conseil" />
+                          : <AlertTriangle className={cn("mt-0.5 size-3.5 shrink-0", finding.severity === "critical" ? "text-red-700" : "text-amber-700")} aria-label={finding.severity === "critical" ? "Critique" : "À corriger"} />}
+                        <span>{finding.message}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              );
+            })}
+          </ul>
+          {toImprove.length > shownToImprove.length ? <p className="text-muted-foreground mt-3 text-xs">+ {toImprove.length - shownToImprove.length} autre(s) fiche(s) à améliorer.</p> : null}
+        </Panel>
+      ) : null}
+
       <Panel title="Historique des audits" className="mt-6">
-        <DataTable head={["Date", "État", "Fiches analysées", "Constats", "Propositions"]} empty={runs?.length ? undefined : "Aucun audit effectué."}>
-          {(runs ?? []).map((run) => (
-            <tr key={run.id}>
-              <td className="whitespace-nowrap">{new Date(run.created_at).toLocaleString("fr-FR")}</td>
-              <td>{run.status === "completed" ? "Terminé" : run.status === "failed" ? "Échec" : run.status === "running" ? "En cours" : "En attente"}</td>
-              <td>{run.products_audited}</td>
-              <td>{run.findings_count}</td>
-              <td>{run.proposals_count}</td>
-            </tr>
-          ))}
+        <DataTable head={["Date", "Déclenchement", "État", "Durée", "Fiches", "Constats", "Propositions"]} empty={runs?.length ? undefined : "Aucun audit effectué."}>
+          {(runs ?? []).map((run) => {
+            const status = runStatus[run.status] ?? runStatus.queued;
+            const seconds = run.started_at && run.finished_at ? Math.max(0, Math.round((new Date(run.finished_at).getTime() - new Date(run.started_at).getTime()) / 1000)) : null;
+            return (
+              <tr key={run.id}>
+                <td className="whitespace-nowrap">{new Date(run.created_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</td>
+                <td className="text-muted-foreground">{run.trigger_source === "cron" ? "Planifié" : "Manuel"}</td>
+                <td>
+                  <span className={cn("whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium", status.className)}>{status.label}</span>
+                  {run.status === "failed" && run.error_message ? <p className="mt-1 max-w-xs text-xs text-red-700">{run.error_message}</p> : null}
+                </td>
+                <td className="text-muted-foreground whitespace-nowrap tabular-nums">{seconds === null ? "—" : seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`}</td>
+                <td className="tabular-nums">{run.products_audited}</td>
+                <td className="tabular-nums">{run.findings_count}</td>
+                <td className="tabular-nums">{run.proposals_count}</td>
+              </tr>
+            );
+          })}
         </DataTable>
       </Panel>
     </>

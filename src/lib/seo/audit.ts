@@ -38,7 +38,16 @@ export type SeoProductAudit = {
   suggestions: SeoSuggestion[];
 };
 
-function plainText(value: string | null): string {
+/** Lengths Google displays without truncation (title ≈ 580 px, description ≈ 920 px). */
+export const SEO_LIMITS = { titleMin: 30, titleMax: 60, descriptionMin: 70, descriptionMax: 160 } as const;
+
+/** Finding codes the AI generator is allowed to fix, per field. */
+export const SEO_TITLE_CODES = ["seo_title_missing", "seo_title_too_long", "seo_title_short", "seo_title_without_name"];
+export const SEO_DESCRIPTION_CODES = ["seo_description_missing", "seo_description_too_long", "seo_description_short"];
+
+const BRAND = "ESIL-LOCATION";
+
+export function plainText(value: string | null | undefined): string {
   return (value ?? "")
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/gi, " ")
@@ -55,38 +64,62 @@ function fit(value: string, max: number): string {
   return `${(boundary > max * 0.6 ? shortened.slice(0, boundary) : shortened).trim()}…`;
 }
 
+/** Longest catalogue-only title that fits, brand and category dropped first. */
+function buildTitle(name: string, category: string): string {
+  const candidates = [
+    category && `Location ${name} – ${category} | ${BRAND}`,
+    category && `Location ${name} | ${category}`,
+    `Location ${name} | ${BRAND}`,
+    `Location ${name}`,
+  ].filter(Boolean) as string[];
+  return candidates.find((title) => title.length <= SEO_LIMITS.titleMax) ?? fit(`Location ${name}`, SEO_LIMITS.titleMax);
+}
+
 /** Deterministic catalogue-only checks. It never infers stock, delivery, location or product features. */
 export function auditProductSeo(product: SeoProductInput): SeoProductAudit {
   const findings: SeoFinding[] = [];
   const suggestions: SeoSuggestion[] = [];
   const category = product.categories?.name?.trim() ?? "";
-  const keyword = `location ${product.name}`.toLocaleLowerCase("fr-FR");
-  const effectiveTitle = product.seo_title?.trim() || `Location ${product.name}`;
-  const effectiveDescription = product.seo_description?.trim() || plainText(product.short_description) ||
-    `Location ${product.name}${category ? ` — ${category.toLocaleLowerCase("fr-FR")}` : ""}. Consultez les caractéristiques et demandez un devis personnalisé.`;
+  const name = product.name.trim();
+  const keyword = `location ${name}`.toLocaleLowerCase("fr-FR");
+  const customTitle = product.seo_title?.trim() ?? "";
+  const customDescription = product.seo_description?.trim() ?? "";
 
-  if (!product.seo_title?.trim()) {
+  let titleIssue: string | null = null;
+  if (!customTitle) {
     findings.push({ code: "seo_title_missing", severity: "warning", message: "Aucun titre SEO personnalisé : le titre automatique est utilisé." });
-    const candidate = fit(`Location ${product.name}${category ? ` | ${category}` : " | ESIL-LOCATION"}`, 70);
-    suggestions.push({
-      fieldName: "seo_title",
-      currentValue: product.seo_title,
-      proposedValue: candidate,
-      rationale: "Titre construit uniquement à partir du nom de la fiche et de sa catégorie.",
-      targetKeyword: keyword,
-      confidence: 0.86,
-      priority: "normal",
-    });
-  } else if (effectiveTitle.length > 70) {
-    findings.push({ code: "seo_title_too_long", severity: "warning", message: `Le titre SEO compte ${effectiveTitle.length} caractères (maximum conseillé : 70).` });
+    titleIssue = "Titre construit uniquement à partir du nom de la fiche et de sa catégorie.";
+  } else if (customTitle.length > SEO_LIMITS.titleMax) {
+    findings.push({ code: "seo_title_too_long", severity: "warning", message: `Le titre SEO compte ${customTitle.length} caractères : Google le tronquera au-delà d’environ ${SEO_LIMITS.titleMax}.` });
+    titleIssue = `Titre raccourci sous ${SEO_LIMITS.titleMax} caractères pour rester entièrement visible dans Google.`;
+  } else if (customTitle.length < SEO_LIMITS.titleMin) {
+    findings.push({ code: "seo_title_short", severity: "info", message: `Le titre SEO ne compte que ${customTitle.length} caractères : il reste de la place pour la catégorie ou la marque.` });
+    titleIssue = "Titre enrichi avec la catégorie et la marque, sans information inventée.";
+  } else if (name.length <= SEO_LIMITS.titleMax - 10 && !customTitle.toLocaleLowerCase("fr-FR").includes(name.toLocaleLowerCase("fr-FR"))) {
+    findings.push({ code: "seo_title_without_name", severity: "info", message: "Le titre SEO ne reprend pas le nom exact du matériel, souvent tapé tel quel dans les recherches." });
+    titleIssue = "Titre reprenant le nom exact du matériel, principal terme de recherche.";
+  }
+  if (titleIssue) {
+    const candidate = buildTitle(name, category);
+    if (candidate !== customTitle) {
+      suggestions.push({
+        fieldName: "seo_title",
+        currentValue: product.seo_title,
+        proposedValue: candidate,
+        rationale: titleIssue,
+        targetKeyword: keyword,
+        confidence: 0.86,
+        priority: customTitle ? "high" : "normal",
+      });
+    }
   }
 
-  if (!product.seo_description?.trim()) {
+  if (!customDescription) {
     findings.push({ code: "seo_description_missing", severity: "warning", message: "Aucune description SEO personnalisée : la description de la fiche est utilisée en repli." });
     const source = plainText(product.short_description) || plainText(product.description);
-    const candidate = source
-      ? fit(source, 160)
-      : fit(`Location de ${product.name}${category ? ` (${category.toLocaleLowerCase("fr-FR")})` : ""}. Consultez les caractéristiques et demandez un devis personnalisé auprès d’ESIL-LOCATION.`, 160);
+    const candidate = source.length >= SEO_LIMITS.descriptionMin
+      ? fit(source, SEO_LIMITS.descriptionMax)
+      : fit(`${source ? `${source} ` : ""}Location de ${name}${category ? ` (${category.toLocaleLowerCase("fr-FR")})` : ""} : consultez les caractéristiques et demandez un devis personnalisé auprès d’${BRAND}.`, SEO_LIMITS.descriptionMax);
     suggestions.push({
       fieldName: "seo_description",
       currentValue: product.seo_description,
@@ -98,10 +131,10 @@ export function auditProductSeo(product: SeoProductInput): SeoProductAudit {
       confidence: source ? 0.82 : 0.68,
       priority: source ? "normal" : "high",
     });
-  } else if (effectiveDescription.length > 170) {
-    findings.push({ code: "seo_description_too_long", severity: "warning", message: `La description SEO compte ${effectiveDescription.length} caractères (maximum conseillé : 170).` });
-  } else if (effectiveDescription.length < 70) {
-    findings.push({ code: "seo_description_short", severity: "info", message: "La description SEO est courte ; vérifiez qu’elle décrit suffisamment la fiche." });
+  } else if (customDescription.length > SEO_LIMITS.descriptionMax) {
+    findings.push({ code: "seo_description_too_long", severity: "warning", message: `La description SEO compte ${customDescription.length} caractères : Google la coupera au-delà d’environ ${SEO_LIMITS.descriptionMax}.` });
+  } else if (customDescription.length < SEO_LIMITS.descriptionMin) {
+    findings.push({ code: "seo_description_short", severity: "info", message: `La description SEO ne compte que ${customDescription.length} caractères ; visez ${SEO_LIMITS.descriptionMin} à ${SEO_LIMITS.descriptionMax}.` });
   }
 
   const features = Array.isArray(product.features) ? product.features : [];
@@ -109,15 +142,26 @@ export function auditProductSeo(product: SeoProductInput): SeoProductAudit {
     findings.push({ code: "product_content_thin", severity: "warning", message: "La fiche ne contient ni caractéristiques structurées ni description détaillée." });
   }
 
-  if (product.product_images.length > 0 && product.product_images.every((image) => !image.alt?.trim())) {
-    findings.push({ code: "image_alt_missing", severity: "info", message: "Aucune image de la fiche ne possède de texte alternatif." });
+  const images = product.product_images;
+  const missingAlt = images.filter((image) => !image.alt?.trim()).length;
+  if (images.length === 0) {
+    findings.push({ code: "image_missing", severity: "warning", message: "La fiche n’a aucune image : elle ne peut pas apparaître dans Google Images ni dans les aperçus de partage." });
+  } else if (missingAlt > 0) {
+    findings.push({
+      code: "image_alt_missing",
+      severity: missingAlt === images.length ? "warning" : "info",
+      message: `${missingAlt} image(s) sur ${images.length} sans texte alternatif.`,
+    });
   }
 
   const penalty = findings.reduce((total, finding) => total + (finding.severity === "critical" ? 35 : finding.severity === "warning" ? 15 : 5), 0);
   return { score: Math.max(0, 100 - penalty), findings, suggestions };
 }
 
-/** Stable fingerprint of every catalogue fact used by a metadata proposal. */
+/**
+ * Stable fingerprint of every catalogue fact used by a metadata proposal.
+ * Excludes updated_at and seo_* so validating one field does not invalidate the other field's proposal.
+ */
 export function hashSeoProductSource(product: SeoProductInput): string {
   const source = {
     name: product.name,
@@ -126,7 +170,6 @@ export function hashSeoProductSource(product: SeoProductInput): string {
     description: product.description,
     features: product.features,
     category: product.categories?.name ?? null,
-    updated_at: product.updated_at ?? null,
   };
   return createHash("sha256").update(JSON.stringify(source)).digest("hex");
 }

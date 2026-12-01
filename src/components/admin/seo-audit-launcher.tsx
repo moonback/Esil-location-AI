@@ -15,6 +15,8 @@ type Progress = {
   proposalsCount: number;
 };
 
+const AUDIT_STARTED_EVENT = "seo-audit-started";
+
 type Props = {
   placement: "header" | "proposals";
 };
@@ -26,7 +28,34 @@ export function SeoAuditLauncher({ placement }: Props) {
 
   const activeRef = useRef(false);
 
+  // Un seul contrôle au chargement (reprise d'un audit déjà en cours), puis plus aucun appel au repos.
   useEffect(() => {
+    let cancelled = false;
+    getLatestSeoAuditProgress()
+      .then((result) => {
+        if (cancelled || !result.ok) return;
+        if (result.data.status === "queued" || result.data.status === "running") {
+          activeRef.current = true;
+          setProgress(result.data);
+          setRunning(true);
+        }
+      })
+      .catch(() => undefined);
+    // Synchronise l'autre lanceur de la page quand un audit démarre.
+    const onStart = () => {
+      activeRef.current = true;
+      setRunning(true);
+    };
+    window.addEventListener(AUDIT_STARTED_EVENT, onStart);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(AUDIT_STARTED_EVENT, onStart);
+    };
+  }, []);
+
+  // Suivi de la progression uniquement pendant un audit.
+  useEffect(() => {
+    if (!running) return;
     let cancelled = false;
     let polling = false;
     const refreshProgress = async () => {
@@ -34,23 +63,19 @@ export function SeoAuditLauncher({ placement }: Props) {
       polling = true;
       try {
         const result = await getLatestSeoAuditProgress();
-        if (!cancelled && result.ok) {
-          const next = result.data;
-          if (next.status === "idle") return;
-          setProgress(next);
-          if (next.status === "queued" || next.status === "running") {
-            activeRef.current = true;
-            setRunning(true);
-          } else {
-            if (activeRef.current && (next.status === "completed" || next.status === "failed")) {
-              toast[next.status === "completed" ? "success" : "error"](
-                next.status === "completed" ? "Audit SEO terminé." : "L'audit SEO a échoué. Consultez l'historique."
-              );
-              router.refresh();
-            }
-            activeRef.current = false;
-            setRunning(false);
+        if (cancelled || !result.ok || result.data.status === "idle") return;
+        const next = result.data;
+        setProgress(next);
+        if (next.status !== "queued" && next.status !== "running") {
+          // Un seul toast et un seul rafraîchissement, même avec deux lanceurs sur la page.
+          if (activeRef.current && placement === "header") {
+            toast[next.status === "completed" ? "success" : "error"](
+              next.status === "completed" ? "Audit SEO terminé." : "L'audit SEO a échoué. Consultez l'historique."
+            );
+            router.refresh();
           }
+          activeRef.current = false;
+          setRunning(false);
         }
       } catch {
         // Une interrogation manquée est retentée au prochain cycle.
@@ -58,14 +83,12 @@ export function SeoAuditLauncher({ placement }: Props) {
         polling = false;
       }
     };
-
-    void refreshProgress();
     const interval = window.setInterval(() => void refreshProgress(), 2500);
     return () => {
       cancelled = true;
       window.clearInterval(interval);
     };
-  }, [router]);
+  }, [running, placement, router]);
 
   const launch = async () => {
     if (running) return;
@@ -88,8 +111,8 @@ export function SeoAuditLauncher({ placement }: Props) {
         setRunning(false);
         return;
       }
+      window.dispatchEvent(new Event(AUDIT_STARTED_EVENT));
       toast.success("Audit lancé en arrière-plan. Vous pouvez continuer à utiliser le site.");
-      router.refresh();
     } catch {
       toast.error("Impossible de placer l'audit SEO en arrière-plan.");
       setProgress((current) => current ? { ...current, status: "failed" } : null);

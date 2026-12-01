@@ -13,6 +13,7 @@ import { categoryHref } from "@/lib/data/navigation";
 import { publicEnv } from "@/lib/env";
 import { formatEuros } from "@/lib/pricing";
 import { sanitizeProductHtml } from "@/lib/sanitize-html";
+import { plainText } from "@/lib/seo/audit";
 
 type Params = Promise<{ slug: string }>;
 type Feature = { label: string; value: string };
@@ -20,12 +21,18 @@ type Feature = { label: string; value: string };
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const product = await getProductBySlug((await params).slug);
   if (!product) return { title: "Produit introuvable" };
-  const description = product.seo_description || product.short_description || `Location ${product.name} à ${formatEuros(product.daily_price_cents)} par jour.`;
+  const description = product.seo_description || plainText(product.short_description) || `Location ${product.name} à ${formatEuros(product.daily_price_cents)} par jour.`;
+  const image = product.product_images[0];
   return {
     title: product.seo_title ? { absolute: product.seo_title } : `Location ${product.name}`,
     description,
     alternates: { canonical: `/produits/${product.slug}` },
-    openGraph: { title: product.seo_title || product.name, description, images: product.product_images[0] ? [{ url: product.product_images[0].url }] : undefined },
+    openGraph: {
+      title: product.seo_title || `Location ${product.name}`,
+      description,
+      url: `/produits/${product.slug}`,
+      images: image ? [{ url: image.url, alt: image.alt || product.name }] : undefined,
+    },
   };
 }
 
@@ -36,20 +43,37 @@ export default async function ProductPage({ params }: { params: Params }) {
   const chain = tree.ancestors(product.category_id);
   const features = (Array.isArray(product.features) ? product.features : []) as Feature[];
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: product.name,
-    description: product.description ?? product.short_description ?? undefined,
-    image: product.product_images.map((i) => i.url),
-    url: `${publicEnv.siteUrl}/produits/${product.slug}`,
-    offers: {
-      "@type": "Offer",
-      priceCurrency: "EUR",
-      price: (product.daily_price_cents / 100).toFixed(2),
-      availability: product.stock_quantity > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+  const productUrl = `${publicEnv.siteUrl}/produits/${product.slug}`;
+  const price = (product.daily_price_cents / 100).toFixed(2);
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      name: product.name,
+      description: plainText(product.description) || plainText(product.short_description) || undefined,
+      image: product.product_images.map((i) => i.url),
+      url: productUrl,
+      category: chain.at(-1)?.name,
+      // A 0 € price would be read by Google as "free"; quote-only products publish no offer.
+      offers: product.daily_price_cents <= 0 ? undefined : {
+        "@type": "Offer",
+        url: productUrl,
+        priceCurrency: "EUR",
+        price,
+        priceSpecification: { "@type": "UnitPriceSpecification", price, priceCurrency: "EUR", referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitCode: "DAY" } },
+        availability: product.stock_quantity > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      },
     },
-  };
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { name: "Catalogue", href: "/catalogue" },
+        ...chain.map((c) => ({ name: c.name, href: categoryHref(c.slug) })),
+        { name: product.name, href: `/produits/${product.slug}` },
+      ].map((crumb, index) => ({ "@type": "ListItem", position: index + 1, name: crumb.name, item: `${publicEnv.siteUrl}${crumb.href}` })),
+    },
+  ];
 
   const featureList = (
     <ul className="space-y-2 text-sm">
