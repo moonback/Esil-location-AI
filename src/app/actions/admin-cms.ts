@@ -8,7 +8,7 @@ import { contentSchema, HOME_SLUG, RESERVED_SLUGS } from "@/lib/cms/schema";
 import { fail, invalid, type ActionResult } from "@/lib/errors";
 import { slugify } from "@/lib/slug";
 import { createClient } from "@/lib/supabase/server";
-import { validateImage } from "@/lib/uploads";
+import { validateImage, validateVideo } from "@/lib/uploads";
 
 const uuid = z.uuid();
 const bad = (what: string) => ({ ok: false as const, error: `${what} invalide.` });
@@ -169,6 +169,7 @@ export async function deleteBlogCategory(id: string): Promise<ActionResult> {
 
 // ------------------------------------------------------------------ media library
 const MAX_IMAGE = 5 * 1024 * 1024;
+const MAX_VIDEO = 50 * 1024 * 1024;
 const mediaSchema = z.object({
   alt: z.string().trim().min(1, "Le texte alternatif est obligatoire.").max(200),
   folder: z.string().trim().min(1, "Dossier requis.").max(60),
@@ -194,9 +195,27 @@ export async function uploadMedia(formData: FormData): Promise<ActionResult<{ id
   return { ok: true, data, message: "Image ajoutée à la médiathèque" };
 }
 
+export async function uploadVideo(formData: FormData): Promise<ActionResult<{ id: string }>> {
+  const { db, userId } = await adminDb();
+  const meta = mediaSchema.safeParse({ alt: formData.get("alt"), folder: formData.get("folder") || "Général" });
+  if (!meta.success) return invalid(meta.error);
+  const checked = await validateVideo(formData.get("file"), MAX_VIDEO);
+  if (!checked.ok) return checked;
+  const path = "media/" + crypto.randomUUID() + ".mp4";
+  const { error: upErr } = await db.storage.from("catalog").upload(path, checked.video.bytes, { contentType: checked.video.type });
+  if (upErr) return { ok: false, error: "Envoi impossible : " + upErr.message };
+  const url = db.storage.from("catalog").getPublicUrl(path).data.publicUrl;
+  const { data, error } = await db.from("media").insert({ ...meta.data, url, storage_path: path, media_type: "video", created_by: userId }).select("id").single();
+  if (error) {
+    await db.storage.from("catalog").remove([path]);
+    return fail(error);
+  }
+  refreshSite();
+  return { ok: true, data, message: "Vidéo MP4 ajoutée à la médiathèque" };
+}
 export async function updateMedia(id: string, input: unknown): Promise<ActionResult> {
   const { db } = await adminDb();
-  if (!uuid.safeParse(id).success) return bad("Image");
+  if (!uuid.safeParse(id).success) return bad("Média");
   const parsed = mediaSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const { error } = await db.from("media").update(parsed.data).eq("id", id);
@@ -209,17 +228,17 @@ export async function deleteMedia(id: string): Promise<ActionResult> {
   const { db } = await adminDb();
   if (!uuid.safeParse(id).success) return bad("Image");
   const { data: media } = await db.from("media").select("storage_path").eq("id", id).single();
-  if (!media) return { ok: false, error: "Image introuvable." };
+  if (!media) return { ok: false, error: "Média introuvable." };
   // Pages keep a copy of the image URL: refuse to break a draft, a live page or its history.
   // shortcut: scans every page and version in memory, fine for hundreds of rows; move to SQL if versions reach tens of thousands.
   const [{ data: pages }, { data: versions }] = await Promise.all([db.from("pages").select("draft"), db.from("page_versions").select("content")]);
   const used = [...(pages ?? []).map((p) => p.draft), ...(versions ?? []).map((v) => v.content)].some((c) => JSON.stringify(c).includes(media.storage_path));
-  if (used) return { ok: false, error: "Cette image est utilisée par une page ou un article (ou leur historique) : retirez-la d'abord." };
+  if (used) return { ok: false, error: "Ce média est utilisé par une page ou un article (ou leur historique) : retirez-le d'abord." };
   const { error } = await db.from("media").delete().eq("id", id);
   if (error) return fail(error);
   await db.storage.from("catalog").remove([media.storage_path]);
   refreshSite();
-  return done("Image supprimée");
+  return done("Média supprimé");
 }
 
 // ------------------------------------------------------------------ FAQ
