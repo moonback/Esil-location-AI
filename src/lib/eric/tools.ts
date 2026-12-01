@@ -128,7 +128,7 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
     }
     case "preparer_devis_brouillon": {
       if (!context) return { erreur: "Contexte administrateur manquant." };
-      const actionDb = db as unknown as SupabaseClient<any>;
+      const actionDb = db as unknown as SupabaseClient<Database>;
       const { data: request, error } = await actionDb.from("quote_requests")
         .select("id,request_number,first_name,last_name,email,start_date,end_date,status,estimated_total_cents,quote_items(id,quantity)")
         .eq("request_number", args.numero_demande!).maybeSingle();
@@ -146,7 +146,7 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
     }
     case "proposer_confirmation_location": {
       if (!context) return { erreur: "Contexte administrateur manquant." };
-      const actionDb = db as unknown as SupabaseClient<any>;
+      const actionDb = db as unknown as SupabaseClient<Database>;
       const { data: quote, error } = await actionDb.from("quotes")
         .select("id,quote_number,status,start_date,end_date,total_cents,quote_request_id,quote_request:quote_requests(first_name,last_name,email),quote_items_pricing(id,quantity)")
         .eq("quote_number", args.numero_devis!).maybeSingle();
