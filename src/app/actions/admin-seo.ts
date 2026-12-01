@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/auth";
 import { fail, type ActionResult } from "@/lib/errors";
 import { auditProductSeo, hashSeoProductSource, type SeoProductInput } from "@/lib/seo/audit";
 import { createClient } from "@/lib/supabase/server";
+import { publicEnv } from "@/lib/env";
 
 const uuid = z.uuid();
 
@@ -47,7 +48,7 @@ export async function runSeoAudit(): Promise<ActionResult<{ runId: string }>> {
       const { data: savedAudit, error: auditError } = await db.from("seo_page_audits").insert({
         run_id: run.id,
         product_id: product.id,
-        url: `${process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ?? ""}/produits/${product.slug}`,
+        url: `${publicEnv.siteUrl}/produits/${product.slug}`,
         page_type: "product",
         score: audit.score,
         source_hash: sourceHash,
@@ -57,20 +58,30 @@ export async function runSeoAudit(): Promise<ActionResult<{ runId: string }>> {
 
       findingsCount += audit.findings.length;
       if (audit.suggestions.length) {
-        const { error: proposalError } = await db.from("seo_proposals").insert(audit.suggestions.map((suggestion) => ({
-          audit_id: savedAudit.id,
-          product_id: product.id,
-          field_name: suggestion.fieldName,
-          current_value: suggestion.currentValue,
-          proposed_value: suggestion.proposedValue,
-          rationale: suggestion.rationale,
-          target_keyword: suggestion.targetKeyword,
-          confidence: suggestion.confidence,
-          priority: suggestion.priority,
-          source_hash: sourceHash,
-        })));
-        if (proposalError) throw proposalError;
-        proposalsCount += audit.suggestions.length;
+        const { data: pendingProposals, error: pendingError } = await db
+          .from("seo_proposals")
+          .select("field_name, source_hash")
+          .eq("product_id", product.id)
+          .eq("status", "pending");
+        if (pendingError) throw pendingError;
+        const existing = new Set((pendingProposals ?? []).map((item) => item.field_name + ":" + item.source_hash));
+        const freshSuggestions = audit.suggestions.filter((item) => !existing.has(item.fieldName + ":" + sourceHash));
+        if (freshSuggestions.length) {
+          const { error: proposalError } = await db.from("seo_proposals").insert(freshSuggestions.map((suggestion) => ({
+            audit_id: savedAudit.id,
+            product_id: product.id,
+            field_name: suggestion.fieldName,
+            current_value: suggestion.currentValue,
+            proposed_value: suggestion.proposedValue,
+            rationale: suggestion.rationale,
+            target_keyword: suggestion.targetKeyword,
+            confidence: suggestion.confidence,
+            priority: suggestion.priority,
+            source_hash: sourceHash,
+          })));
+          if (proposalError) throw proposalError;
+          proposalsCount += freshSuggestions.length;
+        }
       }
     }
 
