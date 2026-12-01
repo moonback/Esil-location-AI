@@ -26,11 +26,14 @@ export async function runSeoAudit(): Promise<ActionResult<{ runId: string }>> {
   if (runError || !run) return fail(runError ?? { message: "Impossible de démarrer l'audit SEO." });
 
   try {
+    const { data: activeCategories, error: categoriesError } = await db.from("categories").select("id").eq("is_active", true);
+    if (categoriesError) throw categoriesError;
+    const categoryIds = (activeCategories ?? []).map((category) => category.id);
     const { data: products, error: productsError } = await db
       .from("products")
       .select("id, name, slug, short_description, description, seo_title, seo_description, features, updated_at, categories!inner(name, slug), product_images(alt)")
       .eq("is_active", true)
-      .eq("categories.is_active", true)
+      .in("category_id", categoryIds)
       .order("updated_at", { ascending: true })
       .limit(settings.max_products_per_run);
     if (productsError) throw productsError;
