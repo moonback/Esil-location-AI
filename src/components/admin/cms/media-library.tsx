@@ -27,10 +27,10 @@ function MediaCard({ item }: { item: MediaItem }) {
     });
 
   return (
-    <li className="overflow-hidden rounded-lg border bg-white">
+    <li className="overflow-hidden rounded-2xl border border-[#e9e4da] bg-[#fffefa] shadow-[0_6px_24px_rgba(27,24,18,0.04)] transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(27,24,18,0.08)]">
       <button
         type="button"
-        className="bg-linen relative block aspect-[4/3] w-full cursor-crosshair"
+        className="relative block aspect-[4/3] w-full cursor-crosshair bg-[#f1eee8]"
         aria-label={`Définir le point focal de « ${item.alt} » (cliquez sur la zone à garder visible)`}
         onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
@@ -41,7 +41,7 @@ function MediaCard({ item }: { item: MediaItem }) {
         <Image src={item.url} alt="" fill sizes="(min-width: 1280px) 20vw, 50vw" className="object-contain" />
         <span className="border-paper bg-brass/70 pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2" style={{ left: focus.split(" ")[0], top: focus.split(" ")[1] }} aria-hidden />
       </button>
-      <div className="space-y-2 p-3">
+      <div className="space-y-3 p-4">
         <Input aria-label="Texte alternatif" value={alt} maxLength={200} onChange={(e) => setAlt(e.target.value)} />
         <Input aria-label="Dossier" list="media-folders" value={folder} maxLength={60} onChange={(e) => setFolder(e.target.value)} />
         <div className="flex gap-1">
@@ -69,7 +69,7 @@ export function MediaLibrary({ media }: { media: MediaItem[] }) {
   return (
     <div className="space-y-6">
       <form
-        className="grid items-end gap-4 rounded-lg border bg-white p-5 md:grid-cols-[1fr_2fr_1fr_auto]"
+        className="grid items-end gap-4 rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-4 shadow-[0_6px_24px_rgba(27,24,18,0.035)] sm:p-5 md:grid-cols-[1fr_2fr_1fr_auto]"
         onSubmit={(e) => {
           e.preventDefault();
           const data = new FormData();
@@ -114,7 +114,7 @@ export function MediaLibrary({ media }: { media: MediaItem[] }) {
       </div>
 
       {list.length === 0 ? (
-        <p className="text-muted-foreground rounded-lg border border-dashed bg-white p-10 text-center text-sm">Aucune image.</p>
+        <p className="rounded-2xl border border-dashed border-[#dcd5c8] bg-[#fffefa] p-10 text-center text-sm text-[#777166]">Aucune image.</p>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {list.map((m) => <MediaCard key={`${m.id}-${m.alt}-${m.folder}-${m.focus}`} item={m} />)}
