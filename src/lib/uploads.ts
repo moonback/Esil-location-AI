@@ -36,3 +36,25 @@ export async function validateImage(
   }
   return { ok: true, image: { bytes, type, ext: EXT[type] } };
 }
+
+export type VideoType = "video/mp4";
+
+export function sniffVideoType(bytes: Uint8Array): VideoType | null {
+  const ascii = (offset: number, text: string) => text.split("").every((c, i) => bytes[offset + i] === c.charCodeAt(0));
+  if (bytes.length >= 12 && ascii(4, "ftyp")) {
+    const brand = String.fromCharCode(...bytes.slice(8, 12));
+    if (["isom", "iso2", "mp41", "mp42", "avc1", "M4V ", "MSNV", "dash"].includes(brand)) return "video/mp4";
+  }
+  return null;
+}
+
+export type ValidatedVideo = { bytes: Uint8Array; type: VideoType; ext: "mp4" };
+
+export async function validateVideo(file: unknown, maxBytes: number): Promise<{ ok: true; video: ValidatedVideo } | { ok: false; error: string }> {
+  if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Aucun fichier reçu." };
+  if (file.size > maxBytes) return { ok: false, error: file.name + " dépasse " + Math.round(maxBytes / 1024 / 1024) + " Mo." };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const type = sniffVideoType(bytes);
+  if (!type) return { ok: false, error: file.name + " : fichier MP4 invalide." };
+  return { ok: true, video: { bytes, type, ext: "mp4" } };
+}
