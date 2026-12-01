@@ -4,6 +4,7 @@ import { applySeoProposal, rejectSeoProposal, runSeoAudit } from "@/app/actions/
 import { ActionButton } from "@/components/admin/action-button";
 import { AdminHeader, DataTable, Panel } from "@/components/admin/ui";
 import { createClient } from "@/lib/supabase/server";
+import { OpenRouterModelSettings, type OpenRouterModelOption } from "@/components/admin/openrouter-model-settings";
 
 export const metadata = { title: "SEO intelligent" };
 
@@ -14,9 +15,28 @@ const priorityLabel: Record<string, string> = {
   low: "Basse",
 };
 
+async function getOpenRouterModels(): Promise<OpenRouterModelOption[]> {
+  try {
+    const response = await fetch("https://openrouter.ai/api/v1/models", {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(6000),
+      next: { revalidate: 3600 },
+    });
+    if (!response.ok) return [];
+    const payload = await response.json() as { data?: { id?: string; name?: string }[] };
+    return (payload.data ?? [])
+      .filter((model): model is { id: string; name: string } => Boolean(model.id && model.name))
+      .sort((a, b) => a.name.localeCompare(b.name, "fr"))
+      .slice(0, 500);
+  } catch {
+    return [];
+  }
+}
+
 export default async function AdminSeoPage() {
   const db = await createClient();
-  const [{ data: settings }, { data: runs }, { data: proposals }, { count: pendingCount }, { count: productCount }] = await Promise.all([
+  const [models, { data: settings }, { data: runs }, { data: proposals }, { count: pendingCount }, { count: productCount }] = await Promise.all([
+    getOpenRouterModels(),
     db.from("seo_settings").select("*").eq("id", 1).maybeSingle(),
     db.from("seo_runs").select("id, status, created_at, finished_at, products_audited, findings_count, proposals_count").order("created_at", { ascending: false }).limit(10),
     db.from("seo_proposals").select("id, product_id, field_name, current_value, proposed_value, rationale, priority, confidence, created_at").eq("status", "pending").order("created_at", { ascending: false }).limit(50),
@@ -58,11 +78,20 @@ export default async function AdminSeoPage() {
         </Panel>
       </div>
 
+      <Panel title="Fournisseur IA — OpenRouter" className="mt-6">
+        <OpenRouterModelSettings
+          selectedModel={settings?.openrouter_model ?? "openai/gpt-4.1-mini"}
+          models={models}
+          apiKeyConfigured={Boolean(process.env.OPENROUTER_API_KEY)}
+        />
+        {models.length === 0 && <p className="mt-2 text-xs text-muted-foreground">Impossible de charger le catalogue OpenRouter pour le moment. Le modèle enregistré reste conservé ; réessayez plus tard.</p>}
+      </Panel>
+
       <Panel title="Mode de fonctionnement" className="mt-6">
         <div className="flex items-start gap-3">
           <Sparkles className="text-brass mt-0.5 size-5 shrink-0" />
           <div className="space-y-1 text-sm">
-            <p className="font-medium">Audit déterministe actif — sans fournisseur IA ni connexion Google.</p>
+            <p className="font-medium">OpenRouter sélectionnable ; génération IA pas encore activée dans le moteur d’audit.</p>
             <p className="text-muted-foreground">Les contrôles utilisent les informations déjà présentes dans le catalogue. Chaque modification SEO doit être validée explicitement ci-dessous. L'agent ne publie rien de lui-même.</p>
             <p className="text-muted-foreground">Automatisation cloud : non configurée à cette étape · Limite par audit : {settings?.max_products_per_run ?? 25} fiches.</p>
           </div>
