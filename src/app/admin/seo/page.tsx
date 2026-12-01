@@ -136,7 +136,7 @@ export default async function AdminSeoPage() {
                       plainText(product.description) ||
                       `Location de ${product.name}${category ? ` (${category.toLocaleLowerCase("fr-FR")})` : ""}. Consultez les caractéristiques et demandez un devis personnalisé.`
                     : null;
-                const currentDisplayValue = liveSeoValue?.trim() || fallbackValue;
+                const currentDisplayValue = proposal.current_value?.trim() || liveSeoValue?.trim() || fallbackValue;
                 return (
                   <article key={proposal.id} className="space-y-4 rounded-xl border border-border p-5">
                     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -154,7 +154,7 @@ export default async function AdminSeoPage() {
                     <div className="grid gap-4 md:grid-cols-2">
                       <section className="min-w-0 rounded-lg bg-muted/50 p-4">
                         <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          {liveSeoValue?.trim() ? "Valeur SEO actuelle" : "Valeur actuellement utilisée (automatique)"}
+                          {proposal.current_value?.trim() ? "Valeur au moment de l’audit" : liveSeoValue?.trim() ? "Valeur SEO actuelle" : "Valeur actuellement utilisée (automatique)"}
                         </p>
                         <p className="whitespace-pre-wrap break-words text-sm leading-6">
                           {currentDisplayValue || proposal.current_value || "Valeur indisponible — fiche supprimée"}
