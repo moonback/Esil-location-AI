@@ -48,7 +48,10 @@ export async function executeSeoAudit(
         // Fail closed for AI calls when a current currency conversion is unavailable.
       }
     }
-    let budgetBlocked = monthlySpendEur >= monthlyBudgetEur;
+    const maxAiCallsPerRun = 5;
+    const reservePerAiCallEur = 0.20;
+    let aiCallsThisRun = 0;
+    let budgetBlocked = monthlySpendEur + reservePerAiCallEur > monthlyBudgetEur;
     const { data: activeCategories, error: categoriesError } = await db.from("categories").select("id").eq("is_active", true);
     if (categoriesError) throw categoriesError;
     const categoryIds = (activeCategories ?? []).map((category) => category.id);
@@ -72,12 +75,13 @@ export async function executeSeoAudit(
       };
       const audit = auditProductSeo(normalized);
       let aiSuggestions: typeof audit.suggestions = [];
-      if (process.env.OPENROUTER_API_KEY && usdToEurRate !== null && !budgetBlocked) {
+      if (process.env.OPENROUTER_API_KEY && usdToEurRate !== null && !budgetBlocked && aiCallsThisRun < maxAiCallsPerRun) {
         try {
           const aiResult = await generateOpenRouterSeoSuggestions(normalized, audit, settings.openrouter_model);
           aiSuggestions = aiResult.suggestions;
           if (aiResult.warning) aiFailures += 1;
           if (aiResult.costUsd > 0) {
+            aiCallsThisRun += 1;
             const costEur = aiResult.costUsd * usdToEurRate;
             const { error: usageInsertError } = await db.from("seo_ai_usage").insert({
               run_id: run.id,
@@ -92,7 +96,7 @@ export async function executeSeoAudit(
             });
             if (usageInsertError) throw new Error("Coût OpenRouter reçu mais impossible à enregistrer ; arrêt de l'audit IA pour éviter une consommation non suivie.");
             monthlySpendEur += costEur;
-            budgetBlocked = monthlySpendEur >= monthlyBudgetEur;
+            budgetBlocked = monthlySpendEur + reservePerAiCallEur > monthlyBudgetEur;
           }
         } catch (error) {
           aiFailures += 1;
@@ -171,6 +175,8 @@ export async function executeSeoAudit(
         ai_monthly_spend_eur: Number(monthlySpendEur.toFixed(4)),
         ai_monthly_budget_eur: monthlyBudgetEur,
         ai_budget_blocked: budgetBlocked,
+        ai_calls_this_run: aiCallsThisRun,
+        ai_max_calls_per_run: maxAiCallsPerRun,
         ai_currency_rate_available: usdToEurRate !== null,
         publication: "manual_approval_required",
       },
