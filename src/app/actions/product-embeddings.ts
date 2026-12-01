@@ -58,7 +58,16 @@ export async function saveProductEmbeddingModel(modelId: string): Promise<{
     const client = db as unknown as SupabaseClient;
     const { data, error } = await client.rpc("set_product_embedding_model", { p_model_id: modelId });
     if (error) {
-      return { ok: false, error: "Impossible d'enregistrer le modèle. Vérifiez que la migration OpenRouter est appliquée." };
+      const diagnostic = [
+        error.code ? `code ${error.code}` : null,
+        error.message,
+        error.details,
+        error.hint ? `Indice : ${error.hint}` : null,
+      ].filter(Boolean).join(" — ");
+      return {
+        ok: false,
+        error: `Échec de l'enregistrement dans Supabase : ${diagnostic}. Vérifiez la fonction SQL set_product_embedding_model et ses droits.`,
+      };
     }
     return { ok: true, pending: Number(data ?? 0) };
   } catch (cause) {
