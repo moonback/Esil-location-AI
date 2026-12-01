@@ -21,7 +21,7 @@ export const ERIC_TOOLS = {
   naviguer_site: defineTool("Naviguer sur le site", {
     name: "naviguer_site",
     description: "Ouvre une page publique ESIL-LOCATION ou une fiche produit active. Pour une fiche produit, fournis son slug.",
-    parametersJsonSchema: { type: "object", properties: { destination: { type: "string", enum: ["accueil","catalogue","categories","contact","produit"] }, slug: { type: "string" } }, required: ["destination"] },
+    parametersJsonSchema: { type: "object", properties: { destination: { type: "string", enum: ["accueil","catalogue","categories","categorie","contact","produit"] }, slug: { type: "string" } }, required: ["destination"] },
   }),
   disponibilite: defineTool("Vérifier une disponibilité", {
     name: "disponibilite",
