@@ -3,7 +3,6 @@ import { CheckCircle2, Clock3, FileSearch, Sparkles } from "lucide-react";
 import { applySeoProposal, runSeoAudit } from "@/app/actions/admin-seo";
 import { ActionButton } from "@/components/admin/action-button";
 import { AdminHeader, DataTable, Panel } from "@/components/admin/ui";
-import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "SEO intelligent" };
@@ -61,7 +60,7 @@ export default async function AdminSeoPage() {
           <div className="space-y-1 text-sm">
             <p className="font-medium">Audit déterministe actif — sans fournisseur IA ni connexion Google.</p>
             <p className="text-muted-foreground">Les contrôles utilisent les informations déjà présentes dans le catalogue. Chaque modification SEO doit être validée explicitement ci-dessous. L'agent ne publie rien de lui-même.</p>
-            <p className="text-muted-foreground">Automatisation cloud : {settings?.enabled ? "activée dans les paramètres" : "en pause"} · Limite par audit : {settings?.max_products_per_run ?? 25} fiches.</p>
+            <p className="text-muted-foreground">Automatisation cloud : non configurée à cette étape · Limite par audit : {settings?.max_products_per_run ?? 25} fiches.</p>
           </div>
         </div>
       </Panel>
@@ -73,11 +72,11 @@ export default async function AdminSeoPage() {
             return (
               <tr key={proposal.id}>
                 <td className="min-w-40">
-                  <Link className="font-medium hover:underline" href={product?.slug ? `/produits/${product.slug}` : "/admin/produits"} target="_blank">{product?.name ?? "Fiche supprimée"}</Link>
+                  <Link className="font-medium hover:underline" href={product?.slug ? `/produits/${product.slug}` : "/admin/produits"} target="_blank" rel="noreferrer">{product?.name ?? "Fiche supprimée"}</Link>
                 </td>
                 <td className="whitespace-nowrap">{proposal.field_name === "seo_title" ? "Titre SEO" : "Description SEO"}</td>
                 <td className="max-w-56 text-muted-foreground text-xs">{proposal.current_value || "Repli automatique"}</td>
-                <td className="max-w-64 text-xs">{proposal.proposed_value}</td>
+                <td className="max-w-64 text-xs"><p>{proposal.proposed_value}</p><p className="text-muted-foreground mt-1">{proposal.rationale}</p></td>
                 <td className="whitespace-nowrap">{priorityLabel[proposal.priority] ?? proposal.priority}</td>
                 <td className="whitespace-nowrap">
                   <ActionButton action={applySeoProposal.bind(null, proposal.id)} size="sm" variant="outline">
