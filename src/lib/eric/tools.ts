@@ -73,14 +73,14 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown):
     }
     case "rechercher_demande": {
       let q=db.from("quote_requests").select("request_number,first_name,last_name,email,start_date,end_date,status,estimated_total_cents,created_at").order("created_at",{ascending:false}).limit(8);
-      if(args.statut)q=q.eq("status",args.statut);
+      if(args.statut)q=q.eq("status",args.statut as Database["public"]["Enums"]["quote_request_status"]);
       if(args.requete){const s=cleanLike(args.requete);q=q.or(`request_number.ilike.%${s}%,first_name.ilike.%${s}%,last_name.ilike.%${s}%,email.ilike.%${s}%`);}
       const {data,error}=await q;if(error)return {erreur:"Recherche des demandes impossible."};
       return {resultats:(data??[]).map(r=>({numero:r.request_number,client:fullName(r.first_name,r.last_name),email:r.email,du:r.start_date,au:r.end_date,statut:r.status,montantEstime:euros(Number(r.estimated_total_cents))}))};
     }
     case "rechercher_devis": {
       let q=db.from("quotes").select("quote_number,quote_request_id,status,start_date,end_date,total_cents,valid_until").order("created_at",{ascending:false}).limit(8);
-      if(args.statut)q=q.eq("status",args.statut);
+      if(args.statut)q=q.eq("status",args.statut as Database["public"]["Enums"]["quote_status"]);
       if(args.requete)q=q.ilike("quote_number",`%${cleanLike(args.requete)}%`);
       const {data,error}=await q;if(error)return {erreur:"Recherche des devis impossible."};
       const ids=[...new Set((data??[]).map(x=>x.quote_request_id))];
@@ -90,7 +90,7 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown):
     }
     case "rechercher_location": {
       let q=db.from("rentals").select("rental_number,quote_request_id,status,start_date,end_date,delivery_address").order("start_date").limit(10);
-      if(args.statut)q=q.eq("status",args.statut);
+      if(args.statut)q=q.eq("status",args.statut as Database["public"]["Enums"]["rental_status"]);
       if(args.requete)q=q.ilike("rental_number",`%${cleanLike(args.requete)}%`);
       const {data,error}=await q;if(error)return {erreur:"Recherche des locations impossible."};
       const ids=[...new Set((data??[]).map(x=>x.quote_request_id))];
