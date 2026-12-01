@@ -1,6 +1,9 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -9,6 +12,7 @@ import type { CmsVideo } from "@/lib/cms/schema";
 export type VideoItem = CmsVideo & { id: string; folder: string };
 
 export function VideoPicker({ videos, onPick, trigger }: { videos: VideoItem[]; onPick: (video: CmsVideo) => void; trigger: ReactNode }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [folder, setFolder] = useState("");
@@ -26,6 +30,8 @@ export function VideoPicker({ videos, onPick, trigger }: { videos: VideoItem[]; 
             <option value="">Tous les dossiers</option>
             {folders.map((f) => <option key={f} value={f}>{f}</option>)}
           </select>
+          <Button type="button" variant="ghost" size="sm" onClick={() => router.refresh()}><RefreshCw /> Actualiser</Button>
+          <Link href="/admin/medias" target="_blank" className="text-brass-deep ml-auto self-center text-sm underline">Ajouter un MP4 ↗</Link>
         </div>
         {list.length === 0 ? <p className="text-muted-foreground py-10 text-center text-sm">Aucune vidéo. Ajoutez un MP4 dans la médiathèque.</p> : (
           <ul className="grid max-h-[60vh] grid-cols-1 gap-3 overflow-y-auto sm:grid-cols-2">
