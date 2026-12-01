@@ -86,8 +86,12 @@ export async function executeSeoAudit(
     if (usageError) throw usageError;
     let monthlySpendEur = (monthUsage ?? []).reduce((total, item) => total + Number(item.cost_eur), 0);
     const monthlyBudgetEur = Number(settings.monthly_ai_budget_eur ?? 5);
+    const hasApiKey = Boolean(process.env.OPENROUTER_API_KEY);
+    const maxRequestCostUsd = hasApiKey ? await estimateOpenRouterRequestMaxCostUsd(settings.openrouter_model) : null;
+    // Free models (zero price in the OpenRouter catalogue) bypass budget accounting entirely.
+    const freeModel = maxRequestCostUsd === 0;
     let usdToEurRate: number | null = null;
-    if (process.env.OPENROUTER_API_KEY) {
+    if (hasApiKey && !freeModel) {
       try {
         const fxResponse = await fetch("https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR", {
           signal: AbortSignal.timeout(5000),
@@ -101,13 +105,12 @@ export async function executeSeoAudit(
       }
     }
     let maxRequestCostEur: number | null = null;
-    if (process.env.OPENROUTER_API_KEY && usdToEurRate !== null) {
-      const maxRequestCostUsd = await estimateOpenRouterRequestMaxCostUsd(settings.openrouter_model);
-      if (maxRequestCostUsd !== null) maxRequestCostEur = maxRequestCostUsd * usdToEurRate;
-    }
-    const maxAiCallsPerRun = 3;
+    if (usdToEurRate !== null && maxRequestCostUsd !== null) maxRequestCostEur = maxRequestCostUsd * usdToEurRate;
+    // Free models are rate-limited, not billed: allow one call per product.
+    const maxAiCallsPerRun = freeModel ? settings.max_products_per_run : 3;
     let aiCallsThisRun = 0;
-    let budgetBlocked = Boolean(process.env.OPENROUTER_API_KEY) &&
+    let freeModelDisabled = false;
+    let budgetBlocked = hasApiKey && !freeModel &&
       (maxRequestCostEur === null || monthlySpendEur + maxRequestCostEur > monthlyBudgetEur);
     const { data: activeCategories, error: categoriesError } = await db.from("categories").select("id").eq("is_active", true);
     if (categoriesError) throw categoriesError;
@@ -139,7 +142,19 @@ export async function executeSeoAudit(
       };
       const audit = auditProductSeo(normalized);
       let aiSuggestions: typeof audit.suggestions = [];
-      if (process.env.OPENROUTER_API_KEY && usdToEurRate !== null && maxRequestCostEur !== null && !budgetBlocked && aiCallsThisRun < maxAiCallsPerRun) {
+      if (freeModel && !freeModelDisabled && aiCallsThisRun < maxAiCallsPerRun) {
+        try {
+          const aiResult = await generateOpenRouterSeoSuggestions(normalized, audit, settings.openrouter_model, { free: true });
+          aiSuggestions = aiResult.suggestions;
+          if (aiResult.warning) aiFailures += 1;
+          aiCallsThisRun += 1;
+        } catch (error) {
+          // Usually a free-tier rate limit: stop AI for this run, keep deterministic suggestions.
+          aiFailures += 1;
+          freeModelDisabled = true;
+          console.error("[seo/openrouter] Free model failed; AI disabled for this run.", product.id, error);
+        }
+      } else if (!freeModel && hasApiKey && usdToEurRate !== null && maxRequestCostEur !== null && !budgetBlocked && aiCallsThisRun < maxAiCallsPerRun) {
         const { data: reservationId, error: reservationError } = await db.rpc("reserve_seo_ai_usage", {
           p_run_id: runId,
           p_product_id: product.id,
@@ -264,6 +279,7 @@ export async function executeSeoAudit(
         ai_monthly_spend_eur: Number(monthlySpendEur.toFixed(4)),
         ai_monthly_budget_eur: monthlyBudgetEur,
         ai_budget_blocked: budgetBlocked,
+        ai_free_model: freeModel,
         ai_calls_this_run: aiCallsThisRun,
         ai_max_calls_per_run: maxAiCallsPerRun,
         ai_max_request_cost_eur: maxRequestCostEur,

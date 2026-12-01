@@ -61,21 +61,26 @@ function SerpPreview({ title, description, path }: { title: string; description:
   );
 }
 
-async function getOpenRouterModels(): Promise<OpenRouterModelOption[]> {
+type ModelCatalog = { models: OpenRouterModelOption[]; freeIds: Set<string> };
+
+async function getOpenRouterModels(): Promise<ModelCatalog> {
   try {
     const response = await fetch("https://openrouter.ai/api/v1/models", {
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(6000),
       next: { revalidate: 3600 },
     });
-    if (!response.ok) return [];
-    const payload = await response.json() as { data?: { id?: string; name?: string }[] };
-    return (payload.data ?? [])
-      .filter((model): model is { id: string; name: string } => Boolean(model.id && model.name))
-      .sort((a, b) => a.name.localeCompare(b.name, "fr"))
-      .slice(0, 500);
+    if (!response.ok) return { models: [], freeIds: new Set() };
+    const payload = await response.json() as { data?: { id?: string; name?: string; pricing?: Record<string, unknown> }[] };
+    const all = (payload.data ?? []).filter((model): model is { id: string; name: string; pricing?: Record<string, unknown> } => Boolean(model.id && model.name));
+    // Same rule as the audit runner: free when every catalogue price is zero.
+    const freeIds = new Set(all.filter((model) => model.pricing && ["prompt", "completion", "request", "internal_reasoning"].every((key) => Number(model.pricing?.[key] ?? 0) === 0)).map((model) => model.id));
+    return {
+      models: all.map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, "fr")).slice(0, 500),
+      freeIds,
+    };
   } catch {
-    return [];
+    return { models: [], freeIds: new Set() };
   }
 }
 
@@ -91,7 +96,7 @@ function liveValue(product: ProductRow | undefined, isTitle: boolean): string | 
 export default async function AdminSeoPage() {
   const db = await createClient();
   const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
-  const [models, { data: settings }, { data: runs }, { data: proposals }, { count: pendingCount }, { count: productCount }, { data: monthUsage }] = await Promise.all([
+  const [catalog, { data: settings }, { data: runs }, { data: proposals }, { count: pendingCount }, { count: productCount }, { data: monthUsage }] = await Promise.all([
     getOpenRouterModels(),
     db.from("seo_settings").select("*").eq("id", 1).maybeSingle(),
     db.from("seo_runs").select("id, status, trigger_source, created_at, started_at, finished_at, products_audited, findings_count, proposals_count, error_message").order("created_at", { ascending: false }).limit(10),
@@ -106,6 +111,7 @@ export default async function AdminSeoPage() {
   const hasUnknownBlockingUsage = (monthUsage ?? []).some((item) => item.cost_status === "unknown_blocking");
   const aiActive = Boolean(process.env.OPENROUTER_API_KEY);
   const model = settings?.openrouter_model ?? "openai/gpt-4.1-mini";
+  const freeModel = catalog.freeIds.has(model);
 
   const lastCompletedRun = runs?.find((run) => run.status === "completed");
   const { data: pageAudits } = lastCompletedRun
@@ -138,7 +144,7 @@ export default async function AdminSeoPage() {
       <AdminHeader
         title="SEO intelligent"
         description="Audits des fiches de matériel événementiel et propositions à valider."
-        actions={<><OpenRouterModelSettings selectedModel={model} models={models} apiKeyConfigured={aiActive} /><SeoAuditLauncher placement="header" /></>}
+        actions={<><OpenRouterModelSettings selectedModel={model} models={catalog.models} apiKeyConfigured={aiActive} /><SeoAuditLauncher placement="header" /></>}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -183,6 +189,7 @@ export default async function AdminSeoPage() {
               <div className="bg-muted mt-2 h-1.5 overflow-hidden rounded-full" role="progressbar" aria-label="Budget IA consommé" aria-valuemin={0} aria-valuemax={100} aria-valuenow={budgetPercent}>
                 <div className={cn("h-full rounded-full", budgetPercent >= 90 ? "bg-destructive" : "bg-brass")} style={{ width: `${budgetPercent}%` }} />
               </div>
+              {freeModel ? <p className="mt-1.5 text-xs font-medium text-emerald-700">Modèle gratuit : aucun coût décompté</p> : null}
             </div>
           </div>
         </Panel>
@@ -192,12 +199,13 @@ export default async function AdminSeoPage() {
         <Sparkles className="text-brass mt-0.5 size-4 shrink-0" aria-hidden />
         <div className="space-y-1">
           <p className="font-medium">
-            {aiActive ? <>Génération IA active · <span className="font-mono text-xs">{model}</span></> : "Mode déterministe : ajoutez la clé OPENROUTER_API_KEY côté serveur pour activer l’IA."}
+            {aiActive ? <>Génération IA active · <span className="font-mono text-xs">{model}</span>{freeModel ? <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">Gratuit</span> : null}</> : "Mode déterministe : ajoutez la clé OPENROUTER_API_KEY côté serveur pour activer l’IA."}
           </p>
           <p className="text-muted-foreground">
-            Jusqu’à {settings?.max_products_per_run ?? 25} fiches par audit, exécuté en arrière-plan. Les suggestions reposent uniquement sur les données du catalogue (titre ≤ {SEO_LIMITS.titleMax} car., description ≤ {SEO_LIMITS.descriptionMax} car.). Si le budget est atteint, l’audit continue sans IA.
+            Jusqu’à {settings?.max_products_per_run ?? 25} fiches par audit, exécuté en arrière-plan. Les suggestions reposent uniquement sur les données du catalogue (titre ≤ {SEO_LIMITS.titleMax} car., description ≤ {SEO_LIMITS.descriptionMax} car.).{" "}
+            {freeModel ? "Avec un modèle gratuit, le budget n’est ni consommé ni bloquant ; en cas de limite de débit OpenRouter, l’audit continue sans IA." : "Si le budget est atteint, l’audit continue sans IA."}
           </p>
-          {hasUnknownBlockingUsage ? <p className="text-amber-800">Une requête IA n’a pas fourni son coût : le budget est bloqué par précaution jusqu’au mois prochain.</p> : null}
+          {hasUnknownBlockingUsage && !freeModel ? <p className="text-amber-800">Une requête IA n’a pas fourni son coût : le budget est bloqué par précaution jusqu’au mois prochain.</p> : null}
         </div>
       </div>
 

@@ -80,6 +80,7 @@ export async function generateOpenRouterSeoSuggestions(
   product: SeoProductInput,
   audit: SeoProductAudit,
   model: string,
+  options: { free?: boolean } = {},
 ): Promise<OpenRouterSeoResult> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) return { suggestions: [], costUsd: 0, inputTokens: null, outputTokens: null };
@@ -146,7 +147,8 @@ export async function generateOpenRouterSeoSuggestions(
   if (!response.ok) {
     throw new Error(`OpenRouter (${response.status}) : ${payload.error?.message ?? "requête refusée"}`);
   }
-  const costUsd = Number(payload.usage?.cost);
+  // Free models may omit usage.cost: they are never billed, so a missing cost is not a budget risk.
+  const costUsd = options.free ? 0 : Number(payload.usage?.cost);
   if (!Number.isFinite(costUsd) || costUsd < 0) {
     throw new Error("OpenRouter n'a pas fourni le coût réel de la requête ; génération suspendue pour protéger le budget.");
   }
