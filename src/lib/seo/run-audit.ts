@@ -96,7 +96,7 @@ export async function executeSeoAudit(
             const { error: finalizeError } = await db.rpc("finalize_seo_ai_usage", {
               p_usage_id: reservationId,
               p_cost_usd: null,
-              p_cost_eur: monthlyBudgetEur,
+              p_cost_eur: Math.max(monthlyBudgetEur - monthlySpendEur, 0),
               p_usd_to_eur_rate: usdToEurRate,
               p_input_tokens: null,
               p_output_tokens: null,
