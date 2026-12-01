@@ -4,18 +4,11 @@ import { FloatingContact } from "@/components/site/floating-contact";
 import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader } from "@/components/site/header";
 import { activeAnnouncement } from "@/lib/data/cms";
-import { EricButton } from "@/components/eric/eric-button";
 import { getSettings } from "@/lib/data/settings";
-import { getEricSettings } from "@/lib/eric/server";
 import { publicEnv } from "@/lib/env";
-import { createClient } from "@/lib/supabase/server";
 
 export default async function SiteLayout({ children }: LayoutProps<"/">) {
-  const [settings, eric] = await Promise.all([
-    getSettings(),
-    // RLS returns no row unless the visitor is an admin: visitors never get the button nor its code.
-    createClient().then(getEricSettings),
-  ]);
+  const settings = await getSettings();
   const announcement = activeAnnouncement(settings);
   const site = publicEnv.siteUrl;
   // Local SEO: business identity (NAP) + sitelinks search box, from Admin › Paramètres only.
@@ -73,7 +66,6 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       <SiteFooter />
       <CompareBar />
       <FloatingContact />
-      {eric?.enabled && eric.show_on_site ? <EricButton /> : null}
     </>
   );
 }
