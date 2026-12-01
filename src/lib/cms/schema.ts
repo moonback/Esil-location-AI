@@ -51,6 +51,7 @@ export const blockSchema = z.discriminatedUnion("type", [
     video: videoSchema.nullable().default(null),
     autoplay: z.union([z.boolean(), z.enum(["true", "false"]).transform((v) => v === "true")]).default(true),
     interval: z.coerce.number().int().min(3).max(12).default(5),
+    overlay_opacity: z.coerce.number().int().min(0).max(100).default(100),
     primary_label: str(60),
     primary_href: href,
     secondary_label: str(60),
