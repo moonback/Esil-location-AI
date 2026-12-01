@@ -10,6 +10,7 @@ import { parseRichText, type Inline } from "@/lib/cms/rich-text";
 import { getCategoryTree, getProductSelection, getProductsByIds } from "@/lib/data/catalog";
 import { getFaq, getTestimonials } from "@/lib/data/cms";
 import { cn } from "@/lib/utils";
+import { CmsSlider } from "@/components/cms/slider";
 
 const ICONS = { check: Check, shield: ShieldCheck, messages: MessagesSquare, truck: Truck, headset: Headset, star: Star, calendar: CalendarDays, sparkles: Sparkles };
 
@@ -134,6 +135,16 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
           <div className="relative aspect-[16/9] overflow-hidden rounded-2xl shadow-[0_24px_60px_rgba(27,24,18,0.12)]"><Picture image={block.image} sizes="(min-width: 1024px) 72rem, 100vw" priority={first} /></div>
           {block.caption && <figcaption className="text-muted-foreground mt-4 flex items-center justify-center gap-3 text-sm"><span className="bg-brass h-px w-6" aria-hidden />{block.caption}<span className="bg-brass h-px w-6" aria-hidden /></figcaption>}
         </figure>
+      );
+
+    case "slider":
+      return (
+        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="scroll-mt-20 py-16 sm:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <SectionHead id={titleId} title={block.title} />
+            <CmsSlider slides={block.slides} autoplay={block.autoplay} interval={block.interval} />
+          </div>
+        </section>
       );
 
     case "gallery":
