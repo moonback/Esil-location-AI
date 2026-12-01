@@ -31,15 +31,20 @@ export function EricActionQueue({ initialItems }: { initialItems: ActionRow[] })
 
   async function handle(id: string, approve: boolean) {
     setBusy(id);
-    const result = approve ? await approveEricAction(id) : await rejectEricAction(id);
-    if (!result.ok) toast.error(result.error);
-    else {
-      toast.success(result.message ?? (approve ? "Action exécutée." : "Proposition refusée."));
-      setItems(current => current.map(item => item.id === id ? {
-        ...item,
-        status: approve ? "completed" : "rejected",
-        result: approve && result.ok ? result.data as Json : item.result,
-      } : item));
+    if (approve) {
+      const result = await approveEricAction(id);
+      if (!result.ok) toast.error(result.error);
+      else {
+        toast.success(result.message ?? "Action exécutée.");
+        setItems(current => current.map(item => item.id === id ? { ...item, status: "completed", result: result.data as Json } : item));
+      }
+    } else {
+      const result = await rejectEricAction(id);
+      if (!result.ok) toast.error(result.error);
+      else {
+        toast.success(result.message ?? "Proposition refusée.");
+        setItems(current => current.map(item => item.id === id ? { ...item, status: "rejected" } : item));
+      }
     }
     setBusy(null);
   }
