@@ -123,7 +123,7 @@ export function MediaLibrary({ media }: { media: MediaAsset[] }) {
     setSelectedFile(next);
     setError(undefined);
   };
-  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+  const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!selectedFile) return setError("Choisissez un fichier image ou MP4.");
     if (!alt.trim()) return setError("Ajoutez un texte alternatif pour décrire le média.");
