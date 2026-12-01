@@ -38,6 +38,14 @@ export function AddToCart({ product }: Props) {
   const max = Math.max(1, available ?? product.stock);
   const inCart = cart.items.find((i) => i.productId === product.productId)?.quantity ?? 0;
   const unavailable = product.stock === 0 || available === 0;
+  const estimate = cart.days && billed !== null
+    ? lineTotalCents(quantity, product.dailyPriceCents, billed)
+    : null;
+  const fullPrice = cart.days
+    ? lineTotalCents(quantity, product.dailyPriceCents, cart.days)
+    : null;
+  const saving = fullPrice !== null && estimate !== null ? Math.max(0, fullPrice - estimate) : 0;
+  const discount = cart.days && billed !== null ? durationDiscountLabel(cart.days, billed) : null;
 
   function add() {
     cartActions.add(product, quantity);
@@ -76,14 +84,33 @@ export function AddToCart({ product }: Props) {
       >
         <FileText /> Demander un devis
       </Button>
-      {cart.days && billed && (
-        <p className="text-muted-foreground text-sm">
-          Estimation : {formatEuros(lineTotalCents(quantity, product.dailyPriceCents, billed))} pour {cart.days} jour
-          {cart.days > 1 ? "s" : ""}.
-          {durationDiscountLabel(cart.days, billed) && (
-            <span className="text-foreground block font-medium">Tarif dégressif : {durationDiscountLabel(cart.days, billed)}</span>
-          )}
-        </p>
+      {cart.days && product.dailyPriceCents > 0 && estimate !== null && (
+        <div className="rounded-xl border border-[#e9e4da] bg-[#fffefa] p-4" aria-live="polite">
+          <h2 className="text-sm font-semibold">Estimation de votre location</h2>
+          <dl className="mt-3 space-y-2 text-sm">
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted-foreground">Prix catalogue ({quantity} × {cart.days} jours)</dt>
+              <dd className="whitespace-nowrap">{formatEuros(fullPrice ?? 0)}</dd>
+            </div>
+            {discount && saving > 0 && (
+              <div className="flex justify-between gap-3 text-[#47734b]">
+                <dt>
+                  Tarif dégressif
+                  <span className="block text-xs">{discount}</span>
+                </dt>
+                <dd className="whitespace-nowrap">− {formatEuros(saving)}</dd>
+              </div>
+            )}
+            <div className="flex justify-between gap-3 border-t pt-2 font-semibold">
+              <dt>Total estimé</dt>
+              <dd className="whitespace-nowrap">{formatEuros(estimate)}</dd>
+            </div>
+          </dl>
+          <p className="text-muted-foreground mt-2 text-xs">Hors livraison et services complémentaires. Le montant définitif sera confirmé dans votre devis.</p>
+        </div>
+      )}
+      {cart.days && product.dailyPriceCents <= 0 && (
+        <p className="text-muted-foreground rounded-xl border p-3 text-sm">Le tarif de ce produit est établi sur devis selon votre période et votre besoin.</p>
       )}
       {inCart > 0 && <p className="text-muted-foreground text-sm">Déjà {inCart} dans votre panier.</p>}
     </div>
