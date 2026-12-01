@@ -40,7 +40,7 @@ mkdirSync(outputDir, { recursive: true });
 if (login) {
   const statePath = resolve(storageState);
   mkdirSync(resolve(statePath, ".."), { recursive: true });
-  console.log("\\nUne fenêtre Chromium va s'ouvrir.");
+  console.log("\nUne fenêtre Chromium va s'ouvrir.");
   console.log("Connecte-toi avec le compte à utiliser pour les captures, puis ferme la fenêtre du navigateur.");
 
   const loginResult = spawnSync("npx", [
