@@ -31,7 +31,7 @@ export function ProductForm({ id, defaults, categories }: { id: string | null; d
   return (
     <form
       noValidate
-      className="space-y-6"
+      className="space-y-8"
       onSubmit={form.handleSubmit((values) =>
         start(async () => {
           const result = await saveProduct(id, values);
@@ -46,7 +46,7 @@ export function ProductForm({ id, defaults, categories }: { id: string | null; d
         }),
       )}
     >
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid gap-5 rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-4 shadow-[0_5px_22px_rgba(27,24,18,0.03)] sm:p-6 md:grid-cols-2">
         <Field label="Nom" error={e.name?.message}>
           <Input
             {...form.register("name", {
@@ -58,7 +58,7 @@ export function ProductForm({ id, defaults, categories }: { id: string | null; d
         </Field>
         <Field label="Slug (URL)" hint="Lettres minuscules, chiffres et tirets." error={e.slug?.message}><Input {...form.register("slug")} /></Field>
         <Field label="Catégorie" error={e.category_id?.message}>
-          <select {...form.register("category_id")} className="border-input h-9 w-full rounded-md border bg-white px-2 text-sm">
+          <select {...form.register("category_id")} className="border-input h-11 w-full rounded-lg border border-[#e4ded2] bg-[#fffefa] px-3 text-sm shadow-sm focus-visible:ring-2 focus-visible:ring-[#c7a45b]/30">
             <option value="">Choisir…</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
@@ -92,10 +92,10 @@ export function ProductForm({ id, defaults, categories }: { id: string | null; d
         </Field>
       </div>
 
-      <fieldset className="space-y-3">
+      <fieldset className="space-y-4 rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-4 shadow-[0_5px_22px_rgba(27,24,18,0.03)] sm:p-6">
         <legend className="mb-2 text-sm font-medium">Caractéristiques</legend>
         {features.fields.map((f, i) => (
-          <div key={f.id} className="grid grid-cols-[1fr_2fr_auto] gap-2">
+          <div key={f.id} className="grid grid-cols-[1fr_2fr_auto] gap-2 rounded-xl bg-[#f8f6f1] p-3">
             <Input aria-label={`Libellé ${i + 1}`} placeholder="Dimensions" {...form.register(`features.${i}.label`)} />
             <Input aria-label={`Valeur ${i + 1}`} placeholder="180 × 75 cm" {...form.register(`features.${i}.value`)} />
             <Button type="button" variant="ghost" size="icon" onClick={() => features.remove(i)} aria-label={`Retirer la caractéristique ${i + 1}`}><Trash2 /></Button>
@@ -112,7 +112,7 @@ export function ProductForm({ id, defaults, categories }: { id: string | null; d
         <label className="flex items-center gap-2"><input type="checkbox" className="accent-[var(--brass)] size-4" {...form.register("is_featured")} /> Produit populaire (mis en avant)</label>
       </div>
 
-      <div className="flex gap-3 border-t pt-5">
+      <div className="sticky bottom-3 z-10 flex flex-wrap gap-3 rounded-2xl border border-[#e9e4da] bg-[#fffefa]/95 p-3 shadow-[0_8px_28px_rgba(27,24,18,0.1)] backdrop-blur sm:bottom-4 sm:p-4">
         <Button type="submit" size="lg" disabled={pending}>{pending ? "Enregistrement…" : id ? "Enregistrer" : "Créer le produit"}</Button>
         <Button type="button" variant="ghost" size="lg" onClick={() => router.push("/admin/produits")}>Retour à la liste</Button>
       </div>
