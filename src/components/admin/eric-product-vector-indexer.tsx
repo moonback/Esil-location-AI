@@ -27,7 +27,7 @@ export function EricProductVectorIndexer({ stats }: { stats: { products: number;
         totalFailed += result.data.failed;
         remaining = result.data.remaining;
         setProgress(current => ({ ...current, indexed: Math.min(current.products, current.indexed + result.data!.processed), pending: remaining }));
-        if (result.data.failed > 0 && result.data.processed === 0) {
+        if (result.data.failed > 0) {
           toast.error(result.data.errors[0] ?? "L'indexation est bloquée sur des erreurs.");
           break;
         }
