@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { addMonths, eachDayOfInterval, endOfMonth, format, getDay, startOfMonth, subMonths } from "date-fns";
 import { fr } from "date-fns/locale";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -12,13 +12,6 @@ export function PeriodFields({ idPrefix = "period" }: { idPrefix?: string }) {
   const { startDate, endDate, days } = useCart();
   const today = toISODate(new Date());
   const [month, setMonth] = useState(() => startOfMonth(parseDate(startDate ?? "") ?? new Date()));
-
-  useEffect(() => {
-    if (startDate) {
-      const parsed = parseDate(startDate);
-      if (parsed) setMonth(startOfMonth(parsed));
-    }
-  }, [startDate]);
 
   const first = startOfMonth(month);
   const currentMonth = startOfMonth(new Date());
@@ -32,6 +25,7 @@ export function PeriodFields({ idPrefix = "period" }: { idPrefix?: string }) {
 
   function choose(date: Date) {
     const value = toISODate(date);
+    setMonth(startOfMonth(date));
     if (!startDate || (endDate && endDate !== startDate) || value < startDate) {
       cartActions.setPeriod(value, value);
       return;
