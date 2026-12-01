@@ -22,13 +22,15 @@ const argsSchemas = {
   historique_stock: z.object({ slug: z.string().trim().min(1).max(160).optional() }),
   rechercher_page: z.object({ requete: z.string().trim().min(2).max(100).optional() }),
   resume_activite: z.object({}),
+  preparer_devis_brouillon: z.object({ numero_demande: z.string().trim().min(3).max(40) }),
+  proposer_confirmation_location: z.object({ numero_devis: z.string().trim().min(3).max(40) }),
 } satisfies Record<EricToolName, z.ZodType>;
 const euros = (cents: number) => `${(cents / 100).toFixed(2).replace(".", ",")} €`;
 const fullName = (first: string, last: string) => [first,last].filter(Boolean).join(" ");
 const cleanLike = (value: string) => value.replace(/[^\p{L}\p{N}@ -]/gu, " ").trim();
 
 /** Executes strictly read-only tools. Every result is bounded for voice output. */
-export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown): Promise<Record<string, unknown>> {
+export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, context?: { adminId: string; sessionId: string }): Promise<Record<string, unknown>> {
   const parsed = argsSchemas[name].safeParse(rawArgs ?? {});
   if (!parsed.success) return { erreur: `Paramètres invalides : ${parsed.error.issues[0]?.message ?? "format inattendu"}.` };
   const args = parsed.data as Record<string,string|undefined>;
@@ -123,6 +125,43 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown):
       if(args.requete)q=q.ilike("slug",`%${cleanLike(args.requete)}%`);
       const {data,error}=await q;if(error)return {erreur:"Recherche CMS impossible."};
       return {resultats:(data??[]).map(p=>({type:p.kind==="post"?"article":"page",titre:(p.draft as {title?:string})?.title??p.slug,slug:p.slug,actif:p.is_active,modifieLe:p.updated_at.slice(0,10)}))};
+    }
+    case "preparer_devis_brouillon": {
+      if (!context) return { erreur: "Contexte administrateur manquant." };
+      const actionDb = db as unknown as SupabaseClient<any>;
+      const { data: request, error } = await actionDb.from("quote_requests")
+        .select("id,request_number,first_name,last_name,email,start_date,end_date,status,estimated_total_cents,quote_items(id,quantity)")
+        .eq("request_number", args.numero_demande!).maybeSingle();
+      if (error || !request) return { erreur: "Demande introuvable." };
+      if (["confirmed","cancelled","rejected","declined"].includes(request.status)) return { erreur: "Cette demande n'est plus éligible à la création d'un devis." };
+      const { data: existing } = await actionDb.from("quotes").select("id,quote_number,status").eq("quote_request_id", request.id).in("status", ["draft","sent","accepted"]).limit(1);
+      if (existing?.length) return { erreur: `Un devis actif existe déjà pour cette demande : ${existing[0].quote_number} (${existing[0].status}).` };
+      const { data: proposal, error: insertError } = await actionDb.from("eric_action_requests").insert({
+        session_id: context.sessionId, requested_by: context.adminId, action_type: "create_quote_draft",
+        payload: { request_id: request.id },
+        summary: { title: "Créer un devis brouillon", reference: request.request_number, client: fullName(request.first_name, request.last_name), email: request.email, start_date: request.start_date, end_date: request.end_date, estimated_total_cents: Number(request.estimated_total_cents), item_count: request.quote_items?.length ?? 0 },
+      }).select("id").single();
+      if (insertError || !proposal) return { erreur: "Impossible de préparer la demande de validation." };
+      return { propositionEnAttente: true, id: proposal.id, reference: request.request_number, message: "La proposition de devis est en attente de confirmation dans Administration > Eric. Aucun devis n'a encore été créé." };
+    }
+    case "proposer_confirmation_location": {
+      if (!context) return { erreur: "Contexte administrateur manquant." };
+      const actionDb = db as unknown as SupabaseClient<any>;
+      const { data: quote, error } = await actionDb.from("quotes")
+        .select("id,quote_number,status,start_date,end_date,total_cents,quote_request_id,quote_request:quote_requests(first_name,last_name,email),quote_items_pricing(id,quantity)")
+        .eq("quote_number", args.numero_devis!).maybeSingle();
+      if (error || !quote) return { erreur: "Devis introuvable." };
+      if (quote.status !== "accepted") return { erreur: "Seuls les devis acceptés peuvent être proposés à la confirmation." };
+      const { data: existing } = await actionDb.from("rentals").select("id,rental_number").eq("quote_id", quote.id).maybeSingle();
+      if (existing) return { erreur: `Ce devis possède déjà la location ${existing.rental_number}.` };
+      const client = Array.isArray(quote.quote_request) ? quote.quote_request[0] : quote.quote_request;
+      const { data: proposal, error: insertError } = await actionDb.from("eric_action_requests").insert({
+        session_id: context.sessionId, requested_by: context.adminId, action_type: "confirm_rental",
+        payload: { quote_id: quote.id },
+        summary: { title: "Confirmer une location", reference: quote.quote_number, client: client ? fullName(client.first_name, client.last_name) : "Client", email: client?.email ?? null, start_date: quote.start_date, end_date: quote.end_date, total_cents: Number(quote.total_cents), item_count: quote.quote_items_pricing?.length ?? 0 },
+      }).select("id").single();
+      if (insertError || !proposal) return { erreur: "Impossible de préparer la demande de validation." };
+      return { propositionEnAttente: true, id: proposal.id, reference: quote.quote_number, message: "La proposition de confirmation est en attente de validation dans Administration > Eric. Aucune location n'a encore été créée." };
     }
     case "resume_activite": {
       const [requests,quotes,rentals,products]=await Promise.all([
