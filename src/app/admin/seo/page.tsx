@@ -14,7 +14,7 @@ function plainText(value: string | null | undefined): string {
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/gi, " ")
     .replace(/&amp;/gi, "&")
-    .replace(/\\s+/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
@@ -154,7 +154,7 @@ export default async function AdminSeoPage() {
                     <div className="grid gap-4 md:grid-cols-2">
                       <section className="min-w-0 rounded-lg bg-muted/50 p-4">
                         <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          {liveSeoValue?.trim() ? "Ancienne valeur SEO personnalisée" : "Valeur actuellement utilisée (repli automatique)"}
+                          {liveSeoValue?.trim() ? "Valeur SEO actuelle" : "Valeur actuellement utilisée (automatique)"}
                         </p>
                         <p className="whitespace-pre-wrap break-words text-sm leading-6">
                           {currentDisplayValue || proposal.current_value || "Valeur indisponible — fiche supprimée"}
