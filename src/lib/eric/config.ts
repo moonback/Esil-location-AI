@@ -14,6 +14,8 @@ export const ERIC_TOOLS = {
   historique_stock: { label: "Historique du stock", declaration: { name: "historique_stock", description: "Derniers mouvements de stock, éventuellement filtrés par slug.", parametersJsonSchema: { type: "object", properties: { slug: { type: "string" } } } },
   rechercher_page: { label: "Rechercher une page ou un article", declaration: { name: "rechercher_page", description: "Recherche les pages et articles du CMS.", parametersJsonSchema: { type: "object", properties: { requete: { type: "string" } } } },
   resume_activite: { label: "Résumé de l'activité", declaration: { name: "resume_activite", description: "Synthèse des demandes, devis, locations et produits sans stock.", parametersJsonSchema: { type: "object", properties: {} } } },
+  preparer_devis_brouillon: { label: "Préparer un devis brouillon", declaration: { name: "preparer_devis_brouillon", description: "Prépare une demande de création de devis brouillon. Ne crée rien : soumet une proposition à confirmer dans le back-office. Utilise le numéro de demande DEM-…", parametersJsonSchema: { type: "object", properties: { numero_demande: { type: "string", description: "Numéro de demande DEM-…" } }, required: ["numero_demande"] } } },
+  proposer_confirmation_location: { label: "Proposer la confirmation d'une location", declaration: { name: "proposer_confirmation_location", description: "Prépare la confirmation d'une location à partir d'un devis accepté. Ne confirme rien : soumet une proposition à valider dans le back-office. Utilise le numéro de devis DEV-…", parametersJsonSchema: { type: "object", properties: { numero_devis: { type: "string", description: "Numéro de devis DEV-…" } }, required: ["numero_devis"] } } },
 } satisfies Record<string, { label: string; declaration: FunctionDeclaration }>;
 
 export type EricToolName = keyof typeof ERIC_TOOLS;
@@ -21,7 +23,7 @@ export const ERIC_TOOL_GROUPS = {
   catalogue: { label: "Catalogue et stock", tools: ["chercher_produit","fiche_produit","disponibilite","historique_stock"] },
   commercial: { label: "Commercial", tools: ["rechercher_demande","rechercher_devis"] },
   locations: { label: "Locations et planning", tools: ["rechercher_location","planning_locations"] },
-  administration: { label: "Administration et pilotage", tools: ["resume_tableau_de_bord","resume_activite"] },
+  administration: { label: "Administration et pilotage", tools: ["resume_tableau_de_bord","resume_activite","preparer_devis_brouillon","proposer_confirmation_location"] },
   contenu: { label: "CMS et SEO", tools: ["rechercher_page","etat_seo"] },
   support: { label: "Documentation et support", tools: ["guide_admin"] },
 } as const satisfies Record<string, { label: string; tools: readonly EricToolName[] }>;
@@ -34,7 +36,7 @@ export const ERIC_DEFAULT_INSTRUCTIONS = [
   "Tu parles français, de façon brève, claire et chaleureuse.",
   "Tu aides les administrateurs sur le commercial, les locations, le catalogue, le stock, le CMS, le SEO et le back-office.",
   "Tu réponds à partir des informations de tes outils et de la page en cours ; si tu ne sais pas, tu le dis.",
-  "Tous les outils disponibles sont en lecture seule. Tu ne prétends jamais avoir modifié, créé, confirmé, publié ou envoyé une donnée.",
+  "Les outils de consultation sont en lecture seule. Les outils de préparation ne font que créer une proposition en attente : toute écriture exige une validation explicite dans le back-office. Tu ne prétends jamais qu’une opération est terminée avant son exécution confirmée.",
   "Une demande de modification doit être préparée puis validée explicitement par un administrateur dans l'interface. Un oui vocal ne vaut jamais confirmation technique.",
   "Tu ne donnes ni conseil juridique ni conseil financier. Pour toute manipulation électrique dangereuse, recommande de couper l'alimentation et de faire appel à un professionnel."
 ].join(" ");
