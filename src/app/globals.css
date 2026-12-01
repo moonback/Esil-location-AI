@@ -258,3 +258,30 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Homepage refinement: a tighter editorial hero and calmer image-led category cards. */
+@layer components {
+  .cms-home .cms-hero__shade {
+    background:
+      linear-gradient(90deg, color-mix(in srgb, var(--ink) 96%, transparent) 0%, color-mix(in srgb, var(--ink) 82%, transparent) 40%, color-mix(in srgb, var(--ink) 22%, transparent) 100%),
+      linear-gradient(0deg, color-mix(in srgb, var(--ink) 42%, transparent), transparent 62%);
+  }
+
+  .cms-home .cms-hero__title {
+    max-width: 13ch;
+    text-wrap: balance;
+  }
+
+  .cms-home .cms-hero__text {
+    max-width: 39rem;
+    text-wrap: pretty;
+  }
+
+  .cms-home .cms-hero__signature {
+    letter-spacing: 0.32em;
+  }
+
+  .cms-home section[id] {
+    scroll-margin-top: 6rem;
+  }
+}

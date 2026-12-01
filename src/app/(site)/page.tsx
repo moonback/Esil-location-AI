@@ -14,11 +14,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage() {
   const page = await getPublishedPage("page", HOME_SLUG);
-  if (page) return <Blocks blocks={page.content.blocks} />;
+  if (page) return <Blocks blocks={page.content.blocks} home />;
   // Fallback if the home page was taken offline or never published: never show an empty site.
   const settings = await getSettings();
   return (
     <Blocks
+      home
       blocks={[
         { id: "fallback", type: "hero", anchor: "", eyebrow: "Location événementielle", title: `*${settings.company_name}*`, text: "", image: null, primary_label: "Découvrir notre catalogue", primary_href: "/catalogue", secondary_label: "Demander un devis", secondary_href: "/demande-de-devis" },
       ]}
