@@ -4,6 +4,7 @@ import { LayoutGrid, Search } from "lucide-react";
 import { RichText } from "@/components/cms/blocks";
 import { Button } from "@/components/ui/button";
 import { CategoryIcon } from "@/components/product/category-icon";
+import { MobileCatalogueDrawer } from "@/components/product/mobile-catalogue-drawer";
 import { ProductCard } from "@/components/product/product-card";
 import { PageHero } from "@/components/site/page-hero";
 import { treeOptions } from "@/lib/categories";
@@ -122,6 +123,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Se
       </PageHero>
 
       <div className="mx-auto max-w-[1320px] px-4 py-10 sm:px-6 lg:py-12">
+        <MobileCatalogueDrawer>
         <form action="/catalogue" className="mb-9 grid gap-3 rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-4 shadow-[0_6px_24px_rgba(27,24,18,0.035)] sm:grid-cols-2 sm:p-5 lg:grid-cols-[1fr_12rem_7rem_7rem_11rem_auto]">
           <div className="relative">
             <label htmlFor="f-q" className="sr-only">Rechercher un matériel</label>
@@ -158,10 +160,22 @@ export default async function CataloguePage({ searchParams }: { searchParams: Se
           )}
         </form>
 
+          <div className="my-7 border-t border-[#e9e4da]" />
+          <nav aria-labelledby="mobile-cat-title">
+            <h2 id="mobile-cat-title" className="mb-3 text-lg">Catégories</h2>
+            <ul className="space-y-1 text-sm">
+              <li><Link href={categoryLink(undefined)} aria-current={!category ? "page" : undefined} className={cn("block rounded-xl px-3 py-2.5", !category ? "bg-[#f5f0e5] font-semibold text-[#806126]" : "hover:bg-[#f7f5ef]")}>Toutes les catégories</Link></li>
+              {tree.top.map((c) => <li key={c.id}>
+                <Link href={categoryLink(c.slug)} aria-current={category === c.slug ? "page" : undefined} className={cn("block rounded-xl px-3 py-2.5", category === c.slug ? "bg-[#f5f0e5] font-semibold text-[#806126]" : "hover:bg-[#f7f5ef]")}>{c.name}</Link>
+                {tree.children(c.id).length > 0 && <ul className="ml-4 border-l pl-3">{tree.children(c.id).map((s) => <li key={s.id}><Link href={categoryLink(s.slug)} aria-current={category === s.slug ? "page" : undefined} className="block rounded-md px-2 py-2">{s.name}</Link></li>)}</ul>}
+              </li>)}
+            </ul>
+          </nav>
+        </MobileCatalogueDrawer>
         {active?.intro && <RichText source={active.intro} className="text-muted-foreground mb-8 max-w-3xl" />}
 
         <div className="grid gap-8 lg:grid-cols-[15rem_1fr]">
-          <aside aria-labelledby="cat-title" className="h-fit rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-4 shadow-[0_5px_20px_rgba(27,24,18,0.03)] lg:sticky lg:top-24">
+          <aside aria-labelledby="cat-title" className="hidden h-fit rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-4 shadow-[0_5px_20px_rgba(27,24,18,0.03)] lg:sticky lg:top-24 lg:block">
             <h2 id="cat-title" className="mb-3 px-2 text-lg">Catégories</h2>
             <ul className="space-y-0.5 text-sm">
               <li>
