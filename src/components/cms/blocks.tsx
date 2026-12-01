@@ -1,12 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, Check, Headset, MessagesSquare, Quote, ShieldCheck, Sparkles, Star, Truck } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, Headset, MapPin, MessagesSquare, PackageCheck, Quote, ShieldCheck, Sparkles, Star, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CategoryIcon } from "@/components/product/category-icon";
 import { ProductCard } from "@/components/product/product-card";
 import type { Block, CmsImage } from "@/lib/cms/schema";
 import { parseRichText, type Inline } from "@/lib/cms/rich-text";
-import { getCategoryTree, getProductSelection } from "@/lib/data/catalog";
+import { getCategoryTree, getProductSelection, getProductsByIds } from "@/lib/data/catalog";
 import { getFaq, getTestimonials } from "@/lib/data/cms";
 import { cn } from "@/lib/utils";
 
@@ -231,6 +231,71 @@ async function BlockView({ block, first }: { block: Block; first: boolean }) {
               );
             })}
           </ul>
+        </section>
+      );
+
+
+    case "delivery":
+      return (
+        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="bg-[#f8f6f1] scroll-mt-20 py-16">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            {block.title && <SectionHead id={titleId} title={block.title} />}
+            {block.text && <p className="text-muted-foreground mb-8 max-w-3xl leading-7">{block.text}</p>}
+            <div className="grid items-stretch gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+              <div className="relative min-h-64 overflow-hidden rounded-2xl border border-[#e8e1d4] bg-white">
+                {block.map ? <><Picture image={block.map} sizes="(min-width: 1024px) 50vw, 100vw" /><span className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" aria-hidden /></> : (
+                  <div className="flex h-full min-h-64 flex-col items-center justify-center gap-3 bg-[radial-gradient(ellipse_at_center,#f2ead8_0%,#fffefa_70%)] p-8 text-center">
+                    <span className="grid size-16 place-items-center rounded-full bg-[#211f1a] text-[#c5a66b]"><MapPin className="size-8" /></span>
+                    <p className="max-w-xs text-sm text-[#6d665a]">Secteurs desservis par ESIL-LOCATION</p>
+                    <div className="flex flex-wrap justify-center gap-2">{block.areas.slice(0, 8).map((area, i) => <span key={i} className="rounded-full border border-[#d9c9a8] bg-white/80 px-3 py-1 text-xs">{area.city}</span>)}</div>
+                  </div>
+                )}
+                {block.map && block.map_caption && <p className="absolute inset-x-0 bottom-0 p-4 text-sm font-medium text-white">{block.map_caption}</p>}
+              </div>
+              <div className="flex flex-col rounded-2xl border border-[#e8e1d4] bg-white p-6 sm:p-8">
+                <h3 className="font-sans text-lg font-semibold">Nos secteurs de livraison</h3>
+                <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+                  {block.areas.map((area, i) => <li key={i} className="flex gap-3 rounded-xl bg-[#f8f6f1] p-3"><MapPin className="mt-0.5 size-4 shrink-0 text-[#9b7a3c]" /><span className="text-sm"><strong className="block">{area.city}</strong>{area.department && <span className="text-muted-foreground">{area.department}</span>}</span></li>)}
+                </ul>
+                {block.conditions && <p className="text-muted-foreground mt-5 text-sm leading-6">{block.conditions}</p>}
+                {block.cta_label && block.cta_href && <Button asChild size="lg" className="mt-6 w-fit"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button>}
+              </div>
+            </div>
+          </div>
+        </section>
+      );
+
+    case "packages": {
+      const prepared = await Promise.all(block.packages.map(async (item) => ({ ...item, products: await getProductsByIds(item.product_ids) })));
+      return (
+        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="scroll-mt-20 py-16">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            {block.title && <SectionHead id={titleId} title={block.title} />}
+            {block.text && <p className="text-muted-foreground mb-8 max-w-3xl leading-7">{block.text}</p>}
+            <div className="grid gap-5 lg:grid-cols-3">
+              {prepared.map((item, i) => (
+                <article key={i} className="flex flex-col rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-6 shadow-[0_5px_22px_rgba(27,24,18,0.035)]">
+                  <div className="flex items-start gap-3"><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#211f1a] text-[#c5a66b]"><PackageCheck className="size-5" /></span><div><h3 className="font-sans text-xl font-semibold">{item.name}</h3>{item.description && <p className="text-muted-foreground mt-1 text-sm leading-6">{item.description}</p>}</div></div>
+                  {item.indicative_price && <p className="mt-5 text-sm font-semibold text-[#806126]">{item.indicative_price}</p>}
+                  {item.products.length > 0 ? <div className="mt-5 border-t border-[#eee9df] pt-4"><p className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#8a806f]">Matériel inclus</p><ul className="space-y-2">{item.products.map((product) => <li key={product.id} className="flex items-center justify-between gap-3 text-sm"><Link href={"/produits/" + product.slug} className="hover:text-[#806126] underline-offset-2 hover:underline">{product.name}</Link><span className="shrink-0 text-xs text-[#806126]">{(product.daily_price_cents / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" })} / jour</span></li>)}</ul></div> : <p className="text-muted-foreground mt-5 border-t border-[#eee9df] pt-4 text-sm">La sélection de matériel sera précisée avec notre équipe.</p>}
+                  {block.cta_label && block.cta_href && <Button asChild className="mt-auto w-full pt-3"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button>}
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    case "advantages":
+      return (
+        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="bg-[#211f1a] text-white scroll-mt-20 py-16">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            {block.title && <h2 id={titleId} className="mb-10 text-3xl tracking-tight sm:text-4xl">{block.title}</h2>}
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {block.items.map(({ icon, title, text }, i) => { const Icon = ICONS[icon]; return <li key={i} className="rounded-2xl border border-white/10 bg-white/[0.045] p-5"><span className="grid size-11 place-items-center rounded-xl bg-[#c5a66b]/15 text-[#d7bd89]"><Icon className="size-5" aria-hidden /></span><h3 className="mt-4 font-sans font-semibold">{title}</h3>{text && <p className="mt-2 text-sm leading-6 text-white/65">{text}</p>}</li>; })}
+            </ul>
+          </div>
         </section>
       );
 
