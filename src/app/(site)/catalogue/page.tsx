@@ -4,6 +4,7 @@ import { LayoutGrid, Search } from "lucide-react";
 import { RichText } from "@/components/cms/blocks";
 import { Button } from "@/components/ui/button";
 import { CategoryIcon } from "@/components/product/category-icon";
+import { MobileCatalogueDrawer } from "@/components/product/mobile-catalogue-drawer";
 import { ProductCard } from "@/components/product/product-card";
 import { PageHero } from "@/components/site/page-hero";
 import { treeOptions } from "@/lib/categories";
@@ -122,23 +123,24 @@ export default async function CataloguePage({ searchParams }: { searchParams: Se
       </PageHero>
 
       <div className="mx-auto max-w-[1320px] px-4 py-10 sm:px-6 lg:py-12">
-        <form action="/catalogue" className="mb-9 grid gap-3 rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-4 shadow-[0_6px_24px_rgba(27,24,18,0.035)] sm:grid-cols-2 sm:p-5 lg:grid-cols-[1fr_12rem_7rem_7rem_11rem_auto]">
+        <MobileCatalogueDrawer>
+        <form action="/catalogue" className="mb-9 min-w-0 grid gap-3 rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-4 shadow-[0_6px_24px_rgba(27,24,18,0.035)] sm:grid-cols-2 sm:p-5 lg:grid-cols-[1fr_12rem_7rem_7rem_11rem_auto]">
           <div className="relative">
             <label htmlFor="f-q" className="sr-only">Rechercher un matériel</label>
             <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" aria-hidden />
-            <input id="f-q" name="q" type="search" defaultValue={q} placeholder="Rechercher un matériel…" className={cn(field, "w-full pl-9")} />
+            <input id="f-q" name="q" type="search" defaultValue={q} placeholder="Rechercher un matériel…" className={cn(field, "w-full min-w-0 pl-9")} />
           </div>
           <label htmlFor="f-cat" className="sr-only">Catégorie</label>
-          <select id="f-cat" name="categorie" defaultValue={category ?? ""} className={field}>
+          <select id="f-cat" name="categorie" defaultValue={category ?? ""} className={cn(field, "w-full min-w-0")}>
             <option value="">Toutes catégories</option>
             {treeOptions(tree.list).map((c) => <option key={c.id} value={tree.list.find((x) => x.id === c.id)!.slug}>{c.name}</option>)}
           </select>
           <label htmlFor="f-min" className="sr-only">Prix minimum par jour (€)</label>
-          <input id="f-min" name="min" inputMode="decimal" defaultValue={min} placeholder="Prix min €" className={field} />
+          <input id="f-min" name="min" inputMode="decimal" defaultValue={min} placeholder="Prix min €" className={cn(field, "w-full min-w-0")} />
           <label htmlFor="f-max" className="sr-only">Prix maximum par jour (€)</label>
-          <input id="f-max" name="max" inputMode="decimal" defaultValue={max} placeholder="Prix max €" className={field} />
+          <input id="f-max" name="max" inputMode="decimal" defaultValue={max} placeholder="Prix max €" className={cn(field, "w-full min-w-0")} />
           <label htmlFor="f-sort" className="sr-only">Trier par</label>
-          <select id="f-sort" name="tri" defaultValue={sort} className={field}>
+          <select id="f-sort" name="tri" defaultValue={sort} className={cn(field, "w-full min-w-0")}>
             {SORTS.map((s) => <option key={s.value} value={s.value}>Trier : {s.label}</option>)}
           </select>
           <Button type="submit" className="h-10">Filtrer</Button>
@@ -146,9 +148,9 @@ export default async function CataloguePage({ searchParams }: { searchParams: Se
             <fieldset className="flex flex-wrap gap-3 sm:col-span-2 lg:col-span-6">
               <legend className="sr-only">Caractéristiques</legend>
               {filterOptions.map((o) => (
-                <div key={o.label}>
+                <div key={o.label} className="min-w-0">
                   <label htmlFor={filterKey(o.label)} className="sr-only">{o.label}</label>
-                  <select id={filterKey(o.label)} name={filterKey(o.label)} defaultValue={features.find((f) => f.label === o.label)?.value ?? ""} className={field}>
+                  <select id={filterKey(o.label)} name={filterKey(o.label)} defaultValue={features.find((f) => f.label === o.label)?.value ?? ""} className={cn(field, "w-full min-w-0")}>
                     <option value="">{o.label} : tous</option>
                     {o.values.map((v) => <option key={v} value={v}>{o.label} : {v}</option>)}
                   </select>
@@ -158,10 +160,22 @@ export default async function CataloguePage({ searchParams }: { searchParams: Se
           )}
         </form>
 
+          <div className="my-7 border-t border-[#e9e4da]" />
+          <nav aria-labelledby="mobile-cat-title" className="lg:hidden">
+            <h2 id="mobile-cat-title" className="mb-3 text-lg">Catégories</h2>
+            <ul className="space-y-1 text-sm">
+              <li><Link href={categoryLink(undefined)} aria-current={!category ? "page" : undefined} className={cn("block rounded-xl px-3 py-2.5", !category ? "bg-[#f5f0e5] font-semibold text-[#806126]" : "hover:bg-[#f7f5ef]")}>Toutes les catégories</Link></li>
+              {tree.top.map((c) => <li key={c.id}>
+                <Link href={categoryLink(c.slug)} aria-current={category === c.slug ? "page" : undefined} className={cn("block rounded-xl px-3 py-2.5", category === c.slug ? "bg-[#f5f0e5] font-semibold text-[#806126]" : "hover:bg-[#f7f5ef]")}>{c.name}</Link>
+                {tree.children(c.id).length > 0 && <ul className="ml-4 border-l pl-3">{tree.children(c.id).map((s) => <li key={s.id}><Link href={categoryLink(s.slug)} aria-current={category === s.slug ? "page" : undefined} className="block rounded-md px-2 py-2">{s.name}</Link></li>)}</ul>}
+              </li>)}
+            </ul>
+          </nav>
+        </MobileCatalogueDrawer>
         {active?.intro && <RichText source={active.intro} className="text-muted-foreground mb-8 max-w-3xl" />}
 
         <div className="grid gap-8 lg:grid-cols-[15rem_1fr]">
-          <aside aria-labelledby="cat-title" className="h-fit rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-4 shadow-[0_5px_20px_rgba(27,24,18,0.03)] lg:sticky lg:top-24">
+          <aside aria-labelledby="cat-title" className="hidden h-fit rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-4 shadow-[0_5px_20px_rgba(27,24,18,0.03)] lg:sticky lg:top-24 lg:block">
             <h2 id="cat-title" className="mb-3 px-2 text-lg">Catégories</h2>
             <ul className="space-y-0.5 text-sm">
               <li>
