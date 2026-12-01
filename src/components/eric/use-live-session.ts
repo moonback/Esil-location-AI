@@ -143,7 +143,7 @@ export function useEricSession() {
       const sessionId = sessionIdRef.current;
       const responses = await Promise.all(calls.map(async (call) => {
         toolsRef.current.push(call.name ?? "");
-        const output = await runEricToolAction(sessionId, call.name ?? "", call.args ?? {}).catch(() => ({ erreur: "Outil indisponible." }));
+        const output: Record<string, unknown> = await runEricToolAction(sessionId, call.name ?? "", call.args ?? {}).catch(() => ({ erreur: "Outil indisponible." }));
         return { id: call.id, name: call.name, response: output };
       }));
       const destination = responses
