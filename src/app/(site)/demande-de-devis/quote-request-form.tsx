@@ -16,16 +16,16 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { DEPOT_PICKUP, frDate, logisticsDetails } from "@/lib/email/templates";
 import { formatEuros, lineTotalCents } from "@/lib/pricing";
-import { quoteRequestContactSchema } from "@/lib/validation";
+import { joinAddress, quoteRequestFormSchema } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 
-type Contact = z.infer<typeof quoteRequestContactSchema>;
+type Contact = z.infer<typeof quoteRequestFormSchema>;
 
 const STEPS = ["Panier et dates", "Coordonnées", "Événement", "Récapitulatif"] as const;
 const STEP_FIELDS: (keyof Contact)[][] = [
   [],
   ["first_name", "last_name", "email", "phone"],
-  ["event_type", "event_address", "delivery_mode", "delivery_address", "delivery_time", "return_time", "access_floor", "access_lift", "comment"],
+  ["event_type", "event_street", "event_postcode", "event_city", "delivery_mode", "delivery_street", "delivery_postcode", "delivery_city", "delivery_time", "return_time", "access_floor", "access_lift", "comment"],
   [],
 ];
 const EVENT_TYPES = ["Mariage", "Anniversaire", "Séminaire", "Soirée d'entreprise", "Salon / exposition", "Cérémonie", "Fête privée"];
@@ -35,7 +35,7 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
   const cart = useCart();
   const [step, setStep] = useState(0);
   const [pending, startTransition] = useTransition();
-  const form = useForm<Contact>({ resolver: zodResolver(quoteRequestContactSchema), defaultValues: defaults, mode: "onTouched" });
+  const form = useForm<Contact>({ resolver: zodResolver(quoteRequestFormSchema), defaultValues: defaults, mode: "onTouched" });
   const { register, formState, getValues, setError, setValue, control } = form;
   const e = formState.errors;
   const pickup = useWatch({ control, name: "delivery_mode" }) === "pickup";
@@ -65,6 +65,8 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
     startTransition(async () => {
       const result = await submitQuoteRequest({
         ...getValues(),
+        event_address: eventAddress,
+        delivery_address: deliveryAddress,
         start_date: cart.startDate,
         end_date: cart.endDate,
         items: cart.items.map((i) => ({ product_id: i.productId, quantity: i.quantity })),
@@ -84,6 +86,8 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
   }
 
   const v = getValues();
+  const eventAddress = joinAddress(v.event_street, v.event_postcode, v.event_city);
+  const deliveryAddress = pickup ? "" : joinAddress(v.delivery_street, v.delivery_postcode, v.delivery_city);
   const logistics = logisticsDetails({ ...v, access_floor: v.access_floor === "" ? null : Number(v.access_floor), ...(pickup && { access_lift: "", access_easy: false, access_wide_door: false, access_stairs: false, access_floor: null }) });
 
   return (
@@ -149,7 +153,14 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
             <datalist id="event-types">
               {EVENT_TYPES.map((t) => <option key={t} value={t} />)}
             </datalist>
-            <Field label="Adresse de l'événement" error={e.event_address?.message}><Input autoComplete="street-address" {...register("event_address")} /></Field>
+            <fieldset className="grid gap-4">
+              <legend className="mb-2 text-sm font-medium">Adresse complète de l&apos;événement</legend>
+              <Field label="Numéro et rue" error={e.event_street?.message}><Input autoComplete="address-line1" {...register("event_street")} /></Field>
+              <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
+                <Field label="Code postal" error={e.event_postcode?.message}><Input inputMode="numeric" maxLength={5} autoComplete="postal-code" {...register("event_postcode")} /></Field>
+                <Field label="Ville" error={e.event_city?.message}><Input autoComplete="address-level2" {...register("event_city")} /></Field>
+              </div>
+            </fieldset>
             <fieldset className="grid gap-3">
               <legend className="mb-2 text-sm font-medium">Livraison ou retrait</legend>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -172,9 +183,15 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
               </div>
             </fieldset>
             {!pickup && (
-              <Field label="Adresse de livraison" optional hint="Si différente de l'adresse de l'événement." error={e.delivery_address?.message}>
-                <Input {...register("delivery_address")} />
-              </Field>
+              <fieldset className="grid gap-4">
+                <legend className="mb-1 text-sm font-medium">Adresse de livraison <span className="text-muted-foreground font-normal">(facultatif)</span></legend>
+                <p className="text-muted-foreground -mt-2 text-xs">Seulement si elle est différente de l&apos;adresse de l&apos;événement. Indiquez-la alors en entier.</p>
+                <Field label="Numéro et rue" error={e.delivery_street?.message}><Input autoComplete="shipping address-line1" {...register("delivery_street")} /></Field>
+                <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
+                  <Field label="Code postal" error={e.delivery_postcode?.message}><Input inputMode="numeric" maxLength={5} autoComplete="shipping postal-code" {...register("delivery_postcode")} /></Field>
+                  <Field label="Ville" error={e.delivery_city?.message}><Input autoComplete="shipping address-level2" {...register("delivery_city")} /></Field>
+                </div>
+              </fieldset>
             )}
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label={pickup ? "Heure de retrait souhaitée" : "Heure de livraison souhaitée"} optional error={e.delivery_time?.message}>
@@ -187,6 +204,7 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
             {!pickup && (
               <fieldset className="grid gap-4 rounded-xl border border-[#e9e4da] p-4 sm:p-5">
                 <legend className="px-1 text-sm font-medium">Accès au lieu de livraison <span className="text-muted-foreground font-normal">(facultatif)</span></legend>
+                <p className="text-muted-foreground -mt-1 text-sm">Certains matériels sont volumineux et ne passent pas partout. Ces informations nous aident à prévoir le bon véhicule, l&apos;équipe et le temps d&apos;installation.</p>
                 <div className="grid gap-5 sm:grid-cols-2">
                   <Field label="Étage" hint="0 pour le rez-de-chaussée, -1 pour un sous-sol." error={e.access_floor?.message}>
                     <Input type="number" inputMode="numeric" min={-5} max={99} {...register("access_floor")} />
@@ -224,10 +242,10 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
             <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
               <div><dt className="text-muted-foreground">Période</dt><dd>du {frDate(cart.startDate ?? "")} au {frDate(cart.endDate ?? "")} ({cart.days} j)</dd></div>
               <div><dt className="text-muted-foreground">Contact</dt><dd>{v.first_name} {v.last_name} — {v.email} — {v.phone}</dd></div>
-              <div><dt className="text-muted-foreground">Événement</dt><dd>{v.event_type}, {v.event_address}</dd></div>
+              <div><dt className="text-muted-foreground">Événement</dt><dd>{v.event_type}, {eventAddress}</dd></div>
               {pickup ? (
                 <div><dt className="text-muted-foreground">Retrait</dt><dd>{DEPOT_PICKUP}</dd></div>
-              ) : v.delivery_address && <div><dt className="text-muted-foreground">Livraison</dt><dd>{v.delivery_address}</dd></div>}
+              ) : deliveryAddress && <div><dt className="text-muted-foreground">Livraison</dt><dd>{deliveryAddress}</dd></div>}
               {logistics.length > 0 && <div className="sm:col-span-2"><dt className="text-muted-foreground">Logistique</dt><dd>{logistics.join(" · ")}</dd></div>}
               {v.comment && <div className="sm:col-span-2"><dt className="text-muted-foreground">Commentaire</dt><dd className="whitespace-pre-line">{v.comment}</dd></div>}
             </dl>

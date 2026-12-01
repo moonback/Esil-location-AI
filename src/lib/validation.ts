@@ -50,6 +50,12 @@ export const cartItemSchema = z.object({
   quantity: z.number().int().min(1).max(100_000),
 });
 
+/** "12 rue des Lilas, 78520 Limay": street, then a 5-digit postcode and a city. */
+const FULL_ADDRESS = /\S.*,\s*\d{5}\s+\S/;
+const ADDRESS_MESSAGE = "Adresse complète requise : rue, code postal et ville.";
+const postcode = z.string().trim().regex(/^\d{5}$/, "Code postal à 5 chiffres.");
+const DELIVERY_PARTS = ["delivery_street", "delivery_postcode", "delivery_city"] as const;
+
 export const quoteRequestContactSchema = z.object({
   delivery_mode: z.enum(["delivery", "pickup"]),
   first_name: text("Le prénom", 100),
@@ -57,8 +63,8 @@ export const quoteRequestContactSchema = z.object({
   email: emailField,
   phone: phoneField,
   event_type: text("Le type d'événement", 100),
-  event_address: text("L'adresse de l'événement", 300),
-  delivery_address: optionalText(300),
+  event_address: text("L'adresse de l'événement", 300).regex(FULL_ADDRESS, ADDRESS_MESSAGE),
+  delivery_address: optionalText(300).refine((s) => !s || FULL_ADDRESS.test(s), ADDRESS_MESSAGE),
   delivery_time: z.union([z.literal(""), z.string().regex(/^\d{2}:\d{2}$/, "Heure invalide.")]),
   return_time: z.union([z.literal(""), z.string().regex(/^\d{2}:\d{2}$/, "Heure invalide.")]),
   access_floor: z.union([z.literal(""), z.string().regex(/^-?\d{1,2}$/, "Étage invalide.")]),
@@ -68,6 +74,26 @@ export const quoteRequestContactSchema = z.object({
   access_stairs: z.boolean(),
   comment: optionalText(2000),
 });
+
+/** Browser form: addresses typed in parts, joined into event_address / delivery_address on submit. */
+export const quoteRequestFormSchema = quoteRequestContactSchema
+  .omit({ event_address: true, delivery_address: true })
+  .extend({
+    event_street: text("L'adresse", 200),
+    event_postcode: postcode,
+    event_city: text("La ville", 100),
+    delivery_street: optionalText(200),
+    delivery_postcode: z.union([z.literal(""), postcode]),
+    delivery_city: optionalText(100),
+  })
+  .superRefine((v, ctx) => {
+    // Delivery address is optional, but once started it must be complete.
+    if (v.delivery_mode === "pickup" || DELIVERY_PARTS.every((k) => !v[k])) return;
+    for (const k of DELIVERY_PARTS) if (!v[k]) ctx.addIssue({ code: "custom", path: [k], message: "Complétez l'adresse de livraison." });
+  });
+
+export const joinAddress = (street: string, postcode: string, city: string) =>
+  street.trim() ? `${street.trim()}, ${postcode.trim()} ${city.trim()}` : "";
 
 export const quoteRequestSchema = quoteRequestContactSchema.and(periodSchema).and(
   z.object({
