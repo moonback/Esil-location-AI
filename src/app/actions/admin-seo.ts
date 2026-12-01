@@ -7,6 +7,7 @@ import { fail, type ActionResult } from "@/lib/errors";
 import { auditProductSeo, hashSeoProductSource, type SeoProductInput } from "@/lib/seo/audit";
 import { createClient } from "@/lib/supabase/server";
 import { publicEnv } from "@/lib/env";
+import { generateOpenRouterSeoSuggestions } from "@/lib/seo/openrouter";
 
 const uuid = z.uuid();
 
@@ -47,6 +48,12 @@ export async function runSeoAudit(): Promise<ActionResult<{ runId: string }>> {
         product_images: product.product_images ?? [],
       };
       const audit = auditProductSeo(normalized);
+      const aiSuggestions = process.env.OPENROUTER_API_KEY
+        ? await generateOpenRouterSeoSuggestions(normalized, audit, settings.openrouter_model)
+        : [];
+      const suggestions = aiSuggestions.length
+        ? [...audit.suggestions.filter((item) => !aiSuggestions.some((ai) => ai.fieldName === item.fieldName)), ...aiSuggestions]
+        : audit.suggestions;
       const sourceHash = hashSeoProductSource(normalized);
       const { data: savedAudit, error: auditError } = await db.from("seo_page_audits").insert({
         run_id: run.id,
@@ -60,7 +67,7 @@ export async function runSeoAudit(): Promise<ActionResult<{ runId: string }>> {
       if (auditError || !savedAudit) throw auditError ?? new Error("Échec de sauvegarde de l'audit produit.");
 
       findingsCount += audit.findings.length;
-      if (audit.suggestions.length) {
+      if (suggestions.length) {
         const { data: pendingProposals, error: pendingError } = await db
           .from("seo_proposals")
           .select("field_name, source_hash")
@@ -68,7 +75,7 @@ export async function runSeoAudit(): Promise<ActionResult<{ runId: string }>> {
           .eq("status", "pending");
         if (pendingError) throw pendingError;
         const existing = new Set((pendingProposals ?? []).map((item) => item.field_name + ":" + item.source_hash));
-        const freshSuggestions = audit.suggestions.filter((item) => !existing.has(item.fieldName + ":" + sourceHash));
+        const freshSuggestions = suggestions.filter((item) => !existing.has(item.fieldName + ":" + sourceHash));
         if (freshSuggestions.length) {
           const { error: proposalError } = await db.from("seo_proposals").insert(freshSuggestions.map((suggestion) => ({
             audit_id: savedAudit.id,
@@ -95,7 +102,7 @@ export async function runSeoAudit(): Promise<ActionResult<{ runId: string }>> {
       products_audited: products?.length ?? 0,
       findings_count: findingsCount,
       proposals_count: proposalsCount,
-      summary: { mode: "deterministic", publication: "manual_approval_required" },
+      summary: { mode: process.env.OPENROUTER_API_KEY ? "openrouter_with_deterministic_fallback" : "deterministic", model: process.env.OPENROUTER_API_KEY ? settings.openrouter_model : null, publication: "manual_approval_required" },
     }).eq("id", run.id);
     if (updateError) throw updateError;
 
