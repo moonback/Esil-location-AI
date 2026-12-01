@@ -23,6 +23,7 @@ export type OpenRouterSeoResult = {
   costUsd: number;
   inputTokens: number | null;
   outputTokens: number | null;
+  warning?: string;
 };
 
 function sourceText(value: string | null): string {
@@ -42,7 +43,7 @@ export async function generateOpenRouterSeoSuggestions(
   model: string,
 ): Promise<OpenRouterSeoResult> {
   const apiKey = process.env.OPENROUTER_API_KEY;
-  if (!apiKey) return [];
+  if (!apiKey) return { suggestions: [], costUsd: 0, inputTokens: null, outputTokens: null };
 
   const needsTitle = audit.findings.some((finding) =>
     ["seo_title_missing", "seo_title_too_long"].includes(finding.code),
@@ -112,16 +113,16 @@ export async function generateOpenRouterSeoSuggestions(
     throw new Error("OpenRouter n'a pas fourni le coût réel de la requête ; génération suspendue pour protéger le budget.");
   }
   const content = payload.choices?.[0]?.message?.content;
-  if (!content) throw new Error("OpenRouter n'a retourné aucun contenu exploitable.");
+  if (!content) return { suggestions: [], costUsd, inputTokens: payload.usage?.prompt_tokens ?? null, outputTokens: payload.usage?.completion_tokens ?? null, warning: "OpenRouter n'a retourné aucun contenu exploitable." };
 
   let parsedJson: unknown;
   try {
     parsedJson = JSON.parse(content);
   } catch {
-    throw new Error("La réponse OpenRouter n'est pas un JSON valide.");
+    return { suggestions: [], costUsd, inputTokens: payload.usage?.prompt_tokens ?? null, outputTokens: payload.usage?.completion_tokens ?? null, warning: "La réponse OpenRouter n'est pas un JSON valide." };
   }
   const parsed = suggestionSchema.safeParse(parsedJson);
-  if (!parsed.success) throw new Error("La réponse OpenRouter ne respecte pas le format SEO attendu.");
+  if (!parsed.success) return { suggestions: [], costUsd, inputTokens: payload.usage?.prompt_tokens ?? null, outputTokens: payload.usage?.completion_tokens ?? null, warning: "La réponse OpenRouter ne respecte pas le format SEO attendu." };
 
   const result = parsed.data;
   const suggestions: SeoSuggestion[] = [];
