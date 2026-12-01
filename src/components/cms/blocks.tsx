@@ -202,7 +202,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
     case "featuredProducts": {
       const products = await getProductsByIds(block.product_ids);
       if (!products.length) return null;
-      const gridColumns = { 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" }[block.columns];
+      const gridColumns = block.columns === 2 ? "lg:grid-cols-2" : block.columns === 3 ? "lg:grid-cols-3" : "lg:grid-cols-4";
       return (
         <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="scroll-mt-20 py-16 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
