@@ -15,7 +15,7 @@ import { BLOCK_LABELS, emptyBlock, FEATURE_ICONS, type Block, type BlockType, ty
 import { MediaPicker, type MediaItem } from "./media-picker";
 
 type Loose = Record<string, unknown>;
-type Kind = "text" | "textarea" | "richtext" | "href" | "number" | "select" | "image" | "optionalImage" | "images" | "items" | "products" | "category" | "theme";
+type Kind = "text" | "textarea" | "richtext" | "href" | "number" | "select" | "image" | "optionalImage" | "images" | "items" | "products" | "category" | "theme" | "deliveryAreas" | "packages";
 type FieldDef = { key: string; label: string; kind: Kind; options?: [string, string][]; hint?: string; when?: (b: Loose) => boolean };
 
 export type EditorOptions = {
@@ -97,6 +97,27 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "title", label: "Titre", kind: "text" },
     { key: "limit", label: "Nombre maximum", kind: "number", hint: "Seuls les témoignages publiés avec l'accord du client s'affichent." },
   ],
+  delivery: [
+    { key: "title", label: "Titre", kind: "text" },
+    { key: "text", label: "Introduction", kind: "textarea" },
+    { key: "map", label: "Carte de la zone desservie", kind: "optionalImage", hint: "Ajoutez une carte de France ou de votre région depuis la médiathèque." },
+    { key: "map_caption", label: "Légende de la carte", kind: "text" },
+    { key: "areas", label: "Villes et départements desservis", kind: "deliveryAreas" },
+    { key: "conditions", label: "Conditions de livraison", kind: "textarea" },
+    { key: "cta_label", label: "Texte du bouton", kind: "text" },
+    { key: "cta_href", label: "Lien du bouton", kind: "href" },
+  ],
+  packages: [
+    { key: "title", label: "Titre", kind: "text" },
+    { key: "text", label: "Introduction", kind: "textarea" },
+    { key: "packages", label: "Formules", kind: "packages" },
+    { key: "cta_label", label: "Texte des boutons", kind: "text" },
+    { key: "cta_href", label: "Lien des boutons", kind: "href" },
+  ],
+  advantages: [
+    { key: "title", label: "Titre", kind: "text" },
+    { key: "items", label: "Avantages", kind: "items" },
+  ],
 };
 const ANCHOR: FieldDef = { key: "anchor", label: "Ancre", kind: "text", hint: "Facultatif : permet un lien direct vers ce bloc, ex. /#a-propos." };
 const selectCls = "border-input h-9 w-full rounded-md border bg-white px-2 text-sm";
@@ -139,7 +160,7 @@ function BlockFields({ block, onChange, errors, opts }: { block: Loose; onChange
       {[...FIELDS[block.type as BlockType], ANCHOR].filter((f) => !f.when || f.when(block)).map((f) => {
         const value = block[f.key];
         const err = errors(f.key);
-        const wide = ["textarea", "richtext", "image", "optionalImage", "images", "items", "products"].includes(f.kind) ? "md:col-span-2" : undefined;
+        const wide = ["textarea", "richtext", "image", "optionalImage", "images", "items", "products", "deliveryAreas", "packages"].includes(f.kind) ? "md:col-span-2" : undefined;
         switch (f.kind) {
           case "image":
           case "optionalImage":
@@ -201,6 +222,58 @@ function BlockFields({ block, onChange, errors, opts }: { block: Loose; onChange
                   <option value="">+ Ajouter un produit…</option>
                   {opts.products.filter((p) => !ids.includes(p.id)).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
+                {err && <p className="text-destructive text-sm">{err}</p>}
+              </fieldset>
+            );
+          }
+
+          case "deliveryAreas": {
+            const areas = (value as { city: string; department: string }[]) ?? [];
+            const updateArea = (i: number, patch: object) => set(f.key, areas.map((area, j) => j === i ? { ...area, ...patch } : area));
+            return (
+              <fieldset key={f.key} className={wide ? wide + " space-y-2" : "space-y-2"}>
+                <legend className="text-sm font-medium">{f.label}</legend>
+                {areas.map((area, i) => (
+                  <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                    <Input aria-label={"Ville desservie " + (i + 1)} placeholder="Ville" value={area.city} onChange={(e) => updateArea(i, { city: e.target.value })} />
+                    <Input aria-label={"Département de " + (area.city || (i + 1))} placeholder="Département (ex. Yvelines - 78)" value={area.department} onChange={(e) => updateArea(i, { department: e.target.value })} />
+                    <Button type="button" variant="ghost" size="icon-sm" aria-label={"Supprimer la zone " + (i + 1)} onClick={() => set(f.key, areas.filter((_, j) => j !== i))}><Trash2 /></Button>
+                  </div>
+                ))}
+                <Button type="button" variant="outline" size="sm" onClick={() => set(f.key, [...areas, { city: "", department: "" }])}><Plus /> Ajouter une zone</Button>
+                {err && <p className="text-destructive text-sm">{err}</p>}
+              </fieldset>
+            );
+          }
+          case "packages": {
+            const packages = (value as { name: string; description: string; product_ids: string[]; indicative_price: string }[]) ?? [];
+            const updatePackage = (i: number, patch: object) => set(f.key, packages.map((item, j) => j === i ? { ...item, ...patch } : item));
+            return (
+              <fieldset key={f.key} className={wide ? wide + " space-y-4" : "space-y-4"}>
+                <legend className="text-sm font-medium">{f.label}</legend>
+                {packages.map((item, i) => {
+                  const productName = (id: string) => opts.products.find((p) => p.id === id)?.name ?? "Produit indisponible";
+                  return (
+                    <div key={i} className="space-y-3 rounded-lg border bg-white p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-semibold">Formule {i + 1}</span>
+                        <Button type="button" variant="ghost" size="icon-sm" aria-label={"Supprimer la formule " + (i + 1)} onClick={() => set(f.key, packages.filter((_, j) => j !== i))}><Trash2 /></Button>
+                      </div>
+                      <Input aria-label={"Nom de la formule " + (i + 1)} placeholder="Nom (ex. Formule Mariage)" value={item.name} onChange={(e) => updatePackage(i, { name: e.target.value })} />
+                      <Textarea rows={2} aria-label={"Description de la formule " + (i + 1)} placeholder="Description" value={item.description} onChange={(e) => updatePackage(i, { description: e.target.value })} />
+                      <Input aria-label={"Prix indicatif de la formule " + (i + 1)} placeholder="Prix indicatif (facultatif, ex. À partir de 250 €)" value={item.indicative_price} onChange={(e) => updatePackage(i, { indicative_price: e.target.value })} />
+                      <div className="space-y-2">
+                        <p className="text-xs font-medium text-muted-foreground">Produits inclus</p>
+                        {item.product_ids.length > 0 && <ul className="space-y-1 text-sm">{item.product_ids.map((id) => <li key={id} className="flex items-center justify-between gap-2 rounded border px-2 py-1">{productName(id)}<Button type="button" variant="ghost" size="icon-sm" aria-label={"Retirer " + productName(id)} onClick={() => updatePackage(i, { product_ids: item.product_ids.filter((x) => x !== id) })}><X /></Button></li>)}</ul>}
+                        <select aria-label={"Ajouter un produit à la formule " + (i + 1)} value="" onChange={(e) => e.target.value && updatePackage(i, { product_ids: [...item.product_ids, e.target.value] })} className={selectCls}>
+                          <option value="">+ Ajouter un produit du catalogue…</option>
+                          {opts.products.filter((p) => !item.product_ids.includes(p.id)).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                        </select>
+                      </div>
+                    </div>
+                  );
+                })}
+                <Button type="button" variant="outline" size="sm" onClick={() => set(f.key, [...packages, { name: "", description: "", product_ids: [], indicative_price: "" }])}><Plus /> Ajouter une formule</Button>
                 {err && <p className="text-destructive text-sm">{err}</p>}
               </fieldset>
             );
