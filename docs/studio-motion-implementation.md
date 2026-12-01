@@ -102,6 +102,25 @@ Ne pas ajouter de valeurs de secrets dans les fichiers suivis par Git.
 - Un utilisateur non administrateur ne peut ni lire les projets, ni appeler la génération, ni lancer un rendu.
 - Les contrôles `lint`, `typecheck`, tests et build passent.
 
-## Limites de cette préparation
+## État d'implémentation sur feat/studio-motion
 
-Cette branche contient le cadrage technique. Aucun schéma de base, endpoint, dépendance ou écran n’a encore été modifié. La migration et les accès au catalogue restent à adapter après inspection complète des migrations et du schéma réel ; l’exécution du rendu nécessite en plus un worker et son infrastructure.
+Première tranche ajoutée au dépôt :
+- Migration `20261201000027_motion_studio.sql` avec les tables projets, versions et jobs de rendu, politiques RLS admin et bucket privé `motion-exports`.
+- Navigation desktop/mobile vers `/admin/studio-motion`.
+- Écran admin responsive : création de projet, brief, format, durée, sélection de produits et storyboard aperçu.
+- Action serveur de génération Anthropic via l'API Messages avec sortie par outil structuré, validation Zod et sauvegarde des snapshots de versions.
+- Variables `ANTHROPIC_API_KEY` et `ANTHROPIC_MODEL` ajoutées à `.env.example`.
+- Tests unitaires du schéma de storyboard.
+
+La génération est réalisée côté serveur ; aucun code généré n'est exécuté. Le DSL actuel n'autorise que des scènes avec texte, couleurs, durée et disposition. L'aperçu actuel est un aperçu de storyboard, pas encore un lecteur vidéo temps réel.
+
+## Reste à réaliser avant une version complète
+
+- Génération et mise à jour des types Supabase via `npm run db:types` après application de la migration.
+- Historique consultable/restaurable dans l'interface, édition d'une version et gestion/renommage/suppression des projets.
+- Compositions Remotion et lecteur interactif `@remotion/player`.
+- Worker de rendu MP4, file de tâches réellement consommée, progression, reprises, gestion d'erreur et URL signée de téléchargement.
+- Déploiement d'un runtime worker compatible avec le rendu Remotion.
+- Validation locale des guides Next.js 16 dans `node_modules/next/dist/docs/` exigée par `AGENTS.md`, puis exécution de `lint`, `typecheck`, tests et build.
+
+Le worker MP4 n'est volontairement pas simulé : l'interface indique clairement que l'infrastructure de rendu reste à provisionner.
