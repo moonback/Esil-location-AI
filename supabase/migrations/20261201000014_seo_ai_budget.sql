@@ -35,7 +35,7 @@ create or replace function public.reserve_seo_ai_usage(
 language plpgsql
 security definer
 set search_path = public, private, pg_temp
-as $
+as $function$
 declare
   v_budget numeric(8,2);
   v_spent numeric(12,8);
@@ -66,7 +66,7 @@ begin
 
   return v_usage_id;
 end;
-$;
+$function$;
 
 create or replace function public.finalize_seo_ai_usage(
   p_usage_id uuid,
@@ -102,7 +102,7 @@ begin
     raise exception 'usage_reservation_not_found';
   end if;
 end;
-$;
+$function$;
 
 revoke all on function public.reserve_seo_ai_usage(uuid, uuid, text) from public;
 revoke all on function public.finalize_seo_ai_usage(uuid, numeric, numeric, numeric, integer, integer, text) from public;
