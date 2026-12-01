@@ -29,7 +29,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace(".", ",")} 
 const fullName = (first: string, last: string) => [first,last].filter(Boolean).join(" ");
 const cleanLike = (value: string) => value.replace(/[^\p{L}\p{N}@ -]/gu, " ").trim();
 
-/** Executes strictly read-only tools. Every result is bounded for voice output. */
+/** Executes read-only lookups and creates inert approval proposals; it never performs business writes. */
 export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, context?: { adminId: string; sessionId: string }): Promise<Record<string, unknown>> {
   const parsed = argsSchemas[name].safeParse(rawArgs ?? {});
   if (!parsed.success) return { erreur: `Paramètres invalides : ${parsed.error.issues[0]?.message ?? "format inattendu"}.` };
