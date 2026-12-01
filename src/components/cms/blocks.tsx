@@ -199,6 +199,32 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
       );
     }
 
+    case "featuredProducts": {
+      const products = await getProductsByIds(block.product_ids);
+      if (!products.length) return null;
+      const gridColumns = { 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" }[block.columns];
+      return (
+        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="scroll-mt-20 py-16 sm:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <SectionHead id={titleId} title={block.title} text={block.text} />
+            {block.variant === "carousel" ? (
+              <div className="cms-reveal flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4">
+                {products.map((product) => <div key={product.id} className="w-[min(82vw,19rem)] shrink-0 snap-start sm:w-[min(46vw,20rem)]"><ProductCard product={product} /></div>)}
+              </div>
+            ) : block.variant === "spotlight" ? (
+              <div className="cms-reveal grid items-start gap-6 lg:grid-cols-2">
+                <div className="lg:row-span-2"><ProductCard product={products[0]} /></div>
+                {products.length > 1 && <div className="grid gap-5 sm:grid-cols-2">{products.slice(1).map((product) => <ProductCard key={product.id} product={product} />)}</div>}
+              </div>
+            ) : (
+              <div className={cn("cms-reveal grid grid-cols-2 gap-5 sm:grid-cols-2", gridColumns)}>{products.map((product) => <ProductCard key={product.id} product={product} />)}</div>
+            )}
+            {block.cta_label && block.cta_href && <div className="mt-9 text-center"><Button asChild size="lg" variant="outline"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button></div>}
+          </div>
+        </section>
+      );
+    }
+
     case "categories": {
       const categories = (await getCategoryTree()).top.slice(0, block.limit);
       if (block.variant === "strip") {
