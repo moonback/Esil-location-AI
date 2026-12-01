@@ -100,12 +100,12 @@ export default async function AdminEricPage() {
       </div>
 
       <Panel title="Recherche vectorielle du catalogue" className="mt-6">
-        <p className="text-muted-foreground mb-4 text-sm">La recherche sémantique permet à Eric de retrouver du matériel à partir d'un usage, d'un besoin ou de synonymes, même sans reprendre le nom exact du produit.</p>
+        <p className="text-muted-foreground mb-4 text-sm">La recherche sémantique permet à Eric de retrouver du matériel à partir d&apos;un usage, d'un besoin ou de synonymes, même sans reprendre le nom exact du produit.</p>
         <EricProductVectorIndexer stats={vectorStats} />
       </Panel>
 
       <Panel title="Actions préparées par Eric" className="mt-6">
-        <p className="text-muted-foreground mb-4 text-sm">Eric peut préparer certaines opérations, mais rien n'est exécuté sans validation explicite ici. Les propositions expirent après 15 minutes. La confirmation d'une location relance le contrôle de stock côté base de données.</p>
+        <p className="text-muted-foreground mb-4 text-sm">Eric peut préparer certaines opérations, mais rien n&apos;est exécuté sans validation explicite ici. Les propositions expirent après 15 minutes. La confirmation d'une location relance le contrôle de stock côté base de données.</p>
         <EricActionQueue initialItems={actionRequests ?? []} />
       </Panel>
 
@@ -129,7 +129,7 @@ export default async function AdminEricPage() {
       </Panel>
 
       <Panel title="Dernières sessions" className="mt-6">
-        <DataTable head={["Date", "Administrateur", "Page", "Durée", "Outils", "Coût estimé", "Fin"]} empty={sessions?.length ? undefined : "Aucune session pour l'instant."}>
+        <DataTable head={["Date", "Administrateur", "Page", "Durée", "Outils", "Coût estimé", "Fin"]} empty={sessions?.length ? undefined : "Aucune session pour l&apos;instant."}>
           {(sessions ?? []).map((session) => {
             const seconds = session.duration_seconds;
             return (
