@@ -155,6 +155,99 @@
   }
 }
 
+/* Cinematic motion for the CMS hero: restrained, editorial, and GPU-friendly. */
+@layer components {
+  .cms-hero {
+    --hero-ease: cubic-bezier(0.2, 0.75, 0.25, 1);
+    isolation: isolate;
+    background:
+      radial-gradient(ellipse at 78% 24%, color-mix(in srgb, var(--brass) 18%, transparent), transparent 38%),
+      var(--ink);
+  }
+
+  .cms-hero__image {
+    transform-origin: 62% 48%;
+    animation: cms-hero-image-drift 18s var(--hero-ease) both;
+    will-change: transform;
+  }
+
+  .cms-hero__shade {
+    background:
+      linear-gradient(90deg, var(--ink) 0%, color-mix(in srgb, var(--ink) 88%, transparent) 42%, color-mix(in srgb, var(--ink) 28%, transparent) 100%),
+      linear-gradient(0deg, color-mix(in srgb, var(--ink) 48%, transparent), transparent 58%);
+  }
+
+  .cms-hero__glow {
+    position: absolute;
+    z-index: -5;
+    width: clamp(16rem, 34vw, 34rem);
+    aspect-ratio: 1;
+    border-radius: 9999px;
+    pointer-events: none;
+    filter: blur(72px);
+    opacity: 0.13;
+    background: var(--brass);
+    animation: cms-hero-glow 12s ease-in-out infinite alternate;
+  }
+
+  .cms-hero__glow--one { top: -34%; right: 4%; }
+  .cms-hero__glow--two { bottom: -48%; left: 28%; opacity: 0.08; animation-delay: -5s; }
+
+  .cms-hero__content > * {
+    animation: cms-hero-reveal 900ms var(--hero-ease) both;
+  }
+
+  .cms-hero__eyebrow { animation-delay: 120ms; }
+  .cms-hero__title { animation-delay: 260ms; }
+  .cms-hero__text { animation-delay: 420ms; }
+  .cms-hero__actions { animation-delay: 560ms; }
+
+  .cms-hero__title .text-brass {
+    text-shadow: 0 0 36px color-mix(in srgb, var(--brass) 22%, transparent);
+  }
+
+  .cms-hero__button {
+    transition: transform 350ms var(--hero-ease), box-shadow 350ms var(--hero-ease), background-color 250ms ease;
+  }
+
+  .cms-hero__button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 30px color-mix(in srgb, var(--brass) 20%, transparent);
+  }
+
+  .cms-hero__signature {
+    position: absolute;
+    right: clamp(1rem, 4vw, 3.5rem);
+    bottom: 1.5rem;
+    color: color-mix(in srgb, var(--paper) 48%, transparent);
+    font-size: 0.58rem;
+    font-weight: 600;
+    letter-spacing: 0.28em;
+    opacity: 0;
+    animation: cms-hero-signature 1s ease 900ms forwards;
+  }
+}
+
+@keyframes cms-hero-reveal {
+  from { opacity: 0; transform: translate3d(0, 24px, 0); filter: blur(7px); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
+}
+
+@keyframes cms-hero-image-drift {
+  from { transform: scale(1.09); }
+  to { transform: scale(1.015); }
+}
+
+@keyframes cms-hero-glow {
+  from { transform: translate3d(-2%, 0, 0) scale(0.94); }
+  to { transform: translate3d(4%, 7%, 0) scale(1.08); }
+}
+
+@keyframes cms-hero-signature {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 0.72; transform: translateY(0); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
