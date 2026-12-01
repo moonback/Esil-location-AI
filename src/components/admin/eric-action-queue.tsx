@@ -47,7 +47,8 @@ export function EricActionQueue({ initialItems }: { initialItems: ActionRow[] })
   return (
     <div className="space-y-3">
       {items.length === 0 ? <p className="text-muted-foreground text-sm">Aucune proposition d'Eric pour le moment.</p> : items.map(item => {
-        const summary = item.summary && typeof item.summary === "object" && !Array.isArray(item.summary) ? item.summary as Record<string, unknown> : {};\n        const resultData = item.result && typeof item.result === "object" && !Array.isArray(item.result) ? item.result as Record<string, unknown> : null;
+        const summary = item.summary && typeof item.summary === "object" && !Array.isArray(item.summary) ? item.summary as Record<string, unknown> : {};
+        const resultData = item.result && typeof item.result === "object" && !Array.isArray(item.result) ? item.result as Record<string, unknown> : null;
         const pending = item.status === "pending";
         return (
           <article key={item.id} className="rounded-xl border p-4">
