@@ -48,6 +48,7 @@ export default async function AdminSeoPage() {
   const monthlySpendEur = (monthUsage ?? []).filter((item) => item.cost_status === "reported").reduce((total, item) => total + Number(item.cost_eur), 0);
   const monthlyBudgetEur = Number(settings?.monthly_ai_budget_eur ?? 5);
   const aiBudgetHeld = (monthUsage ?? []).some((item) => item.cost_status !== "reported");
+  const hasUnknownBlockingUsage = (monthUsage ?? []).some((item) => item.cost_status === "unknown_blocking");
 
   const proposalProducts = proposals?.length
     ? await db.from("products").select("id, name, slug").in("id", proposals.map((proposal) => proposal.product_id))
@@ -100,7 +101,7 @@ export default async function AdminSeoPage() {
             <p className="text-muted-foreground">Les propositions IA sont fondées sur les informations du catalogue. En cas d’indisponibilité OpenRouter, l’audit conserve les suggestions déterministes. Chaque modification doit être validée explicitement ; aucune publication automatique.</p>
             <p className="text-muted-foreground">Budget IA mensuel : {monthlySpendEur.toFixed(2)} € consommés sur {monthlyBudgetEur.toFixed(2)} €. Les nouveaux appels IA sont suspendus dès que le plafond est atteint ; l’audit déterministe continue.</p>
             <p className="text-muted-foreground">Limite par audit : {settings?.max_products_per_run ?? 25} fiches. Automatisation quotidienne Netlify : à configurer après validation et déploiement.</p>
-            {(monthUsage ?? []).some((item) => item.cost_status === "unknown_blocking") && <p className="text-amber-700">Une requête IA n’a pas fourni son coût : le budget est bloqué par précaution jusqu’au mois prochain.</p>
+            {hasUnknownBlockingUsage ? <p className="text-amber-700">Une requête IA n’a pas fourni son coût : le budget est bloqué par précaution jusqu’au mois prochain.</p> : null}
           </div>
         </div>
       </Panel>
