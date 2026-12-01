@@ -89,6 +89,10 @@ export const blockSchema = z.discriminatedUnion("type", [
       .min(1, "Ajoutez au moins un élément.")
       .max(12),
   }),
+  z.object({ ...base, type: z.literal("beforeAfter"), title: str(160), text: str(500), before_image: imageSchema.nullable().default(null), after_image: imageSchema.nullable().default(null), before_caption: str(120), after_caption: str(120), cta_label: str(60), cta_href: href }),
+  z.object({ ...base, type: z.literal("thematic"), title: str(160), text: str(500), product_ids: z.array(z.uuid()).max(12).default([]), cta_label: str(60), cta_href: href }),
+  z.object({ ...base, type: z.literal("process"), title: str(160), text: str(500), items: z.array(z.object({ title: z.string().trim().min(1).max(100), text: str(300), icon: z.enum(FEATURE_ICONS).default("check") })).min(2, "Ajoutez au moins deux étapes.").max(8) }),
+  z.object({ ...base, type: z.literal("services"), title: str(160), text: str(500), items: z.array(z.object({ title: z.string().trim().min(1).max(100), text: str(300), icon: z.enum(FEATURE_ICONS).default("sparkles") })).min(1, "Ajoutez au moins un service.").max(8), cta_label: str(60), cta_href: href }),
   z.object({ ...base, type: z.literal("testimonials"), title: str(160), limit: z.coerce.number().int().min(1).max(12).default(3) }),
   z.object({
     ...base,
