@@ -14,17 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage() {
   const page = await getPublishedPage("page", HOME_SLUG);
-  if (page) {
-    // Keep the public landing page aligned with the approved reference.
-    // Other CMS blocks remain editable and available on their own pages.
-    const homeBlocks = page.content.blocks.filter((block) =>
-      block.type === "hero" ||
-      block.type === "categories" ||
-      block.type === "text" ||
-      block.type === "features"
-    );
-    return <Blocks blocks={homeBlocks} home />;
-  }
+  if (page) return <Blocks blocks={page.content.blocks} home />;
   // Fallback if the home page was taken offline or never published: never show an empty site.
   const settings = await getSettings();
   return (
