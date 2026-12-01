@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { AlertTriangle, CheckCircle2, Clock3, ExternalLink, Gauge, Info, Pencil, Sparkles, Wallet } from "lucide-react";
-import { applySeoProposal, rejectSeoProposal } from "@/app/actions/admin-seo";
+import { AlertTriangle, CheckCircle2, Clock3, ExternalLink, Gauge, Info, Pencil, RotateCcw, Sparkles, Wallet } from "lucide-react";
+import { applySeoProposal, rejectSeoProposal, resetSeoData } from "@/app/actions/admin-seo";
 import { ActionButton } from "@/components/admin/action-button";
 import { SeoAuditLauncher } from "@/components/admin/seo-audit-launcher";
 import { AdminHeader, DataTable, Panel } from "@/components/admin/ui";
@@ -342,7 +342,25 @@ export default async function AdminSeoPage() {
         </Panel>
       ) : null}
 
-      <Panel title="Historique des audits" className="mt-6">
+      <Panel
+        title="Historique des audits"
+        className="mt-6"
+        actions={runs?.length ? (
+          <ActionButton
+            action={resetSeoData}
+            size="sm"
+            variant="outline"
+            className="text-destructive hover:text-destructive"
+            confirm={{
+              title: "Réinitialiser le SEO ?",
+              description: "L’historique des audits, les scores, les constats et toutes les propositions en attente seront définitivement supprimés. Les titres et descriptions SEO déjà appliqués sur les fiches sont conservés, ainsi que le budget IA consommé ce mois-ci.",
+              label: "Réinitialiser",
+            }}
+          >
+            <RotateCcw /> Réinitialiser le SEO
+          </ActionButton>
+        ) : null}
+      >
         <DataTable head={["Date", "Déclenchement", "État", "Durée", "Fiches", "Constats", "Propositions"]} empty={runs?.length ? undefined : "Aucun audit effectué."}>
           {(runs ?? []).map((run) => {
             const status = runStatus[run.status] ?? runStatus.queued;

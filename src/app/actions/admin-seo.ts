@@ -129,6 +129,31 @@ export async function applySeoProposal(proposalId: string): Promise<ActionResult
   return { ok: true, data: undefined, message: "Métadonnée SEO appliquée après validation." };
 }
 
+/**
+ * Clears audit history, scores, findings and proposals. Product SEO metadata already applied
+ * and the AI spend ledger (seo_ai_usage, run_id set null by FK) are kept.
+ */
+export async function resetSeoData(): Promise<ActionResult> {
+  await requireAdmin();
+  const db = await createClient();
+  const { count: activeRuns, error: activeError } = await db.from("seo_runs")
+    .select("id", { count: "exact", head: true })
+    .in("status", ["queued", "running"])
+    // A run still "running" after 15 min crashed; it must not block the reset forever.
+    .gte("created_at", new Date(Date.now() - 15 * 60 * 1000).toISOString());
+  if (activeError) return fail(activeError);
+  if (activeRuns) return { ok: false, error: "Un audit est en cours : attendez la fin avant de réinitialiser." };
+
+  // Deleting runs cascades to seo_page_audits, then to seo_proposals.
+  const { error: runsError } = await db.from("seo_runs").delete().not("id", "is", null);
+  if (runsError) return fail(runsError);
+  const { error: eventsError } = await db.from("seo_agent_events").delete().not("id", "is", null);
+  if (eventsError) return fail(eventsError);
+
+  revalidatePath("/admin/seo");
+  return { ok: true, data: undefined, message: "Données SEO réinitialisées." };
+}
+
 export async function rejectSeoProposal(proposalId: string): Promise<ActionResult> {
   const { user } = await requireAdmin();
   if (!uuid.safeParse(proposalId).success) return { ok: false, error: "Proposition SEO invalide." };
