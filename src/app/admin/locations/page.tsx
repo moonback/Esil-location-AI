@@ -27,10 +27,10 @@ export default async function AdminRentalsPage({ searchParams }: PageProps<"/adm
   return (
     <>
       <AdminHeader title="Gestion des locations" description={status ? undefined : "Locations actives et à clôturer, par date de départ."} />
-      <Panel>
-        <form className="mb-4 flex flex-wrap gap-2" action="/admin/locations">
+      <Panel title="Suivi opérationnel" description="Consultez les locations confirmées et suivez leur avancement jusqu’au retour du matériel.">
+        <form className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-border/70 bg-muted/20 p-3" action="/admin/locations">
           <label htmlFor="l-st" className="sr-only">Statut</label>
-          <select id="l-st" name="statut" defaultValue={status ?? ""} className="border-input h-9 rounded-md border bg-white px-2 text-sm">
+          <select id="l-st" name="statut" defaultValue={status ?? ""} className="border-input h-10 min-w-44 rounded-lg border bg-background px-3 text-sm shadow-sm outline-none transition focus:border-brass focus:ring-2 focus:ring-brass/20">
             <option value="">Actives</option>
             {Object.entries(rentalStatus).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
           </select>
