@@ -51,6 +51,7 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "video", label: "Vidéo MP4", kind: "optionalVideo", when: (b) => b.media_mode === "video" },
     { key: "autoplay", label: "Lecture automatique", kind: "select", options: [["true", "Activée"], ["false", "Désactivée"]], when: (b) => b.media_mode === "carousel" || b.media_mode === "video" },
     { key: "interval", label: "Durée par image (secondes)", kind: "number", hint: "De 3 à 12 secondes.", when: (b) => b.media_mode === "carousel" },
+    { key: "overlay_opacity", label: "Intensité de l’overlay (%)", kind: "number", hint: "0 % : aucun voile · 100 % : voile actuel complet." },
     ...link("primary", "bouton principal"),
     ...link("secondary", "bouton secondaire"),
   ],
@@ -505,7 +506,7 @@ function BlockFields({ block, onChange, errors, opts }: { block: Loose; onChange
           case "richtext":
             return <Field key={f.key} label={f.label} hint={f.hint} error={err} className={wide}><Textarea rows={f.kind === "richtext" ? 8 : 3} value={String(value ?? "")} onChange={(e) => set(f.key, e.target.value)} /></Field>;
           case "number":
-            return <Field key={f.key} label={f.label} hint={f.hint} error={err}><Input type="number" min={f.key === "interval" ? 3 : 1} max={f.key === "interval" ? 12 : 24} value={Number(value ?? 1)} onChange={(e) => set(f.key, Number(e.target.value))} /></Field>;
+            return <Field key={f.key} label={f.label} hint={f.hint} error={err}><Input type="number" min={f.key === "interval" ? 3 : f.key === "overlay_opacity" ? 0 : 1} max={f.key === "interval" ? 12 : f.key === "overlay_opacity" ? 100 : 24} value={Number(value ?? (f.key === "overlay_opacity" ? 100 : 1))} onChange={(e) => set(f.key, Number(e.target.value))} /></Field>;
           default:
             return <Field key={f.key} label={f.label} hint={f.hint} error={err}><Input placeholder={f.kind === "href" ? "/catalogue" : undefined} value={String(value ?? "")} onChange={(e) => set(f.key, e.target.value)} /></Field>;
         }
