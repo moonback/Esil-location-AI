@@ -5,7 +5,7 @@ const defineTool = (label: string, declaration: FunctionDeclaration) => ({ label
 export const ERIC_TOOLS = {
   chercher_produit: defineTool("Chercher un produit", {
     name: "chercher_produit",
-    description: "Recherche des produits du catalogue par nom ou mot-clé.",
+    description: "Recherche sémantique et textuelle dans le catalogue. Comprend les usages, synonymes, catégories et caractéristiques, puis retourne les produits les plus pertinents.",
     parametersJsonSchema: { type: "object", properties: { requete: { type: "string" } }, required: ["requete"] },
   }),
   fiche_produit: defineTool("Lire une fiche produit", {
