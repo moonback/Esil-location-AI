@@ -56,7 +56,7 @@ export async function approveEricAction(proposalId: string): Promise<ActionResul
       const quoteId = z.uuid().parse(payload.quote_id);
       const { data: rentalId, error } = await db.rpc("confirm_rental", { p_quote_id: quoteId });
       if (error || !rentalId) throw new Error(error?.message ?? "Confirmation de la location impossible.");
-      await notifyRentalConfirmed(rentalId);
+      await notifyRentalConfirmed(rentalId).catch((notificationError) => { console.error("[eric] Rental notification failed after confirmation.", notificationError); });
       const { data: rental } = await db.from("rentals").select("rental_number").eq("id", rentalId).maybeSingle();
       result = { rentalId, rentalNumber: rental?.rental_number ?? null };
       revalidatePath("/admin/locations", "layout");
