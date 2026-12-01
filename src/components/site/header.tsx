@@ -25,7 +25,7 @@ export async function SiteHeader() {
         <InstantSearch className="ml-auto hidden w-52 shrink-0 lg:block xl:ml-0 2xl:w-64" />
         <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2 xl:ml-0">
           {isAdmin && (
-            <Button asChild variant="ghost" size="sm" className="hidden rounded-full text-paper/75 hover:bg-white/10 hover:text-paper 2xl:inline-flex">
+            <Button asChild variant="ghost" size="sm" className="hidden rounded-full text-paper/75 hover:bg-white/10 hover:text-paper lg:inline-flex">
               <Link href="/admin">Administration</Link>
             </Button>
           )}
