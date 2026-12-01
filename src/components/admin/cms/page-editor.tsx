@@ -20,13 +20,15 @@ import { cn } from "@/lib/utils";
 import { BLOCK_LABELS, emptyBlock, FEATURE_ICONS, type Block, type BlockType, type CmsImage, type PageContent } from "@/lib/cms/schema";
 import { AiBlockDialog } from "./ai-block-dialog";
 import { MediaPicker, type MediaItem } from "./media-picker";
+import { VideoPicker, type VideoItem } from "./video-picker";
 
 type Loose = Record<string, unknown>;
-type Kind = "text" | "textarea" | "richtext" | "href" | "number" | "select" | "image" | "optionalImage" | "images" | "slides" | "items" | "products" | "category" | "theme" | "deliveryAreas" | "packages";
+type Kind = "text" | "textarea" | "richtext" | "href" | "number" | "select" | "image" | "optionalImage" | "optionalVideo" | "images" | "slides" | "items" | "products" | "category" | "theme" | "deliveryAreas" | "packages";
 type FieldDef = { key: string; label: string; kind: Kind; options?: [string, string][]; hint?: string; when?: (b: Loose) => boolean };
 
 export type EditorOptions = {
   media: MediaItem[];
+  videos: VideoItem[];
   products: { id: string; name: string }[];
   categories: { slug: string; name: string }[];
   themes: string[];
@@ -43,7 +45,11 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "eyebrow", label: "Surtitre", kind: "text" },
     { key: "title", label: "Titre", kind: "text", hint: "Entourez un mot d'astérisques (*mot*) pour l'afficher en doré." },
     { key: "text", label: "Texte", kind: "textarea" },
-    { key: "image", label: "Image de fond", kind: "optionalImage" },
+    { key: "image", label: "Image de fond (compatibilité)", kind: "optionalImage" },
+    { key: "images", label: "Images du carrousel (10 maximum)", kind: "images" },
+    { key: "video", label: "Vidéo MP4 (facultatif)", kind: "optionalVideo" },
+    { key: "autoplay", label: "Défilement automatique", kind: "select", options: [["true", "Activé"], ["false", "Désactivé"]] },
+    { key: "interval", label: "Durée par image (secondes)", kind: "number", hint: "De 3 à 12 secondes. La vidéo avance à sa fin." },
     ...link("primary", "bouton principal"),
     ...link("secondary", "bouton secondaire"),
   ],
@@ -317,11 +323,25 @@ function BlockFields({ block, onChange, errors, opts }: { block: Loose; onChange
       {[...FIELDS[block.type as BlockType], ANCHOR].filter((f) => !f.when || f.when(block)).map((f) => {
         const value = block[f.key];
         const err = errors(f.key);
-        const wide = ["textarea", "richtext", "image", "optionalImage", "images", "slides", "items", "products", "deliveryAreas", "packages"].includes(f.kind) ? "md:col-span-2" : undefined;
+        const wide = ["textarea", "richtext", "image", "optionalImage", "optionalVideo", "images", "slides", "items", "products", "deliveryAreas", "packages"].includes(f.kind) ? "md:col-span-2" : undefined;
         switch (f.kind) {
           case "image":
           case "optionalImage":
             return <div key={f.key} className={wide}><ImageField label={f.label} value={(value as CmsImage | null) ?? null} nullable={f.kind === "optionalImage"} onChange={(v) => set(f.key, v)} media={opts.media} error={err ?? errors(`${f.key}.alt`) ?? errors(`${f.key}.url`)} /></div>;
+          case "optionalVideo": {
+            const video = (value as { url: string; alt: string } | null) ?? null;
+            return <fieldset key={f.key} className={"space-y-2 " + (wide ?? "")}>
+              <legend className="text-sm font-medium">{f.label} <span className="text-muted-foreground font-normal">(facultatif)</span></legend>
+              {video ? <div className="flex flex-wrap items-start gap-3">
+                <video src={video.url} controls muted playsInline preload="metadata" className="aspect-video w-48 rounded-md bg-black object-contain" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <Input aria-label="Description de la vidéo" value={video.alt} maxLength={200} onChange={(e) => set(f.key, { ...video, alt: e.target.value })} />
+                  <Button type="button" variant="ghost" size="sm" onClick={() => set(f.key, null)}>Retirer la vidéo</Button>
+                </div>
+              </div> : <VideoPicker videos={opts.videos} onPick={(v) => set(f.key, v)} trigger={<Button type="button" variant="outline" size="sm"><Plus /> Choisir une vidéo</Button>} />}
+              {err && <p className="text-destructive text-sm">{err}</p>}
+            </fieldset>;
+          }
           case "images": {
             const list = (value as CmsImage[]) ?? [];
             return (
