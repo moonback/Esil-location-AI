@@ -1,0 +1,108 @@
+import Link from "next/link";
+import { CheckCircle2, Clock3, FileSearch, Sparkles } from "lucide-react";
+import { applySeoProposal, runSeoAudit } from "@/app/actions/admin-seo";
+import { ActionButton } from "@/components/admin/action-button";
+import { AdminHeader, DataTable, Panel } from "@/components/admin/ui";
+import { Button } from "@/components/ui/button";
+import { createClient } from "@/lib/supabase/server";
+
+export const metadata = { title: "SEO intelligent" };
+
+const priorityLabel: Record<string, string> = {
+  critical: "Critique",
+  high: "Haute",
+  normal: "Normale",
+  low: "Basse",
+};
+
+export default async function AdminSeoPage() {
+  const db = await createClient();
+  const [{ data: settings }, { data: runs }, { data: proposals }, { count: pendingCount }, { count: productCount }] = await Promise.all([
+    db.from("seo_settings").select("*").eq("id", 1).maybeSingle(),
+    db.from("seo_runs").select("id, status, created_at, finished_at, products_audited, findings_count, proposals_count").order("created_at", { ascending: false }).limit(10),
+    db.from("seo_proposals").select("id, field_name, current_value, proposed_value, rationale, priority, confidence, created_at, products(name, slug)").eq("status", "pending").order("created_at", { ascending: false }).limit(50),
+    db.from("seo_proposals").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    db.from("products").select("id", { count: "exact", head: true }).eq("is_active", true),
+  ]);
+
+  const lastRun = runs?.[0];
+  return (
+    <>
+      <AdminHeader
+        title="SEO intelligent"
+        description="Audits des fiches de matériel événementiel et propositions à valider."
+        actions={<ActionButton action={runSeoAudit} size="lg"><FileSearch /> Lancer un audit</ActionButton>}
+      />
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Panel>
+          <div className="flex items-center gap-3">
+            <FileSearch className="text-brass size-5" />
+            <div><p className="text-muted-foreground text-xs">Fiches actives</p><p className="text-2xl font-semibold">{productCount ?? 0}</p></div>
+          </div>
+        </Panel>
+        <Panel>
+          <div className="flex items-center gap-3">
+            <Clock3 className="text-brass size-5" />
+            <div><p className="text-muted-foreground text-xs">Propositions à valider</p><p className="text-2xl font-semibold">{pendingCount ?? 0}</p></div>
+          </div>
+        </Panel>
+        <Panel>
+          <div className="flex items-center gap-3">
+            <CheckCircle2 className="text-brass size-5" />
+            <div><p className="text-muted-foreground text-xs">Dernier audit</p><p className="text-lg font-semibold">{lastRun ? new Date(lastRun.created_at).toLocaleString("fr-FR") : "Aucun audit"}</p></div>
+          </div>
+        </Panel>
+      </div>
+
+      <Panel title="Mode de fonctionnement" className="mt-6">
+        <div className="flex items-start gap-3">
+          <Sparkles className="text-brass mt-0.5 size-5 shrink-0" />
+          <div className="space-y-1 text-sm">
+            <p className="font-medium">Audit déterministe actif — sans fournisseur IA ni connexion Google.</p>
+            <p className="text-muted-foreground">Les contrôles utilisent les informations déjà présentes dans le catalogue. Chaque modification SEO doit être validée explicitement ci-dessous. L'agent ne publie rien de lui-même.</p>
+            <p className="text-muted-foreground">Automatisation cloud : {settings?.enabled ? "activée dans les paramètres" : "en pause"} · Limite par audit : {settings?.max_products_per_run ?? 25} fiches.</p>
+          </div>
+        </div>
+      </Panel>
+
+      <Panel title="Propositions en attente" className="mt-6">
+        <DataTable head={["Fiche", "Champ", "Valeur actuelle", "Proposition", "Priorité", "Action"]} empty={proposals?.length ? undefined : "Aucune proposition à valider. Lancez un audit pour analyser les fiches actives."}>
+          {(proposals ?? []).map((proposal) => {
+            const product = Array.isArray(proposal.products) ? proposal.products[0] : proposal.products;
+            return (
+              <tr key={proposal.id}>
+                <td className="min-w-40">
+                  <Link className="font-medium hover:underline" href={product?.slug ? `/produits/${product.slug}` : "/admin/produits"} target="_blank">{product?.name ?? "Fiche supprimée"}</Link>
+                </td>
+                <td className="whitespace-nowrap">{proposal.field_name === "seo_title" ? "Titre SEO" : "Description SEO"}</td>
+                <td className="max-w-56 text-muted-foreground text-xs">{proposal.current_value || "Repli automatique"}</td>
+                <td className="max-w-64 text-xs">{proposal.proposed_value}</td>
+                <td className="whitespace-nowrap">{priorityLabel[proposal.priority] ?? proposal.priority}</td>
+                <td className="whitespace-nowrap">
+                  <ActionButton action={applySeoProposal.bind(null, proposal.id)} size="sm" variant="outline">
+                    <CheckCircle2 /> Valider et appliquer
+                  </ActionButton>
+                </td>
+              </tr>
+            );
+          })}
+        </DataTable>
+      </Panel>
+
+      <Panel title="Historique des audits" className="mt-6">
+        <DataTable head={["Date", "État", "Fiches analysées", "Constats", "Propositions"]} empty={runs?.length ? undefined : "Aucun audit effectué."}>
+          {(runs ?? []).map((run) => (
+            <tr key={run.id}>
+              <td className="whitespace-nowrap">{new Date(run.created_at).toLocaleString("fr-FR")}</td>
+              <td>{run.status === "completed" ? "Terminé" : run.status === "failed" ? "Échec" : run.status === "running" ? "En cours" : "En attente"}</td>
+              <td>{run.products_audited}</td>
+              <td>{run.findings_count}</td>
+              <td>{run.proposals_count}</td>
+            </tr>
+          ))}
+        </DataTable>
+      </Panel>
+    </>
+  );
+}
