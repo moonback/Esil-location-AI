@@ -13,7 +13,7 @@ const argsSchemas = {
   chercher_produit: z.object({ requete: z.string().trim().min(2).max(80) }),
   fiche_produit: z.object({ slug: z.string().trim().min(1).max(160) }),
   lister_categories: z.object({}),
-  naviguer_site: z.object({ destination: z.enum(["accueil","catalogue","categories","contact","produit"]), slug: z.string().trim().min(1).max(160).optional() }),
+  naviguer_site: z.object({ destination: z.enum(["accueil","catalogue","categories","categorie","contact","produit"]), slug: z.string().trim().min(1).max(160).optional() }),
   disponibilite: z.object({ slug: z.string().trim().min(1).max(160), debut: isoDate, fin: isoDate }),
   resume_tableau_de_bord: z.object({}),
   guide_admin: z.object({ sujet: z.string().trim().max(120).optional() }),
@@ -100,6 +100,13 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
       const routes: Record<string, string> = {
         accueil: "/", catalogue: "/catalogue", categories: "/categories", contact: "/contact",
       };
+      if (args.destination === "categorie") {
+        if (!args.slug) return { erreur: "Indique le slug de la catégorie à ouvrir." };
+        const { data, error } = await db.from("categories").select("name,slug")
+          .eq("slug", args.slug).eq("is_active", true).maybeSingle();
+        if (error || !data) return { erreur: "Cette catégorie n'existe pas ou n'est pas publiée." };
+        return { page: data.name, navigateTo: `/catalogue?categorie=${encodeURIComponent(data.slug)}`, message: `Ouverture de la catégorie « ${data.name} ».` };
+      }
       if (args.destination === "produit") {
         if (!args.slug) return { erreur: "Indique le slug du produit à ouvrir." };
         const { data, error } = await db.from("products").select("name,slug")
