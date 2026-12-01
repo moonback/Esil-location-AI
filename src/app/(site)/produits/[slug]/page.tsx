@@ -77,15 +77,15 @@ export default async function ProductPage({ params }: { params: Params }) {
   );
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-[1320px] px-4 py-8 sm:px-6 lg:py-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <Breadcrumbs crumbs={[{ href: "/catalogue", label: "Catalogue" }, ...chain.map((c) => ({ href: categoryHref(c.slug), label: c.name })), { href: `/produits/${product.slug}`, label: product.name }]} className="text-muted-foreground mb-6" linkClassName="hover:text-foreground" />
 
-      <div className="grid gap-10 rounded-lg border bg-white p-5 sm:p-8 lg:grid-cols-[1.15fr_1fr]">
+      <div className="grid gap-8 rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-4 shadow-[0_8px_32px_rgba(27,24,18,0.045)] sm:gap-10 sm:p-7 lg:grid-cols-[1.12fr_0.88fr] lg:p-9">
         <ProductGallery images={product.product_images} name={product.name} />
         <div>
-          <h1 className="text-3xl leading-tight sm:text-4xl">{product.name}</h1>
-          <p className="mt-4 text-2xl">
+          <h1 className="text-[2rem] leading-[1.08] tracking-[-0.035em] sm:text-[2.7rem]">{product.name}</h1>
+          <p className="mt-5 text-[1.8rem] tracking-[-0.03em]">
             <span className="text-brass-deep font-bold">{formatEuros(product.daily_price_cents)}</span>
             <span className="text-muted-foreground text-base"> / jour</span>
           </p>
@@ -122,7 +122,7 @@ export default async function ProductPage({ params }: { params: Params }) {
         </div>
       </div>
 
-      <div className="mt-8 rounded-lg border bg-white px-5 sm:px-8">
+      <div className="mt-8 rounded-2xl border border-[#e9e4da] bg-[#fffefa] px-5 shadow-[0_5px_22px_rgba(27,24,18,0.03)] sm:px-8">
         <ProductTabs
           tabs={[
             ...(product.description ? [{ label: "Description", content: <div className="product-description text-muted-foreground max-w-prose leading-relaxed [&_p]:my-3 [&_h2]:my-4 [&_h2]:text-xl [&_h3]:my-3 [&_h3]:text-lg [&_ul]:my-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1 [&_a]:text-brass-deep [&_a]:underline" dangerouslySetInnerHTML={{ __html: sanitizeProductHtml(product.description) }} /> }] : []),
@@ -133,7 +133,7 @@ export default async function ProductPage({ params }: { params: Params }) {
 
       {similar.length > 0 && (
         <section aria-labelledby="similar-title" className="mt-14">
-          <h2 id="similar-title" className="mb-6 text-2xl">Produits similaires</h2>
+          <h2 id="similar-title" className="mb-6 text-[1.8rem] tracking-[-0.03em]">Produits similaires</h2>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {similar.map((p) => <ProductCard key={p.id} product={p} />)}
           </div>
