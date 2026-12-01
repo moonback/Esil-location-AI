@@ -15,12 +15,12 @@ export default async function AdminBlogPage() {
   return (
     <>
       <AdminHeader title="Blog" description="Articles reliés au catalogue : ajoutez un bloc « Sélection de produits » pour renvoyer vers le matériel." actions={<NewPageButton kind="post" />} />
-      <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
-        <Panel title="Articles"><PagesTable kind="post" /></Panel>
-        <Panel title="Catégories">
-          <ul className="mb-4 space-y-1 text-sm">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <Panel title="Articles" description="Gérez les contenus éditoriaux et leur publication."><PagesTable kind="post" /></Panel>
+        <Panel title="Catégories" description="Organisez les articles par thématique.">
+          <ul className="mb-5 space-y-1.5 text-sm">
             {(categories ?? []).map((c) => (
-              <li key={c.id} className="flex items-center justify-between gap-2">
+              <li key={c.id} className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 transition hover:bg-muted/60">
                 <span>{c.name} <span className="text-muted-foreground">({c.pages[0]?.count ?? 0})</span></span>
                 <ActionButton action={deleteBlogCategory.bind(null, c.id)} size="icon-sm" variant="ghost" aria-label={`Supprimer ${c.name}`} confirm={{ title: `Supprimer « ${c.name} » ?`, description: "Les articles de cette catégorie resteront publiés, sans catégorie.", label: "Supprimer" }}>
                   <Trash2 className="text-destructive" />
