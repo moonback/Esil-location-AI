@@ -14,7 +14,15 @@ const suggestionSchema = z.object({
 
 type OpenRouterResponse = {
   choices?: { message?: { content?: string | null } }[];
+  usage?: { cost?: number | string; prompt_tokens?: number; completion_tokens?: number };
   error?: { message?: string };
+};
+
+export type OpenRouterSeoResult = {
+  suggestions: SeoSuggestion[];
+  costUsd: number;
+  inputTokens: number | null;
+  outputTokens: number | null;
 };
 
 function sourceText(value: string | null): string {
@@ -32,7 +40,7 @@ export async function generateOpenRouterSeoSuggestions(
   product: SeoProductInput,
   audit: SeoProductAudit,
   model: string,
-): Promise<SeoSuggestion[]> {
+): Promise<OpenRouterSeoResult> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) return [];
 
@@ -42,7 +50,9 @@ export async function generateOpenRouterSeoSuggestions(
   const needsDescription = audit.findings.some((finding) =>
     ["seo_description_missing", "seo_description_too_long", "seo_description_short"].includes(finding.code),
   );
-  if (!needsTitle && !needsDescription) return [];
+  if (!needsTitle && !needsDescription) {
+    return { suggestions: [], costUsd: 0, inputTokens: null, outputTokens: null };
+  }
 
   const features = Array.isArray(product.features)
     ? product.features.map((feature) => typeof feature === "string" ? feature : JSON.stringify(feature)).join("; ").slice(0, 2000)
@@ -97,6 +107,10 @@ export async function generateOpenRouterSeoSuggestions(
   if (!response.ok) {
     throw new Error(`OpenRouter (${response.status}) : ${payload.error?.message ?? "requête refusée"}`);
   }
+  const costUsd = Number(payload.usage?.cost);
+  if (!Number.isFinite(costUsd) || costUsd < 0) {
+    throw new Error("OpenRouter n'a pas fourni le coût réel de la requête ; génération suspendue pour protéger le budget.");
+  }
   const content = payload.choices?.[0]?.message?.content;
   if (!content) throw new Error("OpenRouter n'a retourné aucun contenu exploitable.");
 
@@ -133,5 +147,10 @@ export async function generateOpenRouterSeoSuggestions(
       priority: audit.findings.some((finding) => finding.code === "seo_description_missing") ? "normal" : "high",
     });
   }
-  return suggestions;
+  return {
+    suggestions,
+    costUsd,
+    inputTokens: typeof payload.usage?.prompt_tokens === "number" ? payload.usage.prompt_tokens : null,
+    outputTokens: typeof payload.usage?.completion_tokens === "number" ? payload.usage.completion_tokens : null,
+  };
 }
