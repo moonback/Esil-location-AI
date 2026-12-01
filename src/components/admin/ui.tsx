@@ -15,12 +15,15 @@ export function AdminHeader({ title, description, actions }: { title: string; de
   );
 }
 
-export function Panel({ title, children, className, actions }: { title?: string; children: ReactNode; className?: string; actions?: ReactNode }) {
+export function Panel({ title, description, children, className, actions }: { title?: string; description?: string; children: ReactNode; className?: string; actions?: ReactNode }) {
   return (
     <section className={cn("rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-5 shadow-[0_5px_22px_rgba(27,24,18,0.035)] sm:p-6", className)}>
-      {(title || actions) && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#efebe3] pb-4">
-          {title && <h2 className="font-sans text-[0.96rem] font-semibold tracking-[-0.01em] text-[#25221d]">{title}</h2>}
+      {(title || description || actions) && (
+        <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-[#efebe3] pb-4">
+          <div className="min-w-0">
+            {title && <h2 className="font-sans text-[0.96rem] font-semibold tracking-[-0.01em] text-[#25221d]">{title}</h2>}
+            {description && <p className="mt-1.5 max-w-2xl text-xs leading-5 text-[#817a6e]">{description}</p>}
+          </div>
           {actions}
         </div>
       )}
