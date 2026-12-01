@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Check } from "lucide-react";
 import { AddToCart } from "@/components/cart/add-to-cart";
-import { ProductCard } from "@/components/product/product-card";
 import { ProductGallery } from "@/components/product/product-gallery";
 import { ProductTabs } from "@/components/product/product-tabs";
 import { CompareToggle } from "@/components/product/compare";
+import { ProductBundleBuilder } from "@/components/product/product-bundle-builder";
 import { Breadcrumbs } from "@/components/site/page-hero";
 import { getCategoryTree, getProductBySlug, getSimilarProducts } from "@/lib/data/catalog";
 import { categoryHref } from "@/lib/data/navigation";
@@ -135,14 +135,7 @@ export default async function ProductPage({ params }: { params: Params }) {
         />
       </div>
 
-      {similar.length > 0 && (
-        <section aria-labelledby="similar-title" className="mt-14">
-          <h2 id="similar-title" className="mb-6 text-[1.8rem] tracking-[-0.03em]">Produits similaires</h2>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {similar.map((p) => <ProductCard key={p.id} product={p} />)}
-          </div>
-        </section>
-      )}
+      <ProductBundleBuilder product={product} products={similar} />
     </div>
   );
 }
