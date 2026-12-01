@@ -4,13 +4,16 @@ import { useEffect, useState } from "react";
 import { addMonths, eachDayOfInterval, endOfMonth, format, getDay, startOfMonth, subMonths } from "date-fns";
 import { fr } from "date-fns/locale";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { parseDate, toISODate } from "@/lib/pricing";
+import { MAX_RENTAL_DAYS, parseDate, rentalDays, toISODate } from "@/lib/pricing";
 import { cartActions, useCart } from "./use-cart";
 
 /** One inclusive rental period shared by every item in the cart. */
 export function PeriodFields({ idPrefix = "period" }: { idPrefix?: string }) {
   const { startDate, endDate, days } = useCart();
   const today = toISODate(new Date());
+  const maxEndDate = startDate && parseDate(startDate)
+    ? toISODate(new Date(parseDate(startDate)!.getFullYear(), parseDate(startDate)!.getMonth(), parseDate(startDate)!.getDate() + MAX_RENTAL_DAYS - 1))
+    : null;
   const [month, setMonth] = useState(() => startOfMonth(parseDate(startDate ?? "") ?? new Date()));
 
   useEffect(() => {
@@ -21,6 +24,7 @@ export function PeriodFields({ idPrefix = "period" }: { idPrefix?: string }) {
   }, [startDate]);
 
   const first = startOfMonth(month);
+  const currentMonth = startOfMonth(new Date());
   const last = endOfMonth(month);
   const offset = (getDay(first) + 6) % 7;
   const cells: (Date | null)[] = [
@@ -42,7 +46,7 @@ export function PeriodFields({ idPrefix = "period" }: { idPrefix?: string }) {
     <fieldset className="space-y-3">
       <legend className="mb-1 text-sm font-semibold">Période de location</legend>
       <div className="flex items-center justify-between rounded-xl border border-[#e9e4da] bg-[#fffefa] px-3 py-2">
-        <button type="button" onClick={() => setMonth((value) => subMonths(value, 1))} className="rounded-lg p-2 hover:bg-muted" aria-label="Mois précédent">
+        <button type="button" disabled={first <= currentMonth} onClick={() => setMonth((value) => subMonths(value, 1))} className="rounded-lg p-2 hover:bg-muted disabled:cursor-not-allowed disabled:opacity-30" aria-label="Mois précédent">
           <ChevronLeft className="size-4" />
         </button>
         <p className="text-sm font-semibold capitalize" aria-live="polite">{format(month, "MMMM yyyy", { locale: fr })}</p>
@@ -60,7 +64,7 @@ export function PeriodFields({ idPrefix = "period" }: { idPrefix?: string }) {
           const isStart = value === startDate;
           const isEnd = value === endDate;
           const inRange = !!startDate && !!endDate && value >= startDate && value <= endDate;
-          const disabled = value < today;
+          const disabled = value < today || (!!startDate && value > startDate && (rentalDays(startDate, value) === null || value > (maxEndDate ?? value)));
           return (
             <button
               key={value}
