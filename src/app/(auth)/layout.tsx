@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { AnimatedBrand } from "@/components/site/animated-brand";
-import { Logo } from "@/components/site/logo";
+import { AnimatedBrand } from "@/components/site/animated-brand";
 import { AuthTabs } from "./auth-tabs";
 
 /** Mockup layout: a dark brand panel beside a white card with Connexion / Inscription tabs. */
@@ -8,7 +8,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="bg-ink flex min-h-screen flex-col">
       <header className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6">
-        <Logo />
+        <AnimatedBrand />
       </header>
       <main className="mx-auto grid w-full max-w-6xl flex-1 items-center px-4 pb-12 sm:px-6">
         <div className="grid overflow-hidden rounded-[1.5rem] border border-white/10 bg-[#fffefa] shadow-[0_28px_90px_rgba(0,0,0,0.28)] lg:grid-cols-2">
