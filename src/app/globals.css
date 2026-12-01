@@ -327,3 +327,71 @@
     scroll-margin-top: 6rem;
   }
 }
+
+/* Animated SVG header logo */
+@keyframes logo-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes logo-line-expand {
+  from {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes logo-shimmer-sweep {
+  0%, 15% {
+    transform: translateX(-140px) skewX(-22deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.75;
+  }
+  45% {
+    transform: translateX(460px) skewX(-22deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(460px) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.logo-svg-wordmark {
+  animation: logo-reveal 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.logo-svg-tagline {
+  animation: logo-reveal 700ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+.logo-svg-line-left {
+  transform-origin: 48px 54.5px;
+  animation: logo-line-expand 700ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
+}
+
+.logo-svg-line-right {
+  transform-origin: 332px 54.5px;
+  animation: logo-line-expand 700ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
+}
+
+.logo-svg-shimmer {
+  animation: logo-shimmer-sweep 6.5s ease-in-out 0.8s infinite;
+}
+
+.group:hover .logo-svg-shimmer {
+  animation-duration: 2.2s;
+  animation-delay: 0s;
+}
