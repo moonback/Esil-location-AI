@@ -23,7 +23,7 @@ export async function processProductEmbeddingBatch(): Promise<{ ok: boolean; dat
   const client = db as any;
   const { data: jobs, error: jobsError } = await client
     .from("product_embedding_jobs")
-    .select("product_id,attempts")
+    .select("product_id,attempts,queued_at")
     .order("queued_at", { ascending: true })
     .limit(BATCH_SIZE);
 
@@ -34,7 +34,7 @@ export async function processProductEmbeddingBatch(): Promise<{ ok: boolean; dat
   let failed = 0;
   const errors: string[] = [];
 
-  for (const job of jobs as Array<{ product_id: string; attempts: number }>) {
+  for (const job of jobs as Array<{ product_id: string; attempts: number; queued_at: string }>) {
     try {
       const { data: product, error: productError } = await db
         .from("products")
@@ -43,7 +43,7 @@ export async function processProductEmbeddingBatch(): Promise<{ ok: boolean; dat
         .maybeSingle();
       if (productError) throw productError;
       if (!product) {
-        await client.from("product_embedding_jobs").delete().eq("product_id", job.product_id);
+        await client.from("product_embedding_jobs").delete().eq("product_id", job.product_id).eq("queued_at", job.queued_at);
         continue;
       }
 
@@ -68,7 +68,7 @@ export async function processProductEmbeddingBatch(): Promise<{ ok: boolean; dat
       }, { onConflict: "product_id" });
       if (saveError) throw saveError;
 
-      const { error: deleteError } = await client.from("product_embedding_jobs").delete().eq("product_id", product.id);
+      const { error: deleteError } = await client.from("product_embedding_jobs").delete().eq("product_id", product.id).eq("queued_at", job.queued_at);
       if (deleteError) throw deleteError;
       processed++;
     } catch (cause) {
