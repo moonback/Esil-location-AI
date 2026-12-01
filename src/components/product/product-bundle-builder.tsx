@@ -17,7 +17,8 @@ export function ProductBundleBuilder({ product, products }: { product: CatalogPr
   const router = useRouter();
   const cart = useCart();
   const grid = useDurationGrid();
-  const [selectedIds, setSelectedIds] = useState<string[]>([product.id]);
+  const [selection, setSelection] = useState<{ productId: string; ids: string[] }>({ productId: product.id, ids: [product.id] });
+  const selectedIds = selection.productId === product.id ? selection.ids : [product.id];
   const [availability, setAvailability] = useState<{ key: string; values: Record<string, number> } | null>(null);
   const bundleProducts = useMemo(
     () => [product, ...products.filter((item) => item.id !== product.id)],
@@ -26,10 +27,6 @@ export function ProductBundleBuilder({ product, products }: { product: CatalogPr
   const ids = useMemo(() => bundleProducts.map((item) => item.id), [bundleProducts]);
   const idsKey = ids.join(",");
   const periodKey = cart.days ? `${cart.startDate}_${cart.endDate}_${idsKey}` : null;
-
-  useEffect(() => {
-    setSelectedIds([product.id]);
-  }, [product.id]);
 
   useEffect(() => {
     if (!periodKey) return;
@@ -105,11 +102,12 @@ export function ProductBundleBuilder({ product, products }: { product: CatalogPr
                 id={`bundle-${item.id}`}
                 checked={checked}
                 disabled={unavailable || isMainProduct}
-                onChange={(event) => setSelectedIds((current) =>
-                  event.target.checked
-                    ? [...current, item.id]
-                    : current.filter((id) => id !== item.id),
-                )}
+                onChange={(event) => setSelection({
+                  productId: product.id,
+                  ids: event.target.checked
+                    ? [...selectedIds, item.id]
+                    : selectedIds.filter((id) => id !== item.id),
+                })}
                 className="mt-1 size-4 shrink-0 accent-[#9b793d]"
                 aria-label={isMainProduct ? `${item.name}, produit principal du pack` : `Ajouter ${item.name} au pack`}
               />
