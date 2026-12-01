@@ -221,12 +221,12 @@ export async function updateMedia(id: string, input: unknown): Promise<ActionRes
   const { error } = await db.from("media").update(parsed.data).eq("id", id);
   if (error) return fail(error);
   refreshSite();
-  return done("Image mise à jour");
+  return done("Média mis à jour");
 }
 
 export async function deleteMedia(id: string): Promise<ActionResult> {
   const { db } = await adminDb();
-  if (!uuid.safeParse(id).success) return bad("Image");
+  if (!uuid.safeParse(id).success) return bad("Média");
   const { data: media } = await db.from("media").select("storage_path").eq("id", id).single();
   if (!media) return { ok: false, error: "Média introuvable." };
   // Pages keep a copy of the image URL: refuse to break a draft, a live page or its history.
