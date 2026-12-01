@@ -25,6 +25,13 @@ const nextConfig: NextConfig = {
             },
           ]
         : []),
+      // Keep the deployed Supabase project host allowed even when the public env var
+      // is unavailable during Next.js config evaluation.
+      {
+        protocol: "https",
+        hostname: "ewnjuzjuaeiwtphnbmjl.supabase.co",
+        pathname: "/storage/v1/object/public/**",
+      },
       { protocol: "https", hostname: "images.unsplash.com" },
     ],
   },

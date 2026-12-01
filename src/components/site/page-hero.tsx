@@ -46,13 +46,13 @@ export function PageHero({
   children?: ReactNode;
 }) {
   return (
-    <section className="bg-ink relative isolate overflow-hidden">
+    <section className="bg-ink relative isolate min-h-[17rem] overflow-hidden sm:min-h-[21rem]">
       <Image src={image} alt="" fill priority sizes="100vw" className="-z-10 object-cover opacity-45" />
       <div className="from-ink via-ink/70 absolute inset-0 -z-10 bg-gradient-to-r to-transparent" aria-hidden />
-      <div className="text-paper mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16">
+      <div className="text-paper mx-auto flex min-h-[17rem] max-w-7xl flex-col justify-center px-4 py-12 sm:min-h-[21rem] sm:px-6 sm:py-16">
         <Breadcrumbs crumbs={crumbs} className="text-paper/70 mb-4" linkClassName="hover:text-brass" />
-        <h1 className="max-w-2xl text-3xl sm:text-5xl">{title}</h1>
-        {subtitle && <p className="text-paper/80 mt-3 max-w-xl">{subtitle}</p>}
+        <h1 className="max-w-3xl text-[2.35rem] leading-[1.04] sm:text-6xl">{title}</h1>
+        {subtitle && <p className="text-paper/80 mt-4 max-w-2xl text-sm leading-7 sm:text-base">{subtitle}</p>}
         {children}
       </div>
     </section>

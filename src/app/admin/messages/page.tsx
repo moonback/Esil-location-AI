@@ -19,11 +19,11 @@ export default async function AdminMessagesPage({ searchParams }: PageProps<"/ad
   return (
     <>
       <AdminHeader title="Messages de contact" description={`${count ?? 0} message(s) reçus via la page Contact`} />
-      <Panel>
+      <Panel title="Boîte de réception" description="Messages récents, coordonnées de l’expéditeur et suivi lu / non lu.">
         {!messages?.length && <p className="text-muted-foreground py-8 text-center text-sm">Aucun message.</p>}
         <ul className="divide-y">
           {(messages ?? []).map((m) => (
-            <li key={m.id} className={cn("py-4", !m.is_read && "border-l-brass -ml-5 border-l-4 pl-4")}>
+            <li key={m.id} className={cn("rounded-xl px-4 py-4 transition-colors hover:bg-muted/30", !m.is_read && "border-l-brass border-l-4 bg-brass/[0.045]")}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className={cn(!m.is_read && "font-semibold")}>{m.name}</p>
@@ -42,7 +42,7 @@ export default async function AdminMessagesPage({ searchParams }: PageProps<"/ad
                   </ActionButton>
                 </div>
               </div>
-              <p className="mt-2 text-sm whitespace-pre-line">{m.message}</p>
+              <p className="mt-3 whitespace-pre-line rounded-lg bg-muted/35 px-3 py-3 text-sm leading-6">{m.message}</p>
             </li>
           ))}
         </ul>

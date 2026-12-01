@@ -42,8 +42,8 @@ function Highlight({ text }: { text: string }) {
 function SectionHead({ id, title, link }: { id: string; title: string; link?: { label: string; href: string } }) {
   if (!title && !link?.label) return null;
   return (
-    <div className="mb-8 flex items-end justify-between gap-4">
-      {title && <h2 id={id} className="text-3xl">{title}</h2>}
+    <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
+      {title && <h2 id={id} className="text-[1.8rem] tracking-[-0.03em] sm:text-4xl">{title}</h2>}
       {link?.label && link.href && <Link href={link.href} className="hover:text-brass-deep flex items-center gap-1 text-sm">{link.label} <ArrowRight className="size-4" /></Link>}
     </div>
   );
@@ -55,13 +55,13 @@ async function BlockView({ block, first }: { block: Block; first: boolean }) {
   switch (block.type) {
     case "hero":
       return (
-        <section id={anchor} className="bg-ink relative isolate scroll-mt-20 overflow-hidden">
+        <section id={anchor} className="bg-ink relative isolate min-h-[34rem] scroll-mt-20 overflow-hidden sm:min-h-[40rem]">
           {block.image && <Picture image={block.image} sizes="100vw" priority={first} className="-z-10 opacity-60" />}
           <div className="from-ink via-ink/75 absolute inset-0 -z-10 bg-gradient-to-r to-transparent" aria-hidden />
-          <div className="text-paper mx-auto max-w-7xl px-4 py-24 sm:px-6 sm:py-32">
+          <div className="text-paper mx-auto flex min-h-[34rem] max-w-7xl flex-col justify-center px-4 py-20 sm:min-h-[40rem] sm:px-6 sm:py-28">
             {block.eyebrow && <p className="text-brass mb-4 flex items-center gap-3 text-sm"><span className="bg-brass h-px w-8" aria-hidden /> {block.eyebrow}</p>}
-            {first ? <h1 className="max-w-2xl text-4xl leading-[1.1] sm:text-6xl"><Highlight text={block.title} /></h1> : <h2 className="max-w-2xl text-4xl leading-[1.1] sm:text-5xl"><Highlight text={block.title} /></h2>}
-            {block.text && <p className="text-paper/80 mt-6 max-w-lg text-lg leading-relaxed">{block.text}</p>}
+            {first ? <h1 className="max-w-3xl text-[2.7rem] leading-[1.02] tracking-[-0.04em] sm:text-7xl"><Highlight text={block.title} /></h1> : <h2 className="max-w-3xl text-[2.4rem] leading-[1.04] tracking-[-0.035em] sm:text-6xl"><Highlight text={block.title} /></h2>}
+            {block.text && <p className="text-paper/80 mt-6 max-w-2xl text-base leading-8 sm:text-lg">{block.text}</p>}
             {(block.primary_label || block.secondary_label) && (
               <div className="mt-10 flex flex-wrap gap-3">
                 {block.primary_label && block.primary_href && <Button asChild size="lg"><Link href={block.primary_href}>{block.primary_label} <ArrowRight /></Link></Button>}
@@ -120,7 +120,7 @@ async function BlockView({ block, first }: { block: Block; first: boolean }) {
           <SectionHead id={titleId} title={block.title} />
           <ul className="grid grid-cols-2 gap-4 lg:grid-cols-3">
             {block.images.map((img, i) => (
-              <li key={i} className="relative aspect-square overflow-hidden rounded-lg"><Picture image={img} sizes="(min-width: 1024px) 33vw, 50vw" /></li>
+              <li key={i} className="relative aspect-square overflow-hidden rounded-2xl"><Picture image={img} sizes="(min-width: 1024px) 33vw, 50vw" /></li>
             ))}
           </ul>
         </section>

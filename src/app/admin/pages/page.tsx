@@ -8,7 +8,7 @@ export default function AdminPagesPage() {
   return (
     <>
       <AdminHeader title="Pages du site" description="Composez l'accueil et les pages libres (Mariages, Séminaires, Zone de livraison…) à partir de blocs." actions={<NewPageButton kind="page" />} />
-      <Panel><PagesTable kind="page" /></Panel>
+      <Panel title="Bibliothèque des pages" description="Pages publiques, brouillons et publications programmées. La page d’accueil reste protégée contre la suppression."><PagesTable kind="page" /></Panel>
     </>
   );
 }

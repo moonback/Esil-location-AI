@@ -25,10 +25,10 @@ export default async function AdminClientsPage({ searchParams }: PageProps<"/adm
   return (
     <>
       <AdminHeader title="Clients" description="Comptes clients inscrits. Les demandes sans compte restent visibles dans « Demandes »." />
-      <Panel>
-        <form className="mb-4 flex flex-wrap gap-2" action="/admin/clients">
+      <Panel title="Répertoire clients" description="Retrouvez les comptes, leurs coordonnées et le volume de demandes associé.">
+        <form className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-border/70 bg-muted/20 p-3" action="/admin/clients">
           <label htmlFor="c-q" className="sr-only">Rechercher</label>
-          <input id="c-q" name="q" defaultValue={q} placeholder="Nom, email, société…" className="border-input h-9 min-w-56 flex-1 rounded-md border bg-white px-3 text-sm" />
+          <input id="c-q" name="q" defaultValue={q} placeholder="Nom, email, société…" className="border-input h-10 min-w-56 flex-1 rounded-lg border bg-background px-3 text-sm shadow-sm outline-none transition placeholder:text-muted-foreground/70 focus:border-brass focus:ring-2 focus:ring-brass/20" />
           <Button type="submit" variant="dark">Rechercher</Button>
         </form>
         <DataTable head={["Client", "Email", "Téléphone", "Société", "Demandes", "Inscrit le"]} empty={clients?.length ? undefined : "Aucun client."}>

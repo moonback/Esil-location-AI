@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ImageOff } from "lucide-react";
+import { ArrowUpRight, ImageOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { CatalogProduct } from "@/lib/data/catalog";
 import { formatEuros } from "@/lib/pricing";
@@ -11,8 +11,8 @@ export function ProductCard({ product, priority = false }: { product: CatalogPro
   const href = `/produits/${product.slug}`;
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-lg border bg-white shadow-[0_1px_2px_rgba(15,14,12,0.06)] transition-shadow hover:shadow-[0_8px_24px_rgba(15,14,12,0.10)]">
-      <Link href={href} className="bg-linen relative block aspect-[4/3] overflow-hidden" tabIndex={-1} aria-hidden>
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#e9e4da] bg-[#fffefa] shadow-[0_3px_14px_rgba(27,24,18,0.035)] transition-all duration-300 hover:-translate-y-1 hover:border-[#d8c69f] hover:shadow-[0_16px_38px_rgba(27,24,18,0.09)]">
+      <Link href={href} className="relative block aspect-[5/4] overflow-hidden bg-[#f1eee8]" tabIndex={-1} aria-hidden>
         {image ? (
           <Image
             src={image.url}
@@ -20,28 +20,37 @@ export function ProductCard({ product, priority = false }: { product: CatalogPro
             fill
             sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 100vw"
             priority={priority}
-            className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+            className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.055]"
           />
         ) : (
-          <ImageOff className="text-sand absolute inset-0 m-auto size-8" />
+          <div className="absolute inset-0 grid place-items-center">
+            <ImageOff className="size-9 text-[#c8bdab]" />
+          </div>
         )}
+        <span className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/15 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
         {product.is_featured && (
-          <span className="bg-brass text-ink absolute top-3 left-3 rounded px-2 py-0.5 text-[11px] font-semibold">Populaire</span>
+          <span className="absolute left-3 top-3 rounded-full border border-white/50 bg-[#fffefa]/95 px-3 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-[#806126] shadow-sm backdrop-blur">
+            Sélection
+          </span>
         )}
+        <span className="absolute bottom-3 right-3 grid size-9 translate-y-2 place-items-center rounded-full bg-[#fffefa] text-[#17140e] opacity-0 shadow-lg transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+          <ArrowUpRight className="size-4" aria-hidden />
+        </span>
       </Link>
-      <div className="flex flex-1 flex-col gap-1.5 p-4">
-        {product.categories && <p className="text-muted-foreground text-xs">{product.categories.name}</p>}
-        <h3 className="font-sans text-base leading-snug font-semibold">
-          <Link href={href} className="hover:text-brass-deep">{product.name}</Link>
+      <div className="flex flex-1 flex-col gap-2.5 p-4 sm:p-5">
+        {product.categories && <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-[#8a806f]">{product.categories.name}</p>}
+        <h3 className="font-sans text-[0.98rem] font-semibold leading-snug tracking-[-0.015em] text-[#211f1a]">
+          <Link href={href} className="transition-colors hover:text-[#806126]">{product.name}</Link>
         </h3>
-        <p className="text-sm">
-          <span className="text-brass-deep text-base font-bold">{formatEuros(product.daily_price_cents)}</span>
-          <span className="text-muted-foreground"> / jour</span>
+        <div className="mt-1 flex items-baseline gap-1.5">
+          <span className="text-[1.08rem] font-semibold tracking-[-0.025em] text-[#806126]">{formatEuros(product.daily_price_cents)}</span>
+          <span className="text-xs text-[#8a847a]">/ jour</span>
+        </div>
+        <p className="flex items-center gap-2 text-xs text-[#777166]">
+          <span className={product.stock_quantity > 0 ? "size-1.5 rounded-full bg-emerald-600" : "size-1.5 rounded-full bg-[#b49a68]"} />
+          {product.stock_quantity > 0 ? "Disponible sur demande" : "Disponibilité sur demande"}
         </p>
-        <p className="text-muted-foreground text-xs">
-          {product.stock_quantity > 0 ? `${product.stock_quantity} en stock` : "Sur demande"}
-        </p>
-        <div className="mt-auto flex gap-2 pt-3">
+        <div className="mt-auto flex flex-wrap gap-2 border-t border-[#eee9df] pt-4">
           <QuickAdd
             product={{
               productId: product.id,
@@ -52,8 +61,8 @@ export function ProductCard({ product, priority = false }: { product: CatalogPro
               stock: product.stock_quantity,
             }}
           />
-          <Button asChild variant="outline" size="sm">
-            <Link href={href}>Voir le produit</Link>
+          <Button asChild variant="outline" size="sm" className="rounded-full border-[#ded7ca] px-4 text-xs hover:border-[#bda36d] hover:bg-[#f7f3e9]">
+            <Link href={href}>Découvrir</Link>
           </Button>
         </div>
       </div>

@@ -45,11 +45,11 @@ export function AppearanceForm({ defaults, logoUrl }: { defaults: Theme; logoUrl
 
   return (
     <div className="space-y-6">
-      <section className="rounded-lg border bg-white p-5">
+      <section className="rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-5 shadow-[0_5px_22px_rgba(27,24,18,0.03)] sm:p-6">
         <h2 className="font-semibold">Logo du site</h2>
         <p className="text-muted-foreground mt-1 text-sm">Logo utilisé dans l’en-tête du site et sur les documents.</p>
         <div className="mt-4 flex flex-wrap items-center gap-5">
-          <div className="bg-muted relative grid h-24 w-48 place-items-center overflow-hidden rounded-md border">
+          <div className="bg-muted relative grid h-24 w-48 place-items-center overflow-hidden rounded-xl border border-border/70">
             {logoUrl ? <Image src={logoUrl} alt="Logo actuel" fill sizes="192px" className="object-contain p-2" /> : <span className="text-muted-foreground text-xs">Logo par défaut</span>}
           </div>
           <input ref={fileInput} type="file" accept="image/png,image/jpeg" className="sr-only" onChange={(event) => { handleLogo(event.target.files?.[0]); event.target.value = ""; }} />
@@ -95,7 +95,7 @@ export function AppearanceForm({ defaults, logoUrl }: { defaults: Theme; logoUrl
             <Input type="number" min="0" max="1.2" step="0.05" value={theme.radius} onChange={(event) => set("radius", Number(event.target.value))} />
           </Field>
         </div>
-        <div className="mt-5 rounded-md border p-5" style={{ backgroundColor: theme.background, borderRadius: `${theme.radius}rem`, color: theme.ink }}>
+        <div className="mt-5 rounded-xl border border-border/70 p-5 shadow-inner" style={{ backgroundColor: theme.background, borderRadius: `${theme.radius}rem`, color: theme.ink }}>
           <p className="text-xs uppercase tracking-widest" style={{ color: theme.brass_deep }}>Aperçu du thème</p>
           <h3 className="mt-2 text-2xl" style={{ fontFamily: "var(--font-display)" }}>ESIL-LOCATION</h3>
           <p className="mt-1 text-sm" style={{ fontFamily: "var(--font-body)" }}>Un aperçu des couleurs, du contraste et des arrondis.</p>

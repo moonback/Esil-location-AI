@@ -25,7 +25,7 @@ const SORTS: { value: CatalogSort; label: string }[] = [
   { value: "prix-asc", label: "Prix croissant" },
   { value: "prix-desc", label: "Prix décroissant" },
 ];
-const field = "border-input h-10 rounded-md border bg-white px-3 text-sm";
+const field = "border-input h-11 rounded-lg border border-[#e4ded2] bg-[#fffefa] px-3 text-sm shadow-sm transition-shadow focus-visible:ring-2 focus-visible:ring-[#c7a45b]/30";
 /** URL parameter of a feature filter: "Couleur" → "f-couleur". */
 const filterKey = (label: string) => `f-${slugify(label)}`;
 
@@ -103,8 +103,8 @@ export default async function CataloguePage({ searchParams }: { searchParams: Se
         )}
       </PageHero>
 
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-        <form action="/catalogue" className="mb-8 grid gap-3 rounded-lg border bg-white p-4 sm:grid-cols-2 lg:grid-cols-[1fr_12rem_7rem_7rem_11rem_auto]">
+      <div className="mx-auto max-w-[1320px] px-4 py-10 sm:px-6 lg:py-12">
+        <form action="/catalogue" className="mb-9 grid gap-3 rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-4 shadow-[0_6px_24px_rgba(27,24,18,0.035)] sm:grid-cols-2 sm:p-5 lg:grid-cols-[1fr_12rem_7rem_7rem_11rem_auto]">
           <div className="relative">
             <label htmlFor="f-q" className="sr-only">Rechercher un matériel</label>
             <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" aria-hidden />
@@ -143,11 +143,11 @@ export default async function CataloguePage({ searchParams }: { searchParams: Se
         {active?.intro && <RichText source={active.intro} className="text-muted-foreground mb-8 max-w-3xl" />}
 
         <div className="grid gap-8 lg:grid-cols-[15rem_1fr]">
-          <aside aria-labelledby="cat-title" className="h-fit rounded-lg border bg-white p-4">
+          <aside aria-labelledby="cat-title" className="h-fit rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-4 shadow-[0_5px_20px_rgba(27,24,18,0.03)] lg:sticky lg:top-24">
             <h2 id="cat-title" className="mb-3 px-2 text-lg">Catégories</h2>
             <ul className="space-y-0.5 text-sm">
               <li>
-                <Link href={categoryLink(undefined)} aria-current={!category ? "page" : undefined} className={cn("flex items-center gap-3 rounded-md px-2 py-2", !category ? "bg-linen font-medium" : "hover:bg-muted")}>
+                <Link href={categoryLink(undefined)} aria-current={!category ? "page" : undefined} className={cn("flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors", !category ? "bg-[#f5f0e5] font-semibold text-[#806126]" : "text-[#625d53] hover:bg-[#f7f5ef] hover:text-[#211f1a]")}>
                   <LayoutGrid className="text-brass size-4" aria-hidden /> Toutes
                 </Link>
               </li>
@@ -155,7 +155,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Se
                 const open = chain.some((a) => a.id === c.id);
                 return (
                   <li key={c.id}>
-                    <Link href={categoryLink(c.slug)} aria-current={category === c.slug ? "page" : undefined} className={cn("flex items-center gap-3 rounded-md px-2 py-2", category === c.slug ? "bg-linen font-medium" : "hover:bg-muted")}>
+                    <Link href={categoryLink(c.slug)} aria-current={category === c.slug ? "page" : undefined} className={cn("flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors", category === c.slug ? "bg-[#f5f0e5] font-semibold text-[#806126]" : "text-[#625d53] hover:bg-[#f7f5ef] hover:text-[#211f1a]")}>
                       <CategoryIcon slug={c.slug} className="text-brass size-4" /> {c.name}
                     </Link>
                     {open && tree.children(c.id).length > 0 && (
@@ -179,7 +179,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Se
               {features.length > 0 && <> · {features.map((f) => `${f.label} : ${f.value}`).join(", ")} <Link href={href(Object.fromEntries(features.map((f) => [filterKey(f.label), undefined])))} className="text-brass-deep underline">effacer les filtres</Link></>}
             </p>
             {result.products.length === 0 ? (
-              <div className="rounded-lg border bg-white p-10">
+              <div className="rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-8 shadow-[0_5px_22px_rgba(27,24,18,0.03)] sm:p-12">
                 <h2 className="text-2xl">Aucun produit ne correspond</h2>
                 <p className="text-muted-foreground mt-2">Élargissez la fourchette de prix, retirez un filtre ou essayez un autre mot-clé.</p>
                 <Button asChild variant="outline" className="mt-6"><Link href="/catalogue">Voir tout le catalogue</Link></Button>
@@ -197,7 +197,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Se
                     key={p}
                     href={href({ page: p > 1 ? String(p) : undefined })}
                     aria-current={p === result.page ? "page" : undefined}
-                    className={cn("grid size-9 place-items-center rounded-md border text-sm", p === result.page ? "bg-brass border-brass text-ink font-semibold" : "hover:border-ink bg-white")}
+                    className={cn("grid size-10 place-items-center rounded-xl border text-sm transition-all", p === result.page ? "border-[#c7a45b] bg-[#c7a45b] font-semibold text-[#17140e] shadow-sm" : "border-[#e6e0d5] bg-[#fffefa] text-[#625d53] hover:border-[#c7a45b] hover:bg-[#f7f3e9]")}
                   >
                     {p}
                   </Link>

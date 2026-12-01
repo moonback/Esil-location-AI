@@ -15,8 +15,8 @@ export async function SiteHeader() {
   const isAdmin = session?.profile.role === "admin";
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-ink/95 text-paper shadow-[0_8px_30px_rgba(0,0,0,0.12)] backdrop-blur-xl">
-      <div className="mx-auto flex h-20 max-w-[1440px] items-center gap-3 px-4 sm:px-6 lg:gap-6 xl:px-8">
+    <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#11100e]/95 text-[#fffefa] shadow-[0_8px_32px_rgba(0,0,0,0.16)] backdrop-blur-2xl">
+      <div className="mx-auto flex h-[4.5rem] max-w-[1480px] items-center gap-3 px-4 sm:px-6 lg:gap-7 xl:px-9">
         <MobileMenu items={nav.main} signedIn={!!session} isAdmin={isAdmin} companyName={settings.company_name} logoUrl={settings.logo_url} />
         <Logo className="shrink-0" />
         <div className="hidden min-w-0 flex-1 xl:block">
@@ -25,15 +25,15 @@ export async function SiteHeader() {
         <InstantSearch className="ml-auto hidden w-52 shrink-0 lg:block xl:ml-0 2xl:w-64" />
         <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2 xl:ml-0">
           {isAdmin && (
-            <Button asChild variant="ghost" size="sm" className="hidden rounded-full text-paper/75 hover:bg-white/10 hover:text-paper lg:inline-flex">
+            <Button asChild variant="ghost" size="sm" className="hidden rounded-full text-white/65 hover:bg-white/10 hover:text-white lg:inline-flex">
               <Link href="/admin">Administration</Link>
             </Button>
           )}
-          <Button asChild variant="ghost" size="icon" className="size-10 rounded-full text-paper/85 hover:bg-white/10 hover:text-paper" aria-label={session ? "Mon compte" : "Se connecter"}>
+          <Button asChild variant="ghost" size="icon" className="size-10 rounded-full text-white/80 hover:bg-white/10 hover:text-white" aria-label={session ? "Mon compte" : "Se connecter"}>
             <Link href={session ? "/compte" : "/connexion"}><UserRound className="size-[18px]" /></Link>
           </Button>
           <CartLink />
-          <Button asChild size="lg" className="ml-1 h-10 rounded-full bg-brass px-4 font-semibold text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:bg-brass/90 hover:shadow-md sm:px-5">
+          <Button asChild size="lg" className="ml-1 h-10 rounded-full border border-[#e2c98e]/40 bg-[#c7a45b] px-4 font-semibold text-[#17140e] shadow-[0_3px_14px_rgba(199,164,91,0.16)] transition-all hover:-translate-y-0.5 hover:bg-[#d2b574] hover:shadow-[0_7px_20px_rgba(199,164,91,0.23)] sm:px-5">
             <Link href="/demande-de-devis">
               <span className="hidden sm:inline">Demander un devis</span>
               <span className="sm:hidden">Devis</span>

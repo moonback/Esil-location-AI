@@ -44,11 +44,11 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
         actions={<Button asChild><Link href="/admin/produits/nouveau"><Plus /> Ajouter un produit</Link></Button>}
       />
       <Panel>
-        <form className="mb-4 flex flex-wrap gap-2" action="/admin/produits">
+        <form className="mb-5 flex flex-wrap gap-2 rounded-xl border border-[#eee9df] bg-[#f9f7f2] p-3" action="/admin/produits">
           <label htmlFor="p-q" className="sr-only">Rechercher</label>
-          <input id="p-q" name="q" defaultValue={q} placeholder="Rechercher un produit…" className="border-input h-9 min-w-56 flex-1 rounded-md border bg-white px-3 text-sm" />
+          <input id="p-q" name="q" defaultValue={q} placeholder="Rechercher un produit…" className="border-input h-11 min-w-56 flex-1 rounded-lg border bg-[#fffefa] px-3 text-sm shadow-sm transition-shadow focus-visible:ring-2 focus-visible:ring-[#c7a45b]/30" />
           <label htmlFor="p-cat" className="sr-only">Catégorie</label>
-          <select id="p-cat" name="categorie" defaultValue={category ?? ""} className="border-input h-9 rounded-md border bg-white px-2 text-sm">
+          <select id="p-cat" name="categorie" defaultValue={category ?? ""} className="border-input h-11 rounded-lg border bg-[#fffefa] px-3 text-sm shadow-sm">
             <option value="">Toutes catégories</option>
             {treeOptions(categories ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
@@ -64,11 +64,11 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
           {(products ?? []).map((p) => (
             <tr key={p.id}>
               <td>
-                <div className="bg-linen relative size-12 overflow-hidden rounded-md">
+                <div className="relative size-14 overflow-hidden rounded-xl border border-[#e9e4da] bg-[#f1eee8]">
                   {p.product_images[0] ? <Image src={p.product_images[0].url} alt="" fill sizes="48px" className="object-cover" /> : <ImageOff className="text-sand absolute inset-0 m-auto size-4" />}
                 </div>
               </td>
-              <td className="font-medium"><Link href={`/admin/produits/${p.id}`} className="hover:underline">{p.name}</Link></td>
+              <td className="font-semibold text-[#29261f]"><Link href={`/admin/produits/${p.id}`} className="transition-colors hover:text-[#806126]">{p.name}</Link></td>
               <td>{p.categories?.name}</td>
               <td className="whitespace-nowrap">{formatEuros(p.daily_price_cents)}</td>
               <td>{p.stock_quantity}</td>

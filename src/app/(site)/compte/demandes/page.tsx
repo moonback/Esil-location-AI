@@ -18,7 +18,7 @@ export default async function MyRequestsPage() {
     .order("created_at", { ascending: false });
 
   return (
-    <section className="rounded-lg border bg-white p-5">
+    <section className="rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-5 shadow-[0_5px_22px_rgba(27,24,18,0.035)] sm:p-6">
       <h1 className="mb-6 text-3xl">Mes demandes de devis</h1>
       {!requests?.length ? (
         <p className="text-muted-foreground">Aucune demande pour le moment.</p>
@@ -26,8 +26,8 @@ export default async function MyRequestsPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b text-left">
-                <th className="py-2 font-medium">Numéro</th>
+              <tr className="border-b border-[#e9e4da] bg-[#f7f5ef] text-left text-[#756f64]">
+                <th className="whitespace-nowrap px-3 py-3.5 text-[0.65rem] font-semibold uppercase tracking-[0.1em]">Numéro</th>
                 <th className="py-2 font-medium">Événement</th>
                 <th className="py-2 font-medium">Période</th>
                 <th className="py-2 text-right font-medium">Estimation</th>
@@ -36,11 +36,11 @@ export default async function MyRequestsPage() {
             </thead>
             <tbody>
               {requests.map((r) => (
-                <tr key={r.id} className="border-b">
-                  <td className="py-3"><Link href={`/compte/demandes/${r.id}`} className="font-medium underline-offset-4 hover:underline">{r.request_number}</Link></td>
+                <tr key={r.id} className="border-b border-[#f0ece4] transition-colors hover:bg-[#faf8f3]">
+                  <td className="px-3 py-3.5"><Link href={`/compte/demandes/${r.id}`} className="font-medium underline-offset-4 hover:underline">{r.request_number}</Link></td>
                   <td className="py-3">{r.event_type}</td>
-                  <td className="py-3 whitespace-nowrap">{frDate(r.start_date)} → {frDate(r.end_date)}</td>
-                  <td className="py-3 text-right">{formatEuros(r.estimated_total_cents)}</td>
+                  <td className="whitespace-nowrap px-3 py-3.5">{frDate(r.start_date)} → {frDate(r.end_date)}</td>
+                  <td className="px-3 py-3.5 text-right">{formatEuros(r.estimated_total_cents)}</td>
                   <td className="py-3 text-right"><StatusBadge kind="request" status={r.status} /></td>
                 </tr>
               ))}
