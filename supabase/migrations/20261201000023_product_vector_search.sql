@@ -92,6 +92,31 @@ begin
   return query
   with query_terms as (
     select websearch_to_tsquery('french', p_query) as tsq
+  ), vector_candidates as (
+    select e.product_id
+    from public.product_embeddings e
+    order by e.embedding <=> p_embedding
+    limit 50
+  ), text_candidates as (
+    select p.id
+    from public.products p
+    join public.categories c on c.id = p.category_id
+    cross join query_terms
+    where to_tsvector('french', coalesce(p.name, '') || ' ' ||
+      coalesce(p.short_description, '') || ' ' || coalesce(p.description, '') || ' ' ||
+      coalesce(c.name, '') || ' ' || coalesce(p.features::text, '')) @@ query_terms.tsq
+      or p.name ilike '%' || p_query || '%'
+    order by ts_rank_cd(
+      to_tsvector('french', coalesce(p.name, '') || ' ' ||
+        coalesce(p.short_description, '') || ' ' || coalesce(p.description, '') || ' ' ||
+        coalesce(c.name, '') || ' ' || coalesce(p.features::text, '')),
+      query_terms.tsq
+    ) desc
+    limit 50
+  ), candidate_ids as (
+    select product_id as id from vector_candidates
+    union
+    select id from text_candidates
   ), candidates as (
     select
       p.id, p.name, p.slug, p.short_description, p.description, p.features,
@@ -105,30 +130,51 @@ begin
         query_terms.tsq
       ) as text_rank,
       p.name ilike '%' || p_query || '%' as exact_name_match
-    from public.products p
+    from candidate_ids ids
+    join public.products p on p.id = ids.id
     join public.categories c on c.id = p.category_id
     left join public.product_embeddings e on e.product_id = p.id
     cross join query_terms
-    where e.embedding is not null
-       or to_tsvector('french', coalesce(p.name, '') || ' ' ||
-          coalesce(p.short_description, '') || ' ' || coalesce(p.description, '') || ' ' ||
-          coalesce(c.name, '') || ' ' || coalesce(p.features::text, '')) @@ query_terms.tsq
-       or p.name ilike '%' || p_query || '%'
   )
   select
     candidates.id, candidates.name, candidates.slug, candidates.short_description,
     candidates.description, candidates.features, candidates.daily_price_cents,
     candidates.stock_quantity, candidates.is_active, candidates.category_name,
     candidates.similarity, candidates.text_rank,
-    (0.70 * candidates.similarity +
-     0.30 * (candidates.text_rank::double precision /
-       (candidates.text_rank::double precision + 0.05)) +
-     case when candidates.exact_name_match then 0.15 else 0 end) as relevance
+    least(1::double precision,
+      0.65 * candidates.similarity +
+      0.25 * (candidates.text_rank::double precision /
+        (candidates.text_rank::double precision + 0.05)) +
+      case when candidates.exact_name_match then 0.10 else 0 end
+    ) as relevance
   from candidates
   order by relevance desc, is_active desc, name asc
   limit greatest(1, least(coalesce(p_limit, 8), 20));
 end;
 $$;
+
+-- A category label is part of each product's semantic document.
+create or replace function private.queue_category_products_embedding()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  insert into public.product_embedding_jobs (product_id, queued_at, attempts, last_error)
+  select p.id, now(), 0, null
+  from public.products p
+  where p.category_id = new.id
+  on conflict (product_id) do update
+    set queued_at = excluded.queued_at, attempts = 0, last_error = null;
+  return new;
+end;
+$;
+
+create trigger categories_queue_product_embeddings
+  after update of name on public.categories
+  for each row when (new.name is distinct from old.name)
+  execute function private.queue_category_products_embedding();
 
 revoke execute on function public.search_products_semantic(text, extensions.vector, integer) from public, anon;
 grant execute on function public.search_products_semantic(text, extensions.vector, integer) to authenticated;
