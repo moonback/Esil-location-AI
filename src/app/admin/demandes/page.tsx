@@ -35,9 +35,9 @@ export default async function AdminRequestsPage({ searchParams }: PageProps<"/ad
       <Panel>
         <form className="mb-4 flex flex-wrap gap-2" action="/admin/demandes">
           <label htmlFor="r-q" className="sr-only">Rechercher</label>
-          <input id="r-q" name="q" defaultValue={q} placeholder="Numéro, nom, email…" className="border-input h-9 min-w-56 flex-1 rounded-md border bg-white px-3 text-sm" />
+          <input id="r-q" name="q" defaultValue={q} placeholder="Numéro, nom, email…" className="border-input h-11 min-w-56 flex-1 rounded-lg border border-[#e4ded2] bg-[#fffefa] px-3 text-sm shadow-sm focus-visible:ring-2 focus-visible:ring-[#c7a45b]/30" />
           <label htmlFor="r-st" className="sr-only">Statut</label>
-          <select id="r-st" name="statut" defaultValue={status ?? ""} className="border-input h-9 rounded-md border bg-white px-2 text-sm">
+          <select id="r-st" name="statut" defaultValue={status ?? ""} className="border-input h-11 rounded-lg border border-[#e4ded2] bg-[#fffefa] px-3 text-sm shadow-sm">
             <option value="">Tous statuts</option>
             {Object.entries(requestStatus).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
           </select>
@@ -46,7 +46,7 @@ export default async function AdminRequestsPage({ searchParams }: PageProps<"/ad
         <DataTable head={["Numéro", "Client", "Événement", "Période", "Estimation", "Reçue le", "Statut"]} empty={requests?.length ? undefined : "Aucune demande ne correspond."}>
           {(requests ?? []).map((r) => (
             <tr key={r.id}>
-              <td><Link href={`/admin/demandes/${r.id}`} className="font-medium hover:underline">{r.request_number}</Link></td>
+              <td><Link href={`/admin/demandes/${r.id}`} className="font-semibold text-[#29261f] transition-colors hover:text-[#806126]">{r.request_number}</Link></td>
               <td>{r.first_name} {r.last_name}<br /><span className="text-muted-foreground text-xs">{r.email}</span></td>
               <td>{r.event_type}</td>
               <td className="whitespace-nowrap">{frDate(r.start_date)} → {frDate(r.end_date)}</td>
