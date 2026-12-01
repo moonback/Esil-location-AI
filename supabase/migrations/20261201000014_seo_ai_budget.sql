@@ -30,7 +30,8 @@ create policy seo_ai_usage_admin_read on public.seo_ai_usage for select to authe
 create or replace function public.reserve_seo_ai_usage(
   p_run_id uuid,
   p_product_id uuid,
-  p_model text
+  p_model text,
+  p_max_cost_eur numeric
 ) returns uuid
 language plpgsql
 security definer
@@ -52,7 +53,7 @@ begin
   from public.seo_ai_usage
   where created_at >= date_trunc('month', now());
 
-  if v_budget is null or v_spent >= v_budget then
+  if v_budget is null or p_max_cost_eur is null or p_max_cost_eur < 0 or v_spent + p_max_cost_eur > v_budget then
     return null;
   end if;
 
@@ -104,7 +105,7 @@ begin
 end;
 $function$;
 
-revoke all on function public.reserve_seo_ai_usage(uuid, uuid, text) from public;
+revoke all on function public.reserve_seo_ai_usage(uuid, uuid, text, numeric) from public;
 revoke all on function public.finalize_seo_ai_usage(uuid, numeric, numeric, numeric, integer, integer, text) from public;
-grant execute on function public.reserve_seo_ai_usage(uuid, uuid, text) to authenticated, service_role;
+grant execute on function public.reserve_seo_ai_usage(uuid, uuid, text, numeric) to authenticated, service_role;
 grant execute on function public.finalize_seo_ai_usage(uuid, numeric, numeric, numeric, integer, integer, text) to authenticated, service_role;
