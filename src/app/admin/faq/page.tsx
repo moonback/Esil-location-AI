@@ -28,7 +28,7 @@ export default async function AdminFaqPage() {
         description="Affichées sur /faq, regroupées par thème, et dans les blocs FAQ des pages."
         actions={<RecordDialog title="Nouvelle question" fields={fields} defaults={{ theme: themes[0] ?? "", question: "", answer: "", sort_order: 10, is_active: true }} action={saveFaq.bind(null, null)} trigger={<Button><Plus /> Ajouter une question</Button>} />}
       />
-      <Panel>
+      <Panel title="Base de connaissances" description="Questions classées par thème, avec contrôle de visibilité et d’ordre d’affichage.">
         <DataTable head={["Thème", "Question", "Ordre", "Statut", "Actions"]} empty={list.length ? undefined : "Aucune question."}>
           {list.map((q) => (
             <tr key={q.id}>
