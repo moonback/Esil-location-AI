@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Check } from "lucide-react";
 import { AddToCart } from "@/components/cart/add-to-cart";
