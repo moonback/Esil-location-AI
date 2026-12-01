@@ -1,21 +1,83 @@
 import type { FunctionDeclaration } from "@google/genai";
 
+const defineTool = (label: string, declaration: FunctionDeclaration) => ({ label, declaration });
+
 export const ERIC_TOOLS = {
-  chercher_produit: { label: "Chercher un produit", declaration: { name: "chercher_produit", description: "Recherche des produits du catalogue par nom ou mot-clé.", parametersJsonSchema: { type: "object", properties: { requete: { type: "string" } }, required: ["requete"] } } },
-  fiche_produit: { label: "Lire une fiche produit", declaration: { name: "fiche_produit", description: "Détail d'un produit par son slug.", parametersJsonSchema: { type: "object", properties: { slug: { type: "string" } }, required: ["slug"] } } },
-  disponibilite: { label: "Vérifier une disponibilité", declaration: { name: "disponibilite", description: "Unités disponibles d'un produit sur une période.", parametersJsonSchema: { type: "object", properties: { slug: { type: "string" }, debut: { type: "string" }, fin: { type: "string" } }, required: ["slug", "debut", "fin"] } } },
-  resume_tableau_de_bord: { label: "Résumé du tableau de bord", declaration: { name: "resume_tableau_de_bord", description: "Demandes en attente, devis acceptés à confirmer et messages non lus.", parametersJsonSchema: { type: "object", properties: {} } } },
-  guide_admin: { label: "Guides du back-office", declaration: { name: "guide_admin", description: "Procédures du back-office.", parametersJsonSchema: { type: "object", properties: { sujet: { type: "string" } } } },
-  etat_seo: { label: "État du SEO", declaration: { name: "etat_seo", description: "État du dernier audit SEO.", parametersJsonSchema: { type: "object", properties: {} } } },
-  rechercher_demande: { label: "Rechercher une demande", declaration: { name: "rechercher_demande", description: "Recherche les demandes par nom, numéro, email ou statut.", parametersJsonSchema: { type: "object", properties: { requete: { type: "string" }, statut: { type: "string", enum: ["pending","in_review","quoted","accepted","declined","rejected","confirmed","cancelled"] } } } },
-  rechercher_devis: { label: "Rechercher un devis", declaration: { name: "rechercher_devis", description: "Recherche des devis par numéro et statut.", parametersJsonSchema: { type: "object", properties: { requete: { type: "string" }, statut: { type: "string", enum: ["draft","sent","accepted","refused","cancelled"] } } } },
-  rechercher_location: { label: "Rechercher une location", declaration: { name: "rechercher_location", description: "Recherche des locations par numéro et statut.", parametersJsonSchema: { type: "object", properties: { requete: { type: "string" }, statut: { type: "string", enum: ["confirmed","preparing","delivered","returned","closed","cancelled"] } } } },
-  planning_locations: { label: "Planning des locations", declaration: { name: "planning_locations", description: "Locations chevauchant une période.", parametersJsonSchema: { type: "object", properties: { debut: { type: "string" }, fin: { type: "string" } }, required: ["debut","fin"] } },
-  historique_stock: { label: "Historique du stock", declaration: { name: "historique_stock", description: "Derniers mouvements de stock, éventuellement filtrés par slug.", parametersJsonSchema: { type: "object", properties: { slug: { type: "string" } } } },
-  rechercher_page: { label: "Rechercher une page ou un article", declaration: { name: "rechercher_page", description: "Recherche les pages et articles du CMS.", parametersJsonSchema: { type: "object", properties: { requete: { type: "string" } } } },
-  resume_activite: { label: "Résumé de l'activité", declaration: { name: "resume_activite", description: "Synthèse des demandes, devis, locations et produits sans stock.", parametersJsonSchema: { type: "object", properties: {} } } },
-  preparer_devis_brouillon: { label: "Préparer un devis brouillon", declaration: { name: "preparer_devis_brouillon", description: "Prépare une demande de création de devis brouillon. Ne crée rien : soumet une proposition à confirmer dans le back-office. Utilise le numéro de demande DEM-…", parametersJsonSchema: { type: "object", properties: { numero_demande: { type: "string", description: "Numéro de demande DEM-…" } }, required: ["numero_demande"] } } },
-  proposer_confirmation_location: { label: "Proposer la confirmation d'une location", declaration: { name: "proposer_confirmation_location", description: "Prépare la confirmation d'une location à partir d'un devis accepté. Ne confirme rien : soumet une proposition à valider dans le back-office. Utilise le numéro de devis DEV-…", parametersJsonSchema: { type: "object", properties: { numero_devis: { type: "string", description: "Numéro de devis DEV-…" } }, required: ["numero_devis"] } } },
+  chercher_produit: defineTool("Chercher un produit", {
+    name: "chercher_produit",
+    description: "Recherche des produits du catalogue par nom ou mot-clé.",
+    parametersJsonSchema: { type: "object", properties: { requete: { type: "string" } }, required: ["requete"] },
+  }),
+  fiche_produit: defineTool("Lire une fiche produit", {
+    name: "fiche_produit",
+    description: "Détail d'un produit par son slug.",
+    parametersJsonSchema: { type: "object", properties: { slug: { type: "string" } }, required: ["slug"] },
+  }),
+  disponibilite: defineTool("Vérifier une disponibilité", {
+    name: "disponibilite",
+    description: "Unités disponibles d'un produit sur une période.",
+    parametersJsonSchema: { type: "object", properties: { slug: { type: "string" }, debut: { type: "string" }, fin: { type: "string" } }, required: ["slug", "debut", "fin"] },
+  }),
+  resume_tableau_de_bord: defineTool("Résumé du tableau de bord", {
+    name: "resume_tableau_de_bord",
+    description: "Demandes en attente, devis acceptés à confirmer et messages non lus.",
+    parametersJsonSchema: { type: "object", properties: {} },
+  }),
+  guide_admin: defineTool("Guides du back-office", {
+    name: "guide_admin",
+    description: "Procédures du back-office.",
+    parametersJsonSchema: { type: "object", properties: { sujet: { type: "string" } } },
+  }),
+  etat_seo: defineTool("État du SEO", {
+    name: "etat_seo",
+    description: "État du dernier audit SEO.",
+    parametersJsonSchema: { type: "object", properties: {} },
+  }),
+  rechercher_demande: defineTool("Rechercher une demande", {
+    name: "rechercher_demande",
+    description: "Recherche les demandes par nom, numéro, email ou statut.",
+    parametersJsonSchema: { type: "object", properties: { requete: { type: "string" }, statut: { type: "string", enum: ["pending", "in_review", "quoted", "accepted", "declined", "rejected", "confirmed", "cancelled"] } } },
+  }),
+  rechercher_devis: defineTool("Rechercher un devis", {
+    name: "rechercher_devis",
+    description: "Recherche des devis par numéro et statut.",
+    parametersJsonSchema: { type: "object", properties: { requete: { type: "string" }, statut: { type: "string", enum: ["draft", "sent", "accepted", "refused", "cancelled"] } } },
+  }),
+  rechercher_location: defineTool("Rechercher une location", {
+    name: "rechercher_location",
+    description: "Recherche des locations par numéro et statut.",
+    parametersJsonSchema: { type: "object", properties: { requete: { type: "string" }, statut: { type: "string", enum: ["confirmed", "preparing", "delivered", "returned", "closed", "cancelled"] } } },
+  }),
+  planning_locations: defineTool("Planning des locations", {
+    name: "planning_locations",
+    description: "Locations chevauchant une période.",
+    parametersJsonSchema: { type: "object", properties: { debut: { type: "string" }, fin: { type: "string" } }, required: ["debut", "fin"] },
+  }),
+  historique_stock: defineTool("Historique du stock", {
+    name: "historique_stock",
+    description: "Derniers mouvements de stock, éventuellement filtrés par slug.",
+    parametersJsonSchema: { type: "object", properties: { slug: { type: "string" } } },
+  }),
+  rechercher_page: defineTool("Rechercher une page ou un article", {
+    name: "rechercher_page",
+    description: "Recherche les pages et articles du CMS.",
+    parametersJsonSchema: { type: "object", properties: { requete: { type: "string" } } },
+  }),
+  resume_activite: defineTool("Résumé de l'activité", {
+    name: "resume_activite",
+    description: "Synthèse des demandes, devis, locations et produits sans stock.",
+    parametersJsonSchema: { type: "object", properties: {} },
+  }),
+  preparer_devis_brouillon: defineTool("Préparer un devis brouillon", {
+    name: "preparer_devis_brouillon",
+    description: "Prépare une demande de création de devis brouillon. Ne crée rien : soumet une proposition à confirmer dans le back-office. Utilise le numéro de demande DEM-…",
+    parametersJsonSchema: { type: "object", properties: { numero_demande: { type: "string", description: "Numéro de demande DEM-…" } }, required: ["numero_demande"] },
+  }),
+  proposer_confirmation_location: defineTool("Proposer la confirmation d'une location", {
+    name: "proposer_confirmation_location",
+    description: "Prépare la confirmation d'une location à partir d'un devis accepté. Ne confirme rien : soumet une proposition à valider dans le back-office. Utilise le numéro de devis DEV-…",
+    parametersJsonSchema: { type: "object", properties: { numero_devis: { type: "string", description: "Numéro de devis DEV-…" } }, required: ["numero_devis"] },
+  }),
 } satisfies Record<string, { label: string; declaration: FunctionDeclaration }>;
 
 export type EricToolName = keyof typeof ERIC_TOOLS;
