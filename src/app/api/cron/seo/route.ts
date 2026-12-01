@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { runSeoAuditSystem } from "@/lib/seo/run-audit";
 
 export const runtime = "nodejs";
-export const maxDuration = 900;
+export const maxDuration = 60;
 
 function authorized(request: Request): boolean {
   const expected = process.env.CRON_SECRET;
