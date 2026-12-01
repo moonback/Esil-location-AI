@@ -21,7 +21,7 @@ export default async function HomePage() {
     <Blocks
       home
       blocks={[
-        { id: "fallback", type: "hero", anchor: "", eyebrow: "Location événementielle", title: `*${settings.company_name}*`, text: "", image: null, primary_label: "Découvrir notre catalogue", primary_href: "/catalogue", secondary_label: "Demander un devis", secondary_href: "/demande-de-devis" },
+        { id: "fallback", type: "hero", anchor: "", hidden: false, eyebrow: "Location événementielle", title: `*${settings.company_name}*`, text: "", image: null, primary_label: "Découvrir notre catalogue", primary_href: "/catalogue", secondary_label: "Demander un devis", secondary_href: "/demande-de-devis" },
       ]}
     />
   );

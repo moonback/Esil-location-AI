@@ -26,6 +26,8 @@ export type CmsImage = z.infer<typeof imageSchema>;
 const base = {
   id: z.string().min(1).max(40),
   anchor: z.string().trim().max(60).regex(/^([a-z0-9-]*)$/, "Ancre : minuscules, chiffres et tirets.").default(""),
+  // Hidden blocks stay in the page content but are not rendered on the site.
+  hidden: z.boolean().default(false),
 };
 
 export const FEATURE_ICONS = ["check", "shield", "messages", "truck", "headset", "star", "calendar", "sparkles"] as const;
@@ -203,5 +205,5 @@ export function emptyBlock(type: BlockType): Block {
     advantages: { title: "Pourquoi choisir ESIL-LOCATION ?", items: [{ title: "Matériel de qualité", text: "Du matériel sélectionné pour vos événements.", icon: "shield" }, { title: "Large choix de références", text: "Composez votre sélection parmi les références du catalogue.", icon: "star" }, { title: "Accompagnement personnalisé", text: "Notre équipe vous accompagne dans la préparation de votre projet.", icon: "headset" }, { title: "Livraison possible", text: "Les modalités sont définies selon votre adresse et votre devis.", icon: "truck" }] },
   };
   const parsed = blockSchema.safeParse({ id, type, ...seed[type] });
-  return parsed.success ? parsed.data : ({ id, type, anchor: "", ...seed[type] } as Block);
+  return parsed.success ? parsed.data : ({ id, type, anchor: "", hidden: false, ...seed[type] } as Block);
 }

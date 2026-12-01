@@ -437,11 +437,12 @@ export function FaqList({ items }: { items: { id: string; question: string; answ
 
 /** Renders a page's blocks, adding an h1 from `title` when the page does not open with a hero. */
 export function Blocks({ blocks, title, home = false }: { blocks: Block[]; title?: string; home?: boolean }) {
-  const needsTitle = !!title && blocks[0]?.type !== "hero";
+  const visible = blocks.filter((b) => !b.hidden);
+  const needsTitle = !!title && visible[0]?.type !== "hero";
   return (
     <div className={home ? "cms-home" : undefined}>
       {needsTitle && <h1 className="mx-auto max-w-7xl px-4 pt-12 text-4xl sm:px-6 sm:text-5xl">{title}</h1>}
-      {blocks.map((block, i) => <BlockView key={block.id} block={block} first={i === 0 && !needsTitle} home={home} />)}
+      {visible.map((block, i) => <BlockView key={block.id} block={block} first={i === 0 && !needsTitle} home={home} />)}
     </div>
   );
 }

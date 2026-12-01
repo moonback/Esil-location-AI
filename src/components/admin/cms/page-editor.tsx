@@ -4,13 +4,19 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { ArrowDown, ArrowUp, Eye, Plus, Send, Trash2, X } from "lucide-react";
+import {
+  ArrowDown, ArrowUp, BadgeCheck, CalendarDays, Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, Copy, Eye, EyeOff, GalleryHorizontal, GripVertical,
+  Headset, Image as ImageIcon, LayoutGrid, ListOrdered, MapPin, Megaphone, MessageCircleQuestion, MessagesSquare, PackageCheck, PanelTop, Plus, Quote,
+  Search, Send, ShieldCheck, ShoppingBag, Sparkles, SplitSquareHorizontal, Star, Tags, Trash2, Truck, Type, Wand2, X, type LucideIcon,
+} from "lucide-react";
 import { toast } from "sonner";
 import { publishPage, savePageDraft } from "@/app/actions/admin-cms";
 import { Field } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import { BLOCK_LABELS, emptyBlock, FEATURE_ICONS, type Block, type BlockType, type CmsImage, type PageContent } from "@/lib/cms/schema";
 import { MediaPicker, type MediaItem } from "./media-picker";
 
@@ -151,6 +157,110 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
 const ANCHOR: FieldDef = { key: "anchor", label: "Ancre", kind: "text", hint: "Facultatif : permet un lien direct vers ce bloc, ex. /#a-propos." };
 const selectCls = "border-input h-9 w-full rounded-md border bg-white px-2 text-sm";
 
+/** Icon and one-line description shown in the block list and the block picker. */
+const BLOCK_META: Record<BlockType, { icon: LucideIcon; hint: string }> = {
+  hero: { icon: PanelTop, hint: "Grand bandeau d'ouverture avec image et boutons." },
+  text: { icon: Type, hint: "Paragraphes mis en forme, image facultative." },
+  custom: { icon: Wand2, hint: "Texte et image sur fond classique, clair ou sombre." },
+  image: { icon: ImageIcon, hint: "Une image pleine largeur avec légende." },
+  gallery: { icon: GalleryHorizontal, hint: "Grille de photos." },
+  cta: { icon: Megaphone, hint: "Bandeau sombre avec un bouton d'action." },
+  faq: { icon: MessageCircleQuestion, hint: "Questions fréquentes d'un thème." },
+  products: { icon: ShoppingBag, hint: "Produits mis en avant, d'une catégorie ou choisis." },
+  categories: { icon: LayoutGrid, hint: "Vignettes ou bandeau des catégories." },
+  features: { icon: ListOrdered, hint: "Étapes numérotées ou engagements avec icônes." },
+  testimonials: { icon: Quote, hint: "Avis clients publiés." },
+  beforeAfter: { icon: SplitSquareHorizontal, hint: "Deux photos côte à côte : avant et après." },
+  thematic: { icon: Tags, hint: "Sélection de produits autour d'un thème." },
+  process: { icon: CalendarDays, hint: "Le déroulement d'une location en étapes." },
+  services: { icon: Sparkles, hint: "Services complémentaires en cartes." },
+  delivery: { icon: MapPin, hint: "Carte et liste des zones desservies." },
+  packages: { icon: PackageCheck, hint: "Formules avec produits inclus et prix indicatif." },
+  advantages: { icon: BadgeCheck, hint: "Vos points forts en cartes à icônes." },
+};
+
+// Mirrors the ICONS map of components/cms/blocks.tsx (a server file, not importable here).
+const ITEM_ICONS: Record<(typeof FEATURE_ICONS)[number], LucideIcon> = { check: Check, shield: ShieldCheck, messages: MessagesSquare, truck: Truck, headset: Headset, star: Star, calendar: CalendarDays, sparkles: Sparkles };
+
+/** Returns a copy of `list` with the item at `from` moved to `to` (out-of-range moves are ignored). */
+function moveItem<T>(list: T[], from: number, to: number): T[] {
+  if (from === to || to < 0 || to >= list.length) return list;
+  const next = [...list];
+  next.splice(to, 0, next.splice(from, 1)[0]);
+  return next;
+}
+
+function BlockPicker({ open, onOpenChange, onPick }: { open: boolean; onOpenChange: (open: boolean) => void; onPick: (type: BlockType) => void }) {
+  const [q, setQ] = useState("");
+  const needle = q.trim().toLowerCase();
+  const types = (Object.keys(BLOCK_LABELS) as BlockType[]).filter((t) => !needle || `${BLOCK_LABELS[t]} ${BLOCK_META[t].hint}`.toLowerCase().includes(needle));
+  return (
+    <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) setQ(""); }}>
+      <DialogContent className="sm:max-w-3xl">
+        <DialogHeader>
+          <DialogTitle>Ajouter un bloc</DialogTitle>
+          <DialogDescription>Choisissez le type de section à insérer dans la page.</DialogDescription>
+        </DialogHeader>
+        <div className="relative">
+          <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" aria-hidden />
+          <Input type="search" autoFocus aria-label="Rechercher un type de bloc" placeholder="Rechercher (texte, produits, FAQ…)" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
+        </div>
+        {types.length === 0 ? (
+          <p className="text-muted-foreground py-8 text-center text-sm">Aucun type de bloc ne correspond.</p>
+        ) : (
+          <ul className="grid max-h-[60vh] gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+            {types.map((t) => {
+              const Icon = BLOCK_META[t].icon;
+              return (
+                <li key={t}>
+                  <button
+                    type="button"
+                    onClick={() => onPick(t)}
+                    className="group hover:border-brass/60 hover:bg-linen/50 focus-visible:ring-brass flex h-full w-full items-start gap-3 rounded-xl border bg-white p-3 text-left transition-[background-color,border-color,transform] duration-150 ease-out focus-visible:ring-2 focus-visible:outline-none active:scale-[0.98] motion-reduce:transition-none"
+                  >
+                    <span className="bg-linen text-brass-deep group-hover:bg-ink group-hover:text-brass grid size-9 shrink-0 place-items-center rounded-lg transition-colors duration-150"><Icon className="size-4" aria-hidden /></span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold">{BLOCK_LABELS[t]}</span>
+                      <span className="text-muted-foreground mt-0.5 block text-xs leading-5">{BLOCK_META[t].hint}</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Gap between two blocks that reveals an "insert here" button on hover or keyboard focus. */
+function InsertSlot({ onClick }: { onClick: () => void }) {
+  return (
+    <div className="group/slot relative flex h-4 items-center justify-center">
+      <span className="bg-brass/60 absolute inset-x-6 top-1/2 h-px opacity-0 transition-opacity duration-150 group-focus-within/slot:opacity-100 group-hover/slot:opacity-100" aria-hidden />
+      <button
+        type="button"
+        onClick={onClick}
+        className="border-brass/60 text-brass-deep focus-visible:ring-brass relative flex items-center gap-1 rounded-full border bg-white px-2.5 py-0.5 text-xs font-medium opacity-0 shadow-sm transition-[opacity,transform] duration-150 ease-out group-hover/slot:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none active:scale-[0.97] motion-reduce:transition-none"
+      >
+        <Plus className="size-3" aria-hidden /> Insérer ici
+      </button>
+    </div>
+  );
+}
+
+/** Small up/down/remove controls for one row of a repeatable list. */
+function RowActions({ index, count, label, onMove, onRemove }: { index: number; count: number; label: string; onMove: (to: number) => void; onRemove: () => void }) {
+  return (
+    <span className="flex shrink-0 items-center">
+      <Button type="button" variant="ghost" size="icon-sm" aria-label={`Monter ${label}`} disabled={index === 0} onClick={() => onMove(index - 1)}><ArrowUp /></Button>
+      <Button type="button" variant="ghost" size="icon-sm" aria-label={`Descendre ${label}`} disabled={index === count - 1} onClick={() => onMove(index + 1)}><ArrowDown /></Button>
+      <Button type="button" variant="ghost" size="icon-sm" aria-label={`Supprimer ${label}`} onClick={onRemove}><Trash2 /></Button>
+    </span>
+  );
+}
+
 function Thumb({ image }: { image: CmsImage }) {
   return (
     <span className="bg-linen relative block h-16 w-24 shrink-0 overflow-hidden rounded-md border">
@@ -218,16 +328,20 @@ function BlockFields({ block, onChange, errors, opts }: { block: Loose; onChange
             return (
               <fieldset key={f.key} className={`${wide} space-y-2`}>
                 <legend className="text-sm font-medium">{f.label}</legend>
-                {items.map((it, i) => (
-                  <div key={i} className="grid gap-2 sm:grid-cols-[1fr_2fr_9rem_auto]">
-                    <Input aria-label={`Élément ${i + 1} : titre`} placeholder="Titre" value={it.title} onChange={(e) => setItem(i, { title: e.target.value })} aria-invalid={!!errors(`${f.key}.${i}.title`)} />
-                    <Input aria-label={`Élément ${i + 1} : texte`} placeholder="Texte" value={it.text} onChange={(e) => setItem(i, { text: e.target.value })} />
-                    <select aria-label={`Élément ${i + 1} : icône`} value={it.icon} onChange={(e) => setItem(i, { icon: e.target.value })} className={selectCls}>
-                      {FEATURE_ICONS.map((icon) => <option key={icon} value={icon}>{icon}</option>)}
-                    </select>
-                    <Button type="button" variant="ghost" size="icon-sm" aria-label={`Supprimer l'élément ${i + 1}`} onClick={() => set(f.key, items.filter((_, j) => j !== i))}><Trash2 /></Button>
-                  </div>
-                ))}
+                {items.map((it, i) => {
+                  const ItemIcon = ITEM_ICONS[it.icon as keyof typeof ITEM_ICONS] ?? Check;
+                  return (
+                    <div key={i} className="bg-muted/40 grid items-center gap-2 rounded-lg border p-2 sm:grid-cols-[2.25rem_1fr_2fr_8rem_auto]">
+                      <span className="bg-ink text-brass hidden size-9 place-items-center rounded-lg sm:grid" aria-hidden><ItemIcon className="size-4" /></span>
+                      <Input aria-label={`Élément ${i + 1} : titre`} placeholder="Titre" value={it.title} onChange={(e) => setItem(i, { title: e.target.value })} aria-invalid={!!errors(`${f.key}.${i}.title`)} className="bg-white" />
+                      <Input aria-label={`Élément ${i + 1} : texte`} placeholder="Texte" value={it.text} onChange={(e) => setItem(i, { text: e.target.value })} className="bg-white" />
+                      <select aria-label={`Élément ${i + 1} : icône`} value={it.icon} onChange={(e) => setItem(i, { icon: e.target.value })} className={selectCls}>
+                        {FEATURE_ICONS.map((icon) => <option key={icon} value={icon}>{icon}</option>)}
+                      </select>
+                      <RowActions index={i} count={items.length} label={`l'élément ${i + 1}`} onMove={(to) => set(f.key, moveItem(items, i, to))} onRemove={() => set(f.key, items.filter((_, j) => j !== i))} />
+                    </div>
+                  );
+                })}
                 <Button type="button" variant="outline" size="sm" onClick={() => set(f.key, [...items, { title: "", text: "", icon: "check" }])}><Plus /> Ajouter un élément</Button>
                 {err && <p className="text-destructive text-sm">{err}</p>}
               </fieldset>
@@ -241,9 +355,9 @@ function BlockFields({ block, onChange, errors, opts }: { block: Loose; onChange
                 <legend className="text-sm font-medium">{f.label}</legend>
                 <ol className="space-y-1 text-sm">
                   {ids.map((id, i) => (
-                    <li key={id} className="flex items-center justify-between gap-2 rounded border px-2 py-1">
-                      {i + 1}. {name(id)}
-                      <Button type="button" variant="ghost" size="icon-sm" aria-label={`Retirer ${name(id)}`} onClick={() => set(f.key, ids.filter((x) => x !== id))}><X /></Button>
+                    <li key={id} className="flex items-center justify-between gap-2 rounded-lg border bg-white py-1 pr-1 pl-3">
+                      <span className="min-w-0 truncate"><span className="text-muted-foreground tabular-nums">{i + 1}.</span> {name(id)}</span>
+                      <RowActions index={i} count={ids.length} label={name(id)} onMove={(to) => set(f.key, moveItem(ids, i, to))} onRemove={() => set(f.key, ids.filter((x) => x !== id))} />
                     </li>
                   ))}
                 </ol>
@@ -353,9 +467,12 @@ export function PageEditor({ id, kind, isHome, initial, initialSlug, initialCate
   const [categoryId, setCategoryId] = useState(initialCategoryId ?? "");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
-  const [newType, setNewType] = useState<BlockType>("text");
   const [scheduleAt, setScheduleAt] = useState("");
-  const [addedId, setAddedId] = useState<string>();
+  const [openIds, setOpenIds] = useState<Set<string>>(new Set());
+  const [pickerAt, setPickerAt] = useState<number | null>(null);
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const [dragOver, setDragOver] = useState<number | null>(null);
+  const [armedId, setArmedId] = useState<string>();
 
   useEffect(() => {
     if (!dirty) return;
@@ -369,12 +486,23 @@ export function PageEditor({ id, kind, isHome, initial, initialSlug, initialCate
     setDirty(true);
   };
   const setBlocks = (blocks: Block[]) => patch({ blocks });
-  const move = (i: number, d: -1 | 1) => {
-    const next = [...content.blocks];
-    if (i + d < 0 || i + d >= next.length) return;
-    [next[i], next[i + d]] = [next[i + d], next[i]];
-    setBlocks(next);
+  const toggleOpen = (blockId: string, open: boolean) =>
+    setOpenIds((s) => {
+      if (s.has(blockId) === open) return s;
+      const next = new Set(s);
+      if (open) next.add(blockId);
+      else next.delete(blockId);
+      return next;
+    });
+  const insertAt = (at: number, block: Block) => {
+    setBlocks([...content.blocks.slice(0, at), block, ...content.blocks.slice(at)]);
+    toggleOpen(block.id, true);
   };
+  const duplicate = (i: number) => insertAt(i + 1, { ...structuredClone(content.blocks[i]), id: crypto.randomUUID().slice(0, 8), anchor: "" });
+  const updateBlock = (i: number, b: Block) => setBlocks(content.blocks.map((x, j) => (j === i ? b : x)));
+  const endDrag = () => { setDragFrom(null); setDragOver(null); setArmedId(undefined); };
+  const allOpen = content.blocks.length > 0 && content.blocks.every((b) => openIds.has(b.id));
+  const hiddenCount = content.blocks.filter((b) => b.hidden).length;
 
   async function save() {
     const result = await savePageDraft(id, { meta: { slug, category_id: categoryId || null }, content });
@@ -450,33 +578,108 @@ export function PageEditor({ id, kind, isHome, initial, initialSlug, initialCate
       </section>
 
       <section aria-labelledby="blocks-title" className="space-y-3">
-        <h2 id="blocks-title" className="font-sans text-base font-semibold">Blocs de la page ({content.blocks.length})</h2>
-        {content.blocks.length === 0 && <p className="text-muted-foreground rounded-lg border border-dashed bg-white p-6 text-center text-sm">Aucun bloc : ajoutez-en un ci-dessous.</p>}
-        {content.blocks.map((block, i) => (
-          <details key={block.id} open={blockHasError(i) || block.id === addedId || undefined} className="group rounded-lg border bg-white open:shadow-sm">
-            <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3">
-              <span className="text-muted-foreground w-6 text-sm">{i + 1}.</span>
-              <span className="font-medium">{BLOCK_LABELS[block.type]}</span>
-              <span className="text-muted-foreground truncate text-sm">{"title" in block && block.title ? `· ${block.title.replace(/\*/g, "")}` : ""}</span>
-              {blockHasError(i) && <span className="text-destructive text-sm">· à corriger</span>}
-              <span className="ml-auto flex gap-1" onClick={(e) => e.preventDefault()}>
-                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Monter le bloc ${i + 1}`} disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp /></Button>
-                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Descendre le bloc ${i + 1}`} disabled={i === content.blocks.length - 1} onClick={() => move(i, 1)}><ArrowDown /></Button>
-                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Supprimer le bloc ${i + 1}`} onClick={() => { if (confirm("Supprimer ce bloc ?")) setBlocks(content.blocks.filter((_, j) => j !== i)); }}><Trash2 className="text-destructive" /></Button>
-              </span>
-            </summary>
-            <div className="border-t p-4">
-              <BlockFields block={block as unknown as Loose} onChange={(b) => setBlocks(content.blocks.map((x, j) => (j === i ? (b as unknown as Block) : x)))} errors={blockErrors(i)} opts={opts} />
-            </div>
-          </details>
-        ))}
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed bg-white p-4">
-          <label htmlFor="new-block" className="text-sm font-medium">Ajouter un bloc</label>
-          <select id="new-block" value={newType} onChange={(e) => setNewType(e.target.value as BlockType)} className="border-input h-9 rounded-md border bg-white px-2 text-sm">
-            {(Object.keys(BLOCK_LABELS) as BlockType[]).map((t) => <option key={t} value={t}>{BLOCK_LABELS[t]}</option>)}
-          </select>
-          <Button type="button" variant="outline" onClick={() => { const block = emptyBlock(newType); setAddedId(block.id); setBlocks([...content.blocks, block]); }}><Plus /> Ajouter</Button>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 id="blocks-title" className="font-sans text-base font-semibold">Blocs de la page</h2>
+            <p className="text-muted-foreground text-sm">
+              {content.blocks.length} bloc{content.blocks.length > 1 ? "s" : ""}{hiddenCount > 0 && ` · ${hiddenCount} masqué${hiddenCount > 1 ? "s" : ""}`} · glissez la poignée pour réordonner
+            </p>
+          </div>
+          <div className="flex gap-2">
+            {content.blocks.length > 0 && (
+              <Button type="button" variant="ghost" size="sm" onClick={() => setOpenIds(allOpen ? new Set() : new Set(content.blocks.map((b) => b.id)))}>
+                {allOpen ? <><ChevronsDownUp /> Tout replier</> : <><ChevronsUpDown /> Tout déplier</>}
+              </Button>
+            )}
+            <Button type="button" size="sm" onClick={() => setPickerAt(content.blocks.length)}><Plus /> Ajouter un bloc</Button>
+          </div>
         </div>
+
+        {content.blocks.length === 0 && (
+          <button type="button" onClick={() => setPickerAt(0)} className="text-muted-foreground hover:border-brass/60 hover:text-foreground flex w-full flex-col items-center gap-2 rounded-xl border border-dashed bg-white p-10 text-sm transition-colors">
+            <span className="bg-linen text-brass-deep grid size-10 place-items-center rounded-full"><Plus className="size-5" aria-hidden /></span>
+            Aucun bloc pour l&apos;instant : ajoutez la première section de la page.
+          </button>
+        )}
+
+        <ol className="space-y-0">
+          {content.blocks.map((block, i) => {
+            const meta = BLOCK_META[block.type];
+            const Icon = meta.icon;
+            const hasError = blockHasError(i);
+            const title = "title" in block && block.title ? block.title.replace(/\*/g, "") : "";
+            return (
+              <li key={block.id}>
+                {i > 0 && <InsertSlot onClick={() => setPickerAt(i)} />}
+                <details
+                  open={hasError || openIds.has(block.id)}
+                  onToggle={(e) => toggleOpen(block.id, e.currentTarget.open)}
+                  draggable={armedId === block.id}
+                  onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; setDragFrom(i); }}
+                  onDragOver={(e) => { if (dragFrom === null) return; e.preventDefault(); setDragOver(i); }}
+                  onDrop={(e) => { e.preventDefault(); if (dragFrom !== null) setBlocks(moveItem(content.blocks, dragFrom, i)); endDrag(); }}
+                  onDragEnd={endDrag}
+                  className={cn(
+                    "group/block rounded-xl border bg-white transition-[box-shadow,border-color,opacity] duration-150 ease-out open:shadow-[0_8px_24px_rgba(27,24,18,0.06)]",
+                    hasError && "border-destructive/50 ring-destructive/20 ring-2",
+                    block.hidden && "border-dashed",
+                    dragFrom === i && "opacity-50",
+                    dragOver === i && dragFrom !== i && "border-brass ring-brass/30 ring-2",
+                  )}
+                >
+                  <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 rounded-xl sm:flex-nowrap px-3 py-2.5 select-none [&::-webkit-details-marker]:hidden">
+                    <span
+                      className="text-muted-foreground hover:text-foreground -ml-1 hidden cursor-grab touch-none rounded p-1 active:cursor-grabbing sm:block"
+                      onPointerDown={() => {
+                        setArmedId(block.id);
+                        // Disarm wherever the pointer is released, or the block stays draggable and breaks text selection in its fields.
+                        window.addEventListener("pointerup", () => setArmedId(undefined), { once: true });
+                      }}
+                      onClick={(e) => e.preventDefault()}
+                      aria-hidden
+                      title="Glisser pour déplacer"
+                    >
+                      <GripVertical className="size-4" />
+                    </span>
+                    <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", block.hidden ? "bg-muted text-muted-foreground" : "bg-ink text-brass")}><Icon className="size-4" aria-hidden /></span>
+                    <span className={cn("min-w-0 flex-1", block.hidden && "opacity-60")}>
+                      <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
+                        <span className="tabular-nums">{String(i + 1).padStart(2, "0")}</span>· {BLOCK_LABELS[block.type]}
+                      </span>
+                      <span className="block truncate text-sm font-medium">{title || <span className="text-muted-foreground italic">Sans titre</span>}</span>
+                    </span>
+                    {block.hidden && <span className="bg-muted text-muted-foreground hidden rounded-full px-2 py-0.5 text-xs font-medium sm:inline">Masqué</span>}
+                    {hasError && <span className="bg-destructive/10 text-destructive rounded-full px-2 py-0.5 text-xs font-medium">À corriger</span>}
+                    <span className="order-last flex w-full items-center justify-end gap-0.5 sm:order-none sm:w-auto" onClick={(e) => e.preventDefault()}>
+                      <Button type="button" variant="ghost" size="icon-sm" aria-label={block.hidden ? `Afficher le bloc ${i + 1} sur le site` : `Masquer le bloc ${i + 1} sur le site`} title={block.hidden ? "Afficher sur le site" : "Masquer sur le site"} onClick={() => updateBlock(i, { ...block, hidden: !block.hidden })}>{block.hidden ? <EyeOff /> : <Eye />}</Button>
+                      <Button type="button" variant="ghost" size="icon-sm" aria-label={`Dupliquer le bloc ${i + 1}`} title="Dupliquer" onClick={() => duplicate(i)}><Copy /></Button>
+                      <Button type="button" variant="ghost" size="icon-sm" aria-label={`Monter le bloc ${i + 1}`} title="Monter" disabled={i === 0} onClick={() => setBlocks(moveItem(content.blocks, i, i - 1))}><ArrowUp /></Button>
+                      <Button type="button" variant="ghost" size="icon-sm" aria-label={`Descendre le bloc ${i + 1}`} title="Descendre" disabled={i === content.blocks.length - 1} onClick={() => setBlocks(moveItem(content.blocks, i, i + 1))}><ArrowDown /></Button>
+                      <Button type="button" variant="ghost" size="icon-sm" aria-label={`Supprimer le bloc ${i + 1}`} title="Supprimer" onClick={() => { if (confirm("Supprimer ce bloc ?")) setBlocks(content.blocks.filter((_, j) => j !== i)); }}><Trash2 className="text-destructive" /></Button>
+                    </span>
+                    <ChevronDown className="text-muted-foreground size-4 shrink-0 transition-transform duration-200 ease-out group-open/block:rotate-180 motion-reduce:transition-none" aria-hidden />
+                  </summary>
+                  <div className="bg-muted/20 rounded-b-xl border-t p-4 sm:p-5">
+                    <p className="text-muted-foreground mb-4 text-xs">{meta.hint}{block.hidden && " Ce bloc est masqué : il n'apparaît pas sur le site."}</p>
+                    <BlockFields block={block as unknown as Loose} onChange={(b) => updateBlock(i, b as unknown as Block)} errors={blockErrors(i)} opts={opts} />
+                  </div>
+                </details>
+              </li>
+            );
+          })}
+        </ol>
+
+        {content.blocks.length > 0 && (
+          <button type="button" onClick={() => setPickerAt(content.blocks.length)} className="text-muted-foreground hover:border-brass/60 hover:text-foreground hover:bg-linen/40 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed bg-white p-4 text-sm font-medium transition-colors">
+            <Plus className="size-4" aria-hidden /> Ajouter un bloc à la fin
+          </button>
+        )}
+
+        <BlockPicker
+          open={pickerAt !== null}
+          onOpenChange={(o) => { if (!o) setPickerAt(null); }}
+          onPick={(type) => { insertAt(pickerAt ?? content.blocks.length, emptyBlock(type)); setPickerAt(null); }}
+        />
       </section>
     </div>
   );
