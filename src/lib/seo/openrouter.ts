@@ -146,7 +146,7 @@ export async function generateOpenRouterSeoSuggestions(
         { role: "user", content: JSON.stringify(facts) },
       ],
     }),
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(30000),
     cache: "no-store",
   });
 
