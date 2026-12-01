@@ -355,7 +355,8 @@ function BlockFields({ block, onChange, errors, opts }: { block: Loose; onChange
                     </li>
                   ))}
                 </ul>
-                <MediaPicker media={opts.media} onPick={(img) => set(f.key, [...list, img])} trigger={<Button type="button" variant="outline" size="sm"><Plus /> Ajouter une image</Button>} />
+                <MediaPicker media={opts.media} onPick={(img) => set(f.key, [...list, img])} trigger={<Button type="button" variant="outline" size="sm" disabled={list.length >= (block.type === "hero" ? 10 : 24)}><Plus /> Ajouter une image</Button>} />
+                {block.type === "hero" && <p className="text-muted-foreground text-xs">{list.length}/10 images sélectionnées.</p>}
                 {err && <p className="text-destructive text-sm">{err}</p>}
               </fieldset>
             );
