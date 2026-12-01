@@ -22,7 +22,7 @@ import { AiBlockDialog } from "./ai-block-dialog";
 import { MediaPicker, type MediaItem } from "./media-picker";
 
 type Loose = Record<string, unknown>;
-type Kind = "text" | "textarea" | "richtext" | "href" | "number" | "select" | "image" | "optionalImage" | "images" | "items" | "products" | "category" | "theme" | "deliveryAreas" | "packages";
+type Kind = "text" | "textarea" | "richtext" | "href" | "number" | "select" | "image" | "optionalImage" | "images" | "slides" | "items" | "products" | "category" | "theme" | "deliveryAreas" | "packages";
 type FieldDef = { key: string; label: string; kind: Kind; options?: [string, string][]; hint?: string; when?: (b: Loose) => boolean };
 
 export type EditorOptions = {
@@ -67,6 +67,12 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
   image: [
     { key: "image", label: "Image", kind: "image" },
     { key: "caption", label: "Légende", kind: "text" },
+  ],
+  slider: [
+    { key: "title", label: "Titre de section", kind: "text" },
+    { key: "autoplay", label: "Défilement automatique", kind: "select", options: [["true", "Activé"], ["false", "Désactivé"]] },
+    { key: "interval", label: "Intervalle (secondes)", kind: "number" },
+    { key: "slides", label: "Diapositives", kind: "slides" },
   ],
   gallery: [
     { key: "title", label: "Titre", kind: "text" },
@@ -164,6 +170,7 @@ const BLOCK_META: Record<BlockType, { icon: LucideIcon; hint: string }> = {
   text: { icon: Type, hint: "Paragraphes mis en forme, image facultative." },
   custom: { icon: Wand2, hint: "Texte et image sur fond classique, clair ou sombre." },
   image: { icon: ImageIcon, hint: "Une image pleine largeur avec légende." },
+  slider: { icon: GalleryHorizontal, hint: "Carrousel complet avec images, textes, boutons et défilement automatique." },
   gallery: { icon: GalleryHorizontal, hint: "Grille de photos." },
   cta: { icon: Megaphone, hint: "Bandeau sombre avec un bouton d'action." },
   faq: { icon: MessageCircleQuestion, hint: "Questions fréquentes d'un thème." },
@@ -300,7 +307,7 @@ function BlockFields({ block, onChange, errors, opts }: { block: Loose; onChange
       {[...FIELDS[block.type as BlockType], ANCHOR].filter((f) => !f.when || f.when(block)).map((f) => {
         const value = block[f.key];
         const err = errors(f.key);
-        const wide = ["textarea", "richtext", "image", "optionalImage", "images", "items", "products", "deliveryAreas", "packages"].includes(f.kind) ? "md:col-span-2" : undefined;
+        const wide = ["textarea", "richtext", "image", "optionalImage", "images", "slides", "items", "products", "deliveryAreas", "packages"].includes(f.kind) ? "md:col-span-2" : undefined;
         switch (f.kind) {
           case "image":
           case "optionalImage":
@@ -319,6 +326,32 @@ function BlockFields({ block, onChange, errors, opts }: { block: Loose; onChange
                   ))}
                 </ul>
                 <MediaPicker media={opts.media} onPick={(img) => set(f.key, [...list, img])} trigger={<Button type="button" variant="outline" size="sm"><Plus /> Ajouter une image</Button>} />
+                {err && <p className="text-destructive text-sm">{err}</p>}
+              </fieldset>
+            );
+          }
+          case "slides": {
+            const slides = (value as { image: CmsImage | null; title: string; text: string; cta_label: string; cta_href: string }[]) ?? [];
+            const updateSlide = (i: number, patch: object) => set(f.key, slides.map((slide, j) => j === i ? { ...slide, ...patch } : slide));
+            return (
+              <fieldset key={f.key} className={`${wide} space-y-3`}>
+                <legend className="text-sm font-medium">{f.label}</legend>
+                {slides.map((slide, i) => (
+                  <div key={i} className="space-y-3 rounded-xl border bg-white p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-semibold">Diapositive {i + 1}</p>
+                      <RowActions index={i} count={slides.length} label={`la diapositive ${i + 1}`} onMove={(to) => set(f.key, moveItem(slides, i, to))} onRemove={() => set(f.key, slides.filter((_, j) => j !== i))} />
+                    </div>
+                    <ImageField label="Image" value={slide.image} nullable={false} onChange={(image) => updateSlide(i, { image })} media={opts.media} error={errors(`${f.key}.${i}.image`)} />
+                    <Input aria-label={`Titre de la diapositive ${i + 1}`} placeholder="Titre" value={slide.title} onChange={(e) => updateSlide(i, { title: e.target.value })} />
+                    <Textarea aria-label={`Texte de la diapositive ${i + 1}`} placeholder="Texte de présentation" value={slide.text} onChange={(e) => updateSlide(i, { text: e.target.value })} />
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <Input aria-label="Texte du bouton" placeholder="Texte du bouton (facultatif)" value={slide.cta_label} onChange={(e) => updateSlide(i, { cta_label: e.target.value })} />
+                      <Input aria-label="Lien du bouton" placeholder="Lien du bouton" value={slide.cta_href} onChange={(e) => updateSlide(i, { cta_href: e.target.value })} />
+                    </div>
+                  </div>
+                ))}
+                <Button type="button" variant="outline" size="sm" disabled={slides.length >= 12} onClick={() => set(f.key, [...slides, { image: null, title: "", text: "", cta_label: "", cta_href: "" }])}><Plus /> Ajouter une diapositive</Button>
                 {err && <p className="text-destructive text-sm">{err}</p>}
               </fieldset>
             );
