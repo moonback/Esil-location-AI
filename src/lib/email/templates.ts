@@ -77,6 +77,7 @@ export type RequestSummary = {
   phone: string;
   event_type: string;
   event_address: string;
+  delivery_mode?: string;
   delivery_address: string | null;
   start_date: string;
   end_date: string;
@@ -84,6 +85,8 @@ export type RequestSummary = {
   estimated_total_cents: number;
   items: { product_name: string; quantity: number; line_total_cents: number }[];
 };
+
+export const DEPOT_PICKUP = "Retrait et retour au dépôt de Mantes-la-Ville";
 
 const period = (start: string, end: string) => `du ${frDate(start)} au ${frDate(end)}`;
 
@@ -99,7 +102,7 @@ export function adminNewRequestEmail(brand: Brand, r: RequestSummary, adminUrl: 
   const subject = `Nouvelle demande ${r.request_number} — ${r.first_name} ${r.last_name}`;
   const body = [
     p(`<strong>${escapeHtml(r.first_name)} ${escapeHtml(r.last_name)}</strong> — ${escapeHtml(r.email)} — ${escapeHtml(r.phone)}`),
-    p(`${escapeHtml(r.event_type)}, ${escapeHtml(period(r.start_date, r.end_date))}<br>Adresse : ${escapeHtml(r.event_address)}${r.delivery_address ? `<br>Livraison : ${escapeHtml(r.delivery_address)}` : ""}`),
+    p(`${escapeHtml(r.event_type)}, ${escapeHtml(period(r.start_date, r.end_date))}<br>Adresse : ${escapeHtml(r.event_address)}${r.delivery_mode === "pickup" ? `<br>${DEPOT_PICKUP}` : r.delivery_address ? `<br>Livraison : ${escapeHtml(r.delivery_address)}` : ""}`),
     linesTable(brand, r.items.map((i) => ({ label: i.product_name, quantity: i.quantity, amountCents: i.line_total_cents })), "Estimation", r.estimated_total_cents),
     r.comment ? p(`Commentaire : ${escapeHtml(r.comment)}`) : "",
     button(brand, adminUrl, "Ouvrir la demande"),
@@ -153,12 +156,12 @@ export function adminContactEmail(
 
 export function rentalConfirmedEmail(
   brand: Brand,
-  r: { rental_number: string; first_name: string; last_name?: string; start_date: string; end_date: string; delivery_address: string | null },
+  r: { rental_number: string; first_name: string; last_name?: string; start_date: string; end_date: string; delivery_mode?: string; delivery_address: string | null },
   items: { label: string; quantity: number }[],
   texts?: EmailTexts,
 ) {
   const list = items.map((i) => `<li>${escapeHtml(i.label)} × ${i.quantity}</li>`).join("");
-  const middle = `<ul style="${PARAGRAPH};padding-left:20px">${list}</ul>` + (r.delivery_address ? p(`Adresse : ${escapeHtml(r.delivery_address)}`) : "");
+  const middle = `<ul style="${PARAGRAPH};padding-left:20px">${list}</ul>` + (r.delivery_mode === "pickup" ? p(DEPOT_PICKUP) : r.delivery_address ? p(`Adresse : ${escapeHtml(r.delivery_address)}`) : "");
   return custom(brand, "rental_confirmed", texts, { prenom: r.first_name, nom: r.last_name ?? "", numero: r.rental_number, periode: period(r.start_date, r.end_date) }, middle);
 }
 

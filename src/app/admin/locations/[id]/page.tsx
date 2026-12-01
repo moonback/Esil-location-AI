@@ -8,7 +8,7 @@ import { RentalDetailsForm, RentalItemQuantity } from "@/components/admin/rental
 import { AdminHeader, DataTable, Panel } from "@/components/admin/ui";
 import { StatusBadge } from "@/components/product/status-badge";
 import { Button } from "@/components/ui/button";
-import { frDate } from "@/lib/email/templates";
+import { DEPOT_PICKUP, frDate } from "@/lib/email/templates";
 import { rentalNextStatuses, rentalStatus } from "@/lib/labels";
 import { createClient } from "@/lib/supabase/server";
 
@@ -84,6 +84,7 @@ export default async function AdminRentalPage({ params }: PageProps<"/admin/loca
             {editable && <p className="text-muted-foreground mt-3 text-xs">Toute augmentation de quantité ou modification de dates est revérifiée contre le stock engagé sur la période.</p>}
           </Panel>
           <Panel title="Détails" description="Informations logistiques et consignes de livraison.">
+            {rental.delivery_mode === "pickup" && <p className="mb-4 rounded-xl bg-[#f8f6f1] p-3 text-sm font-medium">{DEPOT_PICKUP}</p>}
             <RentalDetailsForm id={rental.id} datesEditable={editable} defaults={{ start_date: rental.start_date, end_date: rental.end_date, delivery_address: rental.delivery_address ?? "", notes: rental.notes ?? "" }} />
           </Panel>
           <Panel title="Mouvements de matériel" description="Traçabilité des sorties et retours de stock.">

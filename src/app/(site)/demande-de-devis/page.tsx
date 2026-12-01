@@ -29,6 +29,7 @@ export default async function QuoteRequestPage() {
             phone: p?.phone ?? "",
             event_type: "",
             event_address: "",
+            delivery_mode: "delivery",
             delivery_address: p?.address ?? "",
             comment: "",
           }}

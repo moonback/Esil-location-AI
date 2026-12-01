@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import type { z } from "zod";
@@ -14,9 +14,9 @@ import { Field } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { frDate } from "@/lib/email/templates";
+import { DEPOT_PICKUP, frDate } from "@/lib/email/templates";
 import { formatEuros, lineTotalCents } from "@/lib/pricing";
-import { DEPOT_PICKUP, quoteRequestContactSchema } from "@/lib/validation";
+import { quoteRequestContactSchema } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 
 type Contact = z.infer<typeof quoteRequestContactSchema>;
@@ -25,7 +25,7 @@ const STEPS = ["Panier et dates", "Coordonnées", "Événement", "Récapitulatif
 const STEP_FIELDS: (keyof Contact)[][] = [
   [],
   ["first_name", "last_name", "email", "phone"],
-  ["event_type", "event_address", "delivery_address", "comment"],
+  ["event_type", "event_address", "delivery_mode", "delivery_address", "comment"],
   [],
 ];
 const EVENT_TYPES = ["Mariage", "Anniversaire", "Séminaire", "Soirée d'entreprise", "Salon / exposition", "Cérémonie", "Fête privée"];
@@ -36,14 +36,10 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
   const [step, setStep] = useState(0);
   const [pending, startTransition] = useTransition();
   const form = useForm<Contact>({ resolver: zodResolver(quoteRequestContactSchema), defaultValues: defaults, mode: "onTouched" });
-  const { register, formState, getValues, setError, setValue } = form;
+  const { register, formState, getValues, setError, setValue, control } = form;
   const e = formState.errors;
-  const [pickup, setPickup] = useState(defaults.delivery_address === DEPOT_PICKUP);
-
-  function choosePickup(value: boolean) {
-    setPickup(value);
-    setValue("delivery_address", value ? DEPOT_PICKUP : defaults.delivery_address === DEPOT_PICKUP ? "" : defaults.delivery_address);
-  }
+  const pickup = useWatch({ control, name: "delivery_mode" }) === "pickup";
+  const choosePickup = (value: boolean) => setValue("delivery_mode", value ? "pickup" : "delivery");
 
   if (cart.items.length === 0) {
     return (

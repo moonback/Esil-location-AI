@@ -9,7 +9,7 @@ import { NoteForm } from "@/components/admin/note-form";
 import { AdminHeader, DataTable, Panel } from "@/components/admin/ui";
 import { StatusBadge } from "@/components/product/status-badge";
 import { Button } from "@/components/ui/button";
-import { frDate } from "@/lib/email/templates";
+import { DEPOT_PICKUP, frDate } from "@/lib/email/templates";
 import { requestStatus } from "@/lib/labels";
 import { formatEuros } from "@/lib/pricing";
 import { createClient } from "@/lib/supabase/server";
@@ -123,7 +123,7 @@ export default async function AdminRequestPage({ params }: PageProps<"/admin/dem
               <div><dt className="text-muted-foreground">Type</dt><dd>{r.event_type}</dd></div>
               <div><dt className="text-muted-foreground">Dates</dt><dd>du {frDate(r.start_date)} au {frDate(r.end_date)}</dd></div>
               <div><dt className="text-muted-foreground">Adresse</dt><dd>{r.event_address}</dd></div>
-              {r.delivery_address && <div><dt className="text-muted-foreground">Livraison</dt><dd>{r.delivery_address}</dd></div>}
+              {r.delivery_mode === "pickup" ? <div><dt className="text-muted-foreground">Retrait</dt><dd>{DEPOT_PICKUP}</dd></div> : r.delivery_address && <div><dt className="text-muted-foreground">Livraison</dt><dd>{r.delivery_address}</dd></div>}
               {r.comment && <div><dt className="text-muted-foreground">Commentaire</dt><dd className="whitespace-pre-line">{r.comment}</dd></div>}
             </dl>
           </Panel>

@@ -23,7 +23,7 @@ export async function loadQuoteByToken(client: Client, token: string): Promise<Q
 export async function loadQuoteById(client: Client, id: string) {
   const { data: quote } = await client
     .from("quotes")
-    .select("*, quote_items_pricing(*), quote_requests(request_number, first_name, last_name, email, phone, event_type, event_address, delivery_address)")
+    .select("*, quote_items_pricing(*), quote_requests(request_number, first_name, last_name, email, phone, event_type, event_address, delivery_mode, delivery_address)")
     .eq("id", id)
     .order("sort_order", { referencedTable: "quote_items_pricing" })
     .maybeSingle();

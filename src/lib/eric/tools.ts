@@ -166,14 +166,14 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
       return {resultats:(data??[]).map(x=>({numero:x.quote_number,client:names.get(x.quote_request_id)??"Client",statut:x.status,du:x.start_date,au:x.end_date,validite:x.valid_until,montant:euros(Number(x.total_cents))}))};
     }
     case "rechercher_location": {
-      let q=db.from("rentals").select("rental_number,quote_request_id,status,start_date,end_date,delivery_address").order("start_date").limit(10);
+      let q=db.from("rentals").select("rental_number,quote_request_id,status,start_date,end_date,delivery_mode,delivery_address").order("start_date").limit(10);
       if(args.statut)q=q.eq("status",args.statut as Database["public"]["Enums"]["rental_status"]);
       if(args.requete)q=q.ilike("rental_number",`%${cleanLike(args.requete)}%`);
       const {data,error}=await q;if(error)return {erreur:"Recherche des locations impossible."};
       const ids=[...new Set((data??[]).map(x=>x.quote_request_id))];
       const {data:clients}=ids.length?await db.from("quote_requests").select("id,first_name,last_name").in("id",ids):{data:[]};
       const names=new Map((clients??[]).map(c=>[c.id,fullName(c.first_name,c.last_name)]));
-      return {resultats:(data??[]).map(x=>({numero:x.rental_number,client:names.get(x.quote_request_id)??"Client",statut:x.status,du:x.start_date,au:x.end_date,adresseLivraison:x.delivery_address}))};
+      return {resultats:(data??[]).map(x=>({numero:x.rental_number,client:names.get(x.quote_request_id)??"Client",statut:x.status,du:x.start_date,au:x.end_date,mode:x.delivery_mode==="pickup"?"retrait au dépôt de Mantes-la-Ville":"livraison",adresseLivraison:x.delivery_address}))};
     }
     case "planning_locations": {
       if(args.fin!<args.debut!)return {erreur:"La date de fin précède la date de début."};

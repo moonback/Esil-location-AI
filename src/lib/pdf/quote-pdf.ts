@@ -1,6 +1,6 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
 import { z } from "zod";
-import { frDate } from "@/lib/email/templates";
+import { DEPOT_PICKUP, frDate } from "@/lib/email/templates";
 import { formatEuros } from "@/lib/pricing";
 import { readTheme } from "@/lib/theme";
 
@@ -41,6 +41,7 @@ export type QuotePdfData = {
     phone: string;
     event_type: string;
     event_address: string;
+    delivery_mode?: string;
     delivery_address: string | null;
   };
   company: {
@@ -194,7 +195,7 @@ export async function renderQuotePdf(data: QuotePdfData): Promise<Uint8Array> {
   const eventLines = [
     cl.event_type,
     ...wrap(clean(cl.event_address), regular, 10, width / 2),
-    ...(cl.delivery_address ? wrap(clean(`Livraison : ${cl.delivery_address}`), regular, 10, width / 2) : []),
+    ...(cl.delivery_mode === "pickup" ? wrap(DEPOT_PICKUP, regular, 10, width / 2) : cl.delivery_address ? wrap(clean(`Livraison : ${cl.delivery_address}`), regular, 10, width / 2) : []),
   ];
   for (const line of eventLines) {
     text(line, col2, 10);

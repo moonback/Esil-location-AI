@@ -9,7 +9,7 @@ import { QuoteEditor } from "@/components/admin/quote-editor";
 import { AdminHeader, Panel } from "@/components/admin/ui";
 import { StatusBadge } from "@/components/product/status-badge";
 import { Button } from "@/components/ui/button";
-import { frDate } from "@/lib/email/templates";
+import { DEPOT_PICKUP, frDate } from "@/lib/email/templates";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Devis" };
@@ -21,7 +21,7 @@ export default async function AdminQuotePage({ params }: PageProps<"/admin/devis
   const [{ data: quote }, { data: products }] = await Promise.all([
     db
       .from("quotes")
-      .select("*, quote_items_pricing(*), quote_requests(id, request_number, first_name, last_name, email, phone, event_type, event_address, delivery_address), rentals(id, rental_number)")
+      .select("*, quote_items_pricing(*), quote_requests(id, request_number, first_name, last_name, email, phone, event_type, event_address, delivery_mode, delivery_address), rentals(id, rental_number)")
       .eq("id", id)
       .order("sort_order", { referencedTable: "quote_items_pricing" })
       .maybeSingle(),
@@ -98,7 +98,7 @@ export default async function AdminQuotePage({ params }: PageProps<"/admin/devis
           </Panel>
           <Panel title="Client">
             <p className="rounded-xl bg-[#f8f6f1] p-4 text-sm leading-7">{r.first_name} {r.last_name}<br />{r.email}<br />{r.phone}</p>
-            <p className="text-muted-foreground mt-2 text-sm">{r.event_type} — {r.delivery_address ?? r.event_address}</p>
+            <p className="text-muted-foreground mt-2 text-sm">{r.event_type} — {r.delivery_mode === "pickup" ? DEPOT_PICKUP : r.delivery_address ?? r.event_address}</p>
             <Button asChild size="sm" variant="outline" className="mt-3"><Link href={`/admin/demandes/${r.id}`}>Voir la demande</Link></Button>
           </Panel>
           <Panel title="Historique"><AuditTrail table="quotes" recordId={quote.id} /></Panel>

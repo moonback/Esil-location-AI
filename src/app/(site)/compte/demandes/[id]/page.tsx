@@ -5,7 +5,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/product/status-badge";
 import { requireUser } from "@/lib/auth";
-import { frDate } from "@/lib/email/templates";
+import { DEPOT_PICKUP, frDate } from "@/lib/email/templates";
 import { formatEuros } from "@/lib/pricing";
 import { createClient } from "@/lib/supabase/server";
 
@@ -34,7 +34,7 @@ export default async function MyRequestPage({ params }: { params: Promise<{ id: 
         <div><dt className="text-muted-foreground">Période</dt><dd>du {frDate(r.start_date)} au {frDate(r.end_date)}</dd></div>
         <div><dt className="text-muted-foreground">Événement</dt><dd>{r.event_type}</dd></div>
         <div><dt className="text-muted-foreground">Adresse</dt><dd>{r.event_address}</dd></div>
-        {r.delivery_address && <div><dt className="text-muted-foreground">Livraison</dt><dd>{r.delivery_address}</dd></div>}
+        {r.delivery_mode === "pickup" ? <div><dt className="text-muted-foreground">Retrait</dt><dd>{DEPOT_PICKUP}</dd></div> : r.delivery_address && <div><dt className="text-muted-foreground">Livraison</dt><dd>{r.delivery_address}</dd></div>}
         {r.comment && <div className="sm:col-span-2"><dt className="text-muted-foreground">Commentaire</dt><dd className="whitespace-pre-line">{r.comment}</dd></div>}
       </dl>
 

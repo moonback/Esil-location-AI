@@ -22,6 +22,7 @@ export async function submitQuoteRequest(input: unknown): Promise<ActionResult<{
     p_phone: v.phone,
     p_event_type: v.event_type,
     p_event_address: v.event_address,
+    p_delivery_mode: v.delivery_mode,
     p_delivery_address: v.delivery_address,
     p_start_date: v.start_date,
     p_end_date: v.end_date,
