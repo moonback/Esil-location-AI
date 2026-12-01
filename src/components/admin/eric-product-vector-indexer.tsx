@@ -10,9 +10,18 @@ export function EricProductVectorIndexer({ stats }: { stats: { products: number;
   const [progress, setProgress] = useState(stats);
   const [running, startTransition] = useTransition();
 
-  function startIndexing() {
+  function startIndexing(rebuild = false) {
     startTransition(async () => {
       let remaining = progress.pending;
+      if (rebuild) {
+        const queued = await queueAllProductEmbeddings();
+        if (!queued.ok) {
+          toast.error(queued.error ?? "Impossible de préparer la reconstruction.");
+          return;
+        }
+        remaining = queued.pending ?? 0;
+        setProgress(current => ({ ...current, pending: remaining }));
+      }
       let totalProcessed = 0;
       let totalFailed = 0;
       let safety = 0;
