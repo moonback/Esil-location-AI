@@ -87,7 +87,7 @@ export async function executeSeoAudit(
       const maxRequestCostUsd = await estimateOpenRouterRequestMaxCostUsd(settings.openrouter_model);
       if (maxRequestCostUsd !== null) maxRequestCostEur = maxRequestCostUsd * usdToEurRate;
     }
-    const maxAiCallsPerRun = 5;
+    const maxAiCallsPerRun = 3;
     let aiCallsThisRun = 0;
     let budgetBlocked = Boolean(process.env.OPENROUTER_API_KEY) &&
       (maxRequestCostEur === null || monthlySpendEur + maxRequestCostEur > monthlyBudgetEur);
