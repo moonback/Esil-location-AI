@@ -85,7 +85,7 @@ export function MediaLibrary({ media }: { media: MediaAsset[] }) {
           data.append("alt", alt);
           data.append("folder", folder);
           start(async () => {
-            const result = f.type === "video/mp4" ? await uploadVideo(data) : await uploadMedia(data);
+            const result = f.type === "video/mp4" || f.name.toLowerCase().endsWith(".mp4") ? await uploadVideo(data) : await uploadMedia(data);
             if (!result.ok) {
               setError(result.fieldErrors?.alt ?? result.error);
               return;
