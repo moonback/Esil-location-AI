@@ -32,7 +32,7 @@ export function HeroMedia({ images, video, autoplay, interval, priority = false 
 
   return (
     <>
-      <div className="absolute inset-0 -z-20 overflow-hidden bg-ink" aria-label="Médias du bandeau principal">
+      <div className="absolute inset-0 -z-20 overflow-hidden bg-ink" role="group" aria-label="Médias du bandeau principal">
       {images.map((image, index) => <div key={image.url + index} className={"absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none " + (active === index ? "opacity-60" : "opacity-0")}>
         <Image src={image.url} alt={image.alt} fill sizes="100vw" priority={priority && index === 0} className="object-cover" style={{ objectPosition: image.focus }} />
       </div>)}
