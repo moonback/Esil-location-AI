@@ -6,7 +6,7 @@ import { requireAdmin } from "@/lib/auth";
 import { fail, type ActionResult } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
 
-const modelSchema = z.string().trim().min(3).max(160).regex(/^[a-zA-Z0-9._/-]+$/, "Identifiant de modèle OpenRouter invalide.");
+const modelSchema = z.string().trim().min(3).max(160).regex(/^[a-zA-Z0-9._:/-]+$/, "Identifiant de modèle OpenRouter invalide.");
 
 export async function saveSeoModel(formData: FormData): Promise<ActionResult> {
   const { user } = await requireAdmin();
