@@ -44,7 +44,7 @@ describe("page content schema", () => {
   });
 
   it("gives every block type valid defaults, except pictures that still need an image", () => {
-    const types: BlockType[] = ["hero", "text", "custom", "cta", "faq", "products", "categories", "features", "testimonials"];
+    const types: BlockType[] = ["hero", "text", "custom", "cta", "faq", "products", "categories", "features", "testimonials", "beforeAfter", "thematic", "process", "services"];
     for (const type of types) expect(blockSchema.safeParse(emptyBlock(type)).success, type).toBe(true);
     expect(blockSchema.safeParse(emptyBlock("image")).success).toBe(false);
   });
