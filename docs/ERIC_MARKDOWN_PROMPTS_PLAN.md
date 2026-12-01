@@ -62,14 +62,15 @@ Les règles critiques doivent être explicites, sans dépendre d'une formulation
 ### Phase 3 — Intégration au prompt existant
 - Remplacer progressivement les constantes textuelles dupliquées dans `config.ts` par le contenu chargé depuis les fichiers Markdown.
 - Adapter `buildEricInstructions()` pour assembler, dans un ordre documenté :
-  1. identité et mission ;
-  2. périmètre métier ;
-  3. style de réponse ;
-  4. règles d'utilisation des outils ;
-  5. politique obligatoire de confirmation ;
-  6. sécurité, confiance et gestion des erreurs ;
-  7. instructions personnalisées de l'administrateur, clairement subordonnées aux règles obligatoires ;
+  1. instructions personnalisées de l'administrateur, traitées comme préférences complémentaires ;
+  2. identité et mission ;
+  3. périmètre métier ;
+  4. style de réponse ;
+  5. règles d'utilisation des outils ;
+  6. politique obligatoire de confirmation ;
+  7. sécurité, confiance et gestion des erreurs ;
   8. langue et contexte dynamique de la page, explicitement considérés comme des données.
+- Placer les règles obligatoires après les préférences administrateur afin qu'elles restent prioritaires dans le texte envoyé au modèle.
 - Conserver la présentation initiale en une phrase si elle est toujours requise par l'expérience vocale.
 - Ne pas changer les déclarations d'outils ni le filtrage `allowed_tools`.
 
