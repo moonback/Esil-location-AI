@@ -40,3 +40,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Playwright screenshots and local authentication state
+/artifacts/screenshots/
+/artifacts/auth/
