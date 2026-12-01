@@ -39,7 +39,7 @@ export default async function AdminTestimonialsPage() {
         description="Seuls les témoignages publiés avec l'accord daté du client apparaissent dans les blocs « Témoignages »."
         actions={<RecordDialog title="Nouveau témoignage" fields={fields} defaults={defaults()} action={saveTestimonial.bind(null, null)} trigger={<Button><Plus /> Ajouter un témoignage</Button>} />}
       />
-      <Panel>
+      <Panel title="Avis clients" description="Vérifiez le consentement et le statut de publication avant toute mise en ligne.">
         <DataTable head={["Client", "Témoignage", "Note", "Accord", "Statut", "Actions"]} empty={list.length ? undefined : "Aucun témoignage."}>
           {list.map((t) => (
             <tr key={t.id}>
