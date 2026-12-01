@@ -826,13 +826,34 @@ npm run screenshots -- --base-url "https://staging.exemple.fr" --output "artifac
 
 Les mêmes paramètres peuvent être fournis via les variables d'environnement `SCREENSHOT_BASE_URL`, `SCREENSHOT_OUTPUT` et `SCREENSHOT_ROUTES`.
 
-Pour les pages nécessitant une authentification, fournir un état de session Playwright au format `storageState` :
+### Capturer les pages qui nécessitent une connexion
+
+Le script peut ouvrir Chromium pour te laisser te connecter manuellement avant de lancer les captures :
 
 ```bash
-npm run screenshots -- --storage-state "./playwright/.auth/admin.json"
+npm run screenshots -- --login
 ```
 
-La variable d'environnement équivalente est `SCREENSHOT_STORAGE_STATE`. Le fichier d'état de session contient des informations sensibles : ne pas le committer ni le partager.
+1. Une fenêtre Chromium s'ouvre sur la page de connexion.
+2. Connecte-toi avec ton compte ESIL-LOCATION.
+3. Ferme la fenêtre Chromium (et l'inspecteur Playwright) pour terminer la phase de connexion.
+4. Le script enregistre la session dans `artifacts/auth/storage-state.json`, puis capture les routes avec cette session.
+
+Pour réutiliser une session déjà enregistrée sans te reconnecter :
+
+```bash
+npm run screenshots -- --storage-state "artifacts/auth/storage-state.json"
+```
+
+Pour enregistrer des sessions distinctes, par exemple un compte client et un compte administrateur, indique un chemin différent à chaque connexion :
+
+```bash
+npm run screenshots -- --login --storage-state "artifacts/auth/client.json"
+npm run screenshots -- --login --storage-state "artifacts/auth/admin.json"
+npm run screenshots -- --storage-state "artifacts/auth/admin.json"
+```
+
+Utilise un compte ayant réellement les droits sur les pages visées : un compte client ne peut pas accéder aux pages d'administration. Le script ne contourne pas les autorisations de l'application. La variable d'environnement équivalente est `SCREENSHOT_STORAGE_STATE`. Les fichiers de session sont ignorés par Git ; ils contiennent des cookies et jetons sensibles, ne les commite pas et ne les partage pas.
 
 Le script utilise Chromium, capture chaque route en pleine hauteur et signale les routes en échec avec un code de sortie non nul. Les pages dynamiques nécessitant un identifiant réel doivent être ajoutées explicitement avec `--routes`. Les captures ne remplacent pas les tests fonctionnels et doivent être générées contre un environnement de test approprié.
 

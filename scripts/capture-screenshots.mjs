@@ -26,13 +26,36 @@ function readOption(name, fallback) {
 const baseUrl = (readOption("--base-url", process.env.SCREENSHOT_BASE_URL) || "http://localhost:3000").replace(/\/$/, "");
 const outputDir = resolve(readOption("--output", process.env.SCREENSHOT_OUTPUT) || "artifacts/screenshots");
 const extraRoutes = readOption("--routes", process.env.SCREENSHOT_ROUTES) || "";
-const storageState = readOption("--storage-state", process.env.SCREENSHOT_STORAGE_STATE);
+const login = process.argv.includes("--login");
+const defaultStorageState = "artifacts/auth/storage-state.json";
+const storageState = readOption("--storage-state", process.env.SCREENSHOT_STORAGE_STATE)
+  || (login ? defaultStorageState : undefined);
 const routes = [...new Set([
   ...DEFAULT_ROUTES,
   ...extraRoutes.split(/[\s,]+/).filter(Boolean),
 ].map((route) => route.startsWith("/") ? route : `/${route}`))];
 
 mkdirSync(outputDir, { recursive: true });
+
+if (login) {
+  const statePath = resolve(storageState);
+  mkdirSync(resolve(statePath, ".."), { recursive: true });
+  console.log("\nUne fenêtre Chromium va s'ouvrir.");
+  console.log("Connecte-toi avec le compte à utiliser pour les captures, puis ferme la fenêtre du navigateur.");
+
+  const loginResult = spawnSync("npx", [
+    "--yes", "playwright", "codegen",
+    "--browser", "chromium",
+    "--save-storage", statePath,
+    `${baseUrl}/connexion`,
+  ], { stdio: "inherit", shell: process.platform === "win32" });
+
+  if (loginResult.status !== 0) {
+    console.error("La phase de connexion a échoué ; aucune capture n'a été lancée.");
+    process.exit(loginResult.status || 1);
+  }
+  console.log("Session enregistrée localement. Début des captures...");
+}
 
 console.log(`Captures de ${routes.length} routes depuis ${baseUrl}`);
 console.log(`Dossier de sortie : ${outputDir}`);
