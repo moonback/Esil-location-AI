@@ -61,7 +61,7 @@ export default async function AdminDashboard() {
         <StatCard icon={<CalendarClock className="size-6" />} label="Locations en cours" value={count(ongoing)} />
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[1.4fr_1fr]">
+      <div className="mt-7 grid gap-5 xl:grid-cols-[1.4fr_1fr]">
         <Panel title="Évolution des demandes (6 derniers mois)">
           <LineChart points={points} caption="Nombre de demandes de devis par mois sur les six derniers mois" />
         </Panel>
@@ -70,7 +70,7 @@ export default async function AdminDashboard() {
         </Panel>
       </div>
 
-      <Panel title="Dernières demandes" className="mt-6" actions={<Button asChild size="sm"><Link href="/admin/demandes">Voir toutes les demandes</Link></Button>}>
+      <Panel title="Dernières demandes" className="mt-7" actions={<Button asChild size="sm"><Link href="/admin/demandes">Voir toutes les demandes</Link></Button>}>
         <DataTable head={["Numéro", "Client", "Date", "Estimation", "Statut"]} empty={recent.data?.length ? undefined : "Aucune demande pour le moment."}>
           {(recent.data ?? []).map((r) => (
             <tr key={r.id}>
