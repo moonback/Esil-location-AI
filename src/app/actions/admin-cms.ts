@@ -228,7 +228,7 @@ export async function deleteMedia(id: string): Promise<ActionResult> {
   if (!uuid.safeParse(id).success) return bad("Média");
   const { data: media } = await db.from("media").select("storage_path").eq("id", id).single();
   if (!media) return { ok: false, error: "Média introuvable." };
-  // Pages keep a copy of the image URL: refuse to break a draft, a live page or its history.
+  // Pages keep a copy of the media URL: refuse to break a draft, a live page or its history.
   // shortcut: scans every page and version in memory, fine for hundreds of rows; move to SQL if versions reach tens of thousands.
   const [{ data: pages }, { data: versions }] = await Promise.all([db.from("pages").select("draft"), db.from("page_versions").select("content")]);
   const used = [...(pages ?? []).map((p) => p.draft), ...(versions ?? []).map((v) => v.content)].some((c) => JSON.stringify(c).includes(media.storage_path));
