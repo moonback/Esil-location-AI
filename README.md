@@ -269,13 +269,13 @@ Les outils sont organisés par catégories et leur accès peut être configuré 
 
 L'outil `chercher_produit` utilise une recherche hybride **vectorielle + textuelle** pour retrouver le matériel à partir d'un besoin, d'un usage, de synonymes ou de caractéristiques, même lorsque la demande ne reprend pas le nom exact du produit.
 
-- Les embeddings sont générés avec Gemini `gemini-embedding-001` (768 dimensions) et stockés dans Supabase avec `pgvector`.
+- Les embeddings sont générés via l'API OpenRouter avec le modèle d'embeddings choisi dans `/admin/eric`, puis stockés en 768 dimensions dans Supabase avec `pgvector`.
 - Les recherches combinent similarité vectorielle, recherche plein texte en français et correspondance exacte du nom.
 - Les changements de nom, description, caractéristiques, catégorie ou visibilité alimentent automatiquement une file d'indexation.
-- La page `/admin/eric` affiche le nombre de produits indexés et en attente et permet de lancer le traitement par lots.
+- La page `/admin/eric` affiche le nombre de produits indexés et en attente, permet de choisir parmi les modèles d'embeddings OpenRouter disponibles et de lancer le traitement par lots. Le modèle est testé en 768 dimensions avant activation ; son changement vide l'ancien index et met tous les produits en attente de réindexation.
 - La recherche vectorielle ne remplace jamais le contrôle métier de disponibilité : Eric doit appeler `disponibilite` pour confirmer les quantités sur une période.
 
-Migration : `20261201000023_product_vector_search.sql`. La clé serveur `GEMINI_API_KEY` existante est réutilisée ; aucune clé supplémentaire n'est requise.
+Migrations : `20261201000023_product_vector_search.sql` et `20261201000024_openrouter_product_embeddings.sql`. La clé serveur `OPENROUTER_API_KEY` est requise pour lister les modèles et générer les embeddings. `GEMINI_API_KEY` reste utilisée séparément par Eric Live.
 - **Administration** : `resume_tableau_de_bord`, `guide_admin`, `etat_seo`.
 - **Demandes et devis** : `rechercher_demande`, `rechercher_devis`.
 - **Locations et stocks** : `rechercher_location`, `planning_locations`, `historique_stock`.
@@ -556,7 +556,7 @@ Les migrations sont appliquées dans l'ordre chronologique :
 | `20261201000020_eric_create_quote_draft.sql` | Création atomique d'un devis brouillon après approbation |
 | `20261201000021_eric_approval_tools.sql` | Activation des outils de proposition dans les réglages d'Eric |
 | `20261201000022_eric_secure_approval_rpcs.sql` | Transitions sécurisées de la file d'approbation par RPC |
-| `20261201000023_product_vector_search.sql` | Embeddings produits, file d'indexation, pgvector et recherche hybride |
+| `20261201000023_product_vector_search.sql` | Embeddings produits, file d'indexation, pgvector et recherche hybride |\n| `20261201000024_openrouter_product_embeddings.sql` | Configuration du modèle OpenRouter, purge et réindexation des vecteurs existants |
 
 Une migration déjà appliquée ne doit pas être modifiée rétroactivement sur un environnement partagé : ajouter une nouvelle migration pour toute évolution du schéma.
 
@@ -729,7 +729,7 @@ Toutes les variables attendues sont documentées dans `.env.example`.
 | `RESEND_API_KEY` | Pour l'envoi email en production | Serveur uniquement | Clé API Resend |
 | `EMAIL_FROM` | Pour l'envoi email en production | Serveur uniquement | Expéditeur sur un domaine vérifié dans Resend |
 | `ADMIN_NOTIFICATION_EMAIL` | Facultatif | Serveur uniquement | Destinataire de secours des notifications administrateur si aucun destinataire n'est défini dans les paramètres |
-| `OPENROUTER_API_KEY` | Facultatif | Serveur uniquement | Active la génération IA du module SEO ; sans clé, l'audit reste déterministe |
+| `OPENROUTER_API_KEY` | Requise pour les embeddings produits et facultative pour l'IA SEO | Serveur uniquement | Liste les modèles d'embeddings disponibles et génère les vecteurs produits ; active aussi la génération IA du module SEO |
 | `CRON_SECRET` | Pour l'audit SEO quotidien | Serveur uniquement | Secret long et aléatoire partagé entre les fonctions Netlify et `/api/cron/seo` |
 | `GEMINI_API_KEY` | Pour l'assistant vocal Eric | Serveur uniquement | Clé Google AI Studio ; sert uniquement à créer des jetons éphémères |
 
