@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { frDate } from "@/lib/email/templates";
 import { formatEuros, lineTotalCents } from "@/lib/pricing";
-import { quoteRequestContactSchema } from "@/lib/validation";
+import { DEPOT_PICKUP, quoteRequestContactSchema } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 
 type Contact = z.infer<typeof quoteRequestContactSchema>;
@@ -36,8 +36,14 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
   const [step, setStep] = useState(0);
   const [pending, startTransition] = useTransition();
   const form = useForm<Contact>({ resolver: zodResolver(quoteRequestContactSchema), defaultValues: defaults, mode: "onTouched" });
-  const { register, formState, getValues, setError } = form;
+  const { register, formState, getValues, setError, setValue } = form;
   const e = formState.errors;
+  const [pickup, setPickup] = useState(defaults.delivery_address === DEPOT_PICKUP);
+
+  function choosePickup(value: boolean) {
+    setPickup(value);
+    setValue("delivery_address", value ? DEPOT_PICKUP : defaults.delivery_address === DEPOT_PICKUP ? "" : defaults.delivery_address);
+  }
 
   if (cart.items.length === 0) {
     return (
@@ -147,10 +153,33 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
               {EVENT_TYPES.map((t) => <option key={t} value={t} />)}
             </datalist>
             <Field label="Adresse de l'événement" error={e.event_address?.message}><Input autoComplete="street-address" {...register("event_address")} /></Field>
-            <Field label="Adresse de livraison" optional hint="Si différente de l'adresse de l'événement." error={e.delivery_address?.message}>
-              <Input {...register("delivery_address")} />
-            </Field>
-            <Field label="Commentaire" optional hint="Horaires de livraison, accès, contraintes particulières…" error={e.comment?.message}>
+            <fieldset className="grid gap-3">
+              <legend className="mb-2 text-sm font-medium">Livraison ou retrait</legend>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {([
+                  [false, "Livraison", "Nous livrons et reprenons le matériel sur place."],
+                  [true, "Retrait au dépôt", "Retrait et retour au dépôt de Mantes-la-Ville, sans frais de livraison."],
+                ] as const).map(([value, title, desc]) => (
+                  <label
+                    key={title}
+                    className={cn(
+                      "cursor-pointer rounded-xl border p-4 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brass",
+                      pickup === value ? "border-brass bg-[#f8f6f1]" : "border-[#e9e4da] hover:border-[#d8d0c0]",
+                    )}
+                  >
+                    <input type="radio" name="logistics" className="sr-only" checked={pickup === value} onChange={() => choosePickup(value)} />
+                    <span className="block font-medium">{title}</span>
+                    <span className="text-muted-foreground mt-1 block">{desc}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            {!pickup && (
+              <Field label="Adresse de livraison" optional hint="Si différente de l'adresse de l'événement." error={e.delivery_address?.message}>
+                <Input {...register("delivery_address")} />
+              </Field>
+            )}
+            <Field label="Commentaire" optional hint={pickup ? "Horaires de retrait et de retour souhaités, contraintes particulières…" : "Horaires de livraison, accès, contraintes particulières…"} error={e.comment?.message}>
               <Textarea rows={4} {...register("comment")} />
             </Field>
           </div>
@@ -162,7 +191,9 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
               <div><dt className="text-muted-foreground">Période</dt><dd>du {frDate(cart.startDate ?? "")} au {frDate(cart.endDate ?? "")} ({cart.days} j)</dd></div>
               <div><dt className="text-muted-foreground">Contact</dt><dd>{v.first_name} {v.last_name} — {v.email} — {v.phone}</dd></div>
               <div><dt className="text-muted-foreground">Événement</dt><dd>{v.event_type}, {v.event_address}</dd></div>
-              {v.delivery_address && <div><dt className="text-muted-foreground">Livraison</dt><dd>{v.delivery_address}</dd></div>}
+              {pickup ? (
+                <div><dt className="text-muted-foreground">Retrait</dt><dd>{DEPOT_PICKUP}</dd></div>
+              ) : v.delivery_address && <div><dt className="text-muted-foreground">Livraison</dt><dd>{v.delivery_address}</dd></div>}
               {v.comment && <div className="sm:col-span-2"><dt className="text-muted-foreground">Commentaire</dt><dd className="whitespace-pre-line">{v.comment}</dd></div>}
             </dl>
             <table className="w-full">

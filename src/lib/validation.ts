@@ -50,6 +50,9 @@ export const cartItemSchema = z.object({
   quantity: z.number().int().min(1).max(100_000),
 });
 
+/** Stored as the delivery address when the customer collects and returns at the depot (no schema change). */
+export const DEPOT_PICKUP = "Retrait et retour au dépôt de Mantes-la-Ville";
+
 export const quoteRequestContactSchema = z.object({
   first_name: text("Le prénom", 100),
   last_name: text("Le nom", 100),

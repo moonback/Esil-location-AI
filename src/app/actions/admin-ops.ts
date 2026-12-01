@@ -11,7 +11,7 @@ import { notifyQuoteSent, notifyRentalConfirmed } from "@/lib/services/notificat
 import { createClient } from "@/lib/supabase/server";
 import { validateImage } from "@/lib/uploads";
 import { themeSchema } from "@/lib/theme";
-import { quoteSchema, rentalUpdateSchema, settingsSchema } from "@/lib/validation";
+import { DEPOT_PICKUP, quoteSchema, rentalUpdateSchema, settingsSchema } from "@/lib/validation";
 import { Constants } from "@/types/database";
 
 const uuid = z.uuid();
@@ -64,7 +64,7 @@ export async function createQuoteFromRequest(requestId: string): Promise<ActionR
       start_date: request.start_date,
       end_date: request.end_date,
       valid_until: toISODate(addDays(new Date(), settings.quote_validity_days)),
-      delivery_fee_cents: settings.delivery_fee_cents,
+      delivery_fee_cents: request.delivery_address === DEPOT_PICKUP ? 0 : settings.delivery_fee_cents,
       conditions: settings.quote_default_conditions,
       created_by: session.user.id,
     })
