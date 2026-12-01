@@ -3,7 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
-import { embedProductQuery } from "@/lib/products/embeddings";
+import { DEFAULT_PRODUCT_EMBEDDING_MODEL, embedProductQuery } from "@/lib/products/embeddings";
 
 type Db = SupabaseClient<Database>;
 
@@ -12,8 +12,15 @@ export function productContentHash(content: string): string {
 }
 
 export async function searchProductsSemantically(db: Db, query: string, limit = 6) {
-  const vector = await embedProductQuery(query);
   const client = db as unknown as SupabaseClient;
+  const { data: settings, error: settingsError } = await client
+    .from("product_embedding_settings")
+    .select("model_id")
+    .eq("id", 1)
+    .maybeSingle();
+  if (settingsError) throw new Error("Impossible de lire le modèle de vectorisation configuré.");
+  const model = settings?.model_id || DEFAULT_PRODUCT_EMBEDDING_MODEL;
+  const vector = await embedProductQuery(query, model);
   const { data, error } = await client.rpc("search_products_semantic", {
     p_query: query,
     p_embedding: `[${vector.join(",")}]`,
