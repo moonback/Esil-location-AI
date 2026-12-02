@@ -1,7 +1,30 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseInline, parseRichText } from "@/lib/cms/rich-text";
-import { blockSchema, contentSchema, emptyBlock, isAllowedImageUrl, isSafeHref, RESERVED_SLUGS, videoSchema, type BlockType } from "@/lib/cms/schema";
+import { blockSchema, contentSchema, emptyBlock, isAllowedImageUrl, isSafeHref, RESERVED_SLUGS, videoSchema, youtubeId, type Block, type BlockType } from "@/lib/cms/schema";
+
+describe("youtube block", () => {
+  it("reads the video id from the usual YouTube links", () => {
+    for (const url of ["https://www.youtube.com/watch?v=dQw4w9WgXcQ", "https://youtube.com/watch?feature=share&v=dQw4w9WgXcQ&t=42", "https://youtu.be/dQw4w9WgXcQ?si=abc", "https://m.youtube.com/shorts/dQw4w9WgXcQ", "https://www.youtube.com/embed/dQw4w9WgXcQ"]) expect(youtubeId(url), url).toBe("dQw4w9WgXcQ");
+  });
+
+  it("refuses other sites and broken ids", () => {
+    for (const url of ["", "https://vimeo.com/123", "https://evil.example/watch?v=dQw4w9WgXcQ", "https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ", "https://youtu.be/short", "javascript:alert(1)"]) expect(youtubeId(url), url).toBeNull();
+    expect(blockSchema.safeParse(emptyBlock("youtube")).success).toBe(false);
+    expect(blockSchema.safeParse({ ...emptyBlock("youtube"), url: "https://youtu.be/dQw4w9WgXcQ" }).success).toBe(true);
+    // Blocks saved before the layouts existed still parse, as the centred layout.
+    expect(blockSchema.parse({ id: "v1", type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ" })).toMatchObject({ variant: "classic", side: "left" });
+  });
+
+  it("keeps the original layout for blocks saved before layouts existed", () => {
+    const original: [BlockType, string][] = [["text", "classic"], ["cta", "dark"], ["faq", "list"], ["products", "grid"], ["thematic", "grid"], ["testimonials", "cards"], ["process", "cards"], ["services", "cards"], ["advantages", "cards"], ["hero", "overlay"], ["delivery", "map"], ["packages", "cards"]];
+    for (const [type, variant] of original) {
+      const saved: Partial<Block & { variant: string }> = { ...emptyBlock(type) };
+      delete saved.variant;
+      expect(blockSchema.parse(saved), type).toMatchObject({ variant });
+    }
+  });
+});
 
 describe("editor links", () => {
   it("accepts site paths, anchors, http(s), mailto and tel", () => {

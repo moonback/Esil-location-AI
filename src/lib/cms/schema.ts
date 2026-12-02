@@ -13,6 +13,12 @@ export function isSafeHref(href: string) {
   return /^(\/(?!\/)|#|https?:\/\/|mailto:|tel:)/i.test(href.trim());
 }
 
+/** Video id of a YouTube link (watch, youtu.be, embed, shorts, live), or null when it is not one. */
+export function youtubeId(url: string) {
+  const m = url.trim().match(/^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/|youtube-nocookie\.com\/embed\/)([\w-]{11})(?:[?&#/]|$)/i);
+  return m ? m[1] : null;
+}
+
 const str = (max: number) => z.string().trim().max(max, `${max} caractères maximum.`).default("");
 const href = z.string().trim().max(300).refine((v) => v === "" || isSafeHref(v), "Lien invalide : commencez par /, https://, mailto: ou tel:.").default("");
 
@@ -41,7 +47,7 @@ export const FEATURE_ICONS = ["check", "shield", "messages", "truck", "headset",
 export const blockSchema = z.discriminatedUnion("type", [
   z.object({
     ...base,
-    type: z.literal("hero"),
+    type: z.literal("hero"), variant: z.enum(["overlay", "centered", "split"]).default("overlay"),
     eyebrow: str(80),
     title: z.string().trim().min(1, "Le titre est requis.").max(160),
     text: str(400),
@@ -59,7 +65,7 @@ export const blockSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     ...base,
-    type: z.literal("text"),
+    type: z.literal("text"), variant: z.enum(["classic", "centered", "highlight"]).default("classic"),
     eyebrow: str(80),
     title: str(160),
     body: str(10_000),
@@ -69,10 +75,10 @@ export const blockSchema = z.discriminatedUnion("type", [
     cta_href: href,
   }),
   z.object({ ...base, type: z.literal("custom"), eyebrow: str(80), title: str(160), body: str(10_000), image: imageSchema.nullable().default(null), image_side: z.enum(["left", "right"]).default("right"), variant: z.enum(["plain", "soft", "dark"]).default("plain"), cta_label: str(60), cta_href: href }),
-  z.object({ ...base, type: z.literal("image"), image: imageSchema, caption: str(300) }),
+  z.object({ ...base, type: z.literal("image"), variant: z.enum(["contained", "full", "framed"]).default("contained"), image: imageSchema, caption: str(300) }),
   z.object({
     ...base,
-    type: z.literal("slider"),
+    type: z.literal("slider"), variant: z.enum(["overlay", "split", "centered"]).default("overlay"),
     title: str(160),
     autoplay: z.union([z.boolean(), z.enum(["true", "false"]).transform((v) => v === "true")]).default(true),
     interval: z.coerce.number().int().min(3).max(12).default(5),
@@ -84,12 +90,12 @@ export const blockSchema = z.discriminatedUnion("type", [
       cta_href: href,
     })).min(1, "Ajoutez au moins une diapositive.").max(12),
   }),
-  z.object({ ...base, type: z.literal("gallery"), title: str(160), images: z.array(imageSchema).min(1, "Ajoutez au moins une image.").max(24) }),
-  z.object({ ...base, type: z.literal("cta"), title: z.string().trim().min(1, "Le titre est requis.").max(160), text: str(400), cta_label: str(60), cta_href: href }),
-  z.object({ ...base, type: z.literal("faq"), title: str(160), theme: str(80) }),
+  z.object({ ...base, type: z.literal("gallery"), variant: z.enum(["bento", "grid", "strip"]).default("bento"), title: str(160), images: z.array(imageSchema).min(1, "Ajoutez au moins une image.").max(24) }),
+  z.object({ ...base, type: z.literal("cta"), variant: z.enum(["dark", "light", "band"]).default("dark"), title: z.string().trim().min(1, "Le titre est requis.").max(160), text: str(400), cta_label: str(60), cta_href: href }),
+  z.object({ ...base, type: z.literal("faq"), variant: z.enum(["list", "split"]).default("list"), title: str(160), theme: str(80) }),
   z.object({
     ...base,
-    type: z.literal("products"),
+    type: z.literal("products"), variant: z.enum(["grid", "carousel"]).default("grid"),
     title: str(160),
     source: z.enum(["featured", "category", "manual"]).default("featured"),
     category: str(160),
@@ -128,14 +134,14 @@ export const blockSchema = z.discriminatedUnion("type", [
       .min(1, "Ajoutez au moins un élément.")
       .max(12),
   }),
-  z.object({ ...base, type: z.literal("beforeAfter"), title: str(160), text: str(500), before_image: imageSchema.nullable().default(null), after_image: imageSchema.nullable().default(null), before_caption: str(120), after_caption: str(120), cta_label: str(60), cta_href: href }),
-  z.object({ ...base, type: z.literal("thematic"), title: str(160), text: str(500), product_ids: z.array(z.uuid()).max(12).default([]), cta_label: str(60), cta_href: href }),
-  z.object({ ...base, type: z.literal("process"), title: str(160), text: str(500), items: z.array(z.object({ title: z.string().trim().min(1).max(100), text: str(300), icon: z.enum(FEATURE_ICONS).default("check") })).min(2, "Ajoutez au moins deux étapes.").max(8) }),
-  z.object({ ...base, type: z.literal("services"), title: str(160), text: str(500), items: z.array(z.object({ title: z.string().trim().min(1).max(100), text: str(300), icon: z.enum(FEATURE_ICONS).default("sparkles") })).min(1, "Ajoutez au moins un service.").max(8), cta_label: str(60), cta_href: href }),
-  z.object({ ...base, type: z.literal("testimonials"), title: str(160), limit: z.coerce.number().int().min(1).max(12).default(3) }),
+  z.object({ ...base, type: z.literal("beforeAfter"), variant: z.enum(["side", "compare"]).default("side"), title: str(160), text: str(500), before_image: imageSchema.nullable().default(null), after_image: imageSchema.nullable().default(null), before_caption: str(120), after_caption: str(120), cta_label: str(60), cta_href: href }),
+  z.object({ ...base, type: z.literal("thematic"), variant: z.enum(["grid", "carousel"]).default("grid"), title: str(160), text: str(500), product_ids: z.array(z.uuid()).max(12).default([]), cta_label: str(60), cta_href: href }),
+  z.object({ ...base, type: z.literal("process"), variant: z.enum(["cards", "timeline"]).default("cards"), title: str(160), text: str(500), items: z.array(z.object({ title: z.string().trim().min(1).max(100), text: str(300), icon: z.enum(FEATURE_ICONS).default("check") })).min(2, "Ajoutez au moins deux étapes.").max(8) }),
+  z.object({ ...base, type: z.literal("services"), variant: z.enum(["cards", "list"]).default("cards"), title: str(160), text: str(500), items: z.array(z.object({ title: z.string().trim().min(1).max(100), text: str(300), icon: z.enum(FEATURE_ICONS).default("sparkles") })).min(1, "Ajoutez au moins un service.").max(8), cta_label: str(60), cta_href: href }),
+  z.object({ ...base, type: z.literal("testimonials"), variant: z.enum(["cards", "quotes"]).default("cards"), title: str(160), limit: z.coerce.number().int().min(1).max(12).default(3) }),
   z.object({
     ...base,
-    type: z.literal("delivery"),
+    type: z.literal("delivery"), variant: z.enum(["map", "compact"]).default("map"),
     title: str(160),
     text: str(500),
     map: imageSchema.nullable().default(null),
@@ -147,7 +153,7 @@ export const blockSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     ...base,
-    type: z.literal("packages"),
+    type: z.literal("packages"), variant: z.enum(["cards", "featured", "rows"]).default("cards"),
     title: str(160),
     text: str(500),
     packages: z.array(z.object({
@@ -161,7 +167,7 @@ export const blockSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     ...base,
-    type: z.literal("advantages"),
+    type: z.literal("advantages"), variant: z.enum(["cards", "dark", "inline"]).default("cards"),
     title: str(160),
     items: z.array(z.object({
       title: z.string().trim().min(1).max(100),
@@ -182,6 +188,17 @@ export const blockSchema = z.discriminatedUnion("type", [
     speed: z.enum(["slow", "normal", "fast"]).default("normal"),
     cta_label: str(60),
     cta_href: href,
+  }),
+  z.object({
+    ...base,
+    type: z.literal("youtube"),
+    title: str(160),
+    text: str(500),
+    url: z.string().trim().max(300).refine((v) => youtubeId(v) !== null, "Collez un lien YouTube valide (youtube.com/watch?v=… ou youtu.be/…)."),
+    caption: str(300),
+    variant: z.enum(["classic", "wide", "split", "dark", "framed", "short"]).default("classic"),
+    // Side of the video in the "split" and "short" layouts (text on the other side).
+    side: z.enum(["left", "right"]).default("left"),
   }),
 ]);
 export type Block = z.infer<typeof blockSchema>;
@@ -238,6 +255,7 @@ export const BLOCK_LABELS: Record<BlockType, string> = {
   packages: "Formules événementielles",
   advantages: "Nos avantages",
   animated: "Bloc pleine page animé",
+  youtube: "Vidéo YouTube",
 };
 
 /** Block types the AI generator may write: text-only, so nothing depends on images or catalogue ids it cannot know. */
@@ -267,6 +285,7 @@ export function emptyBlock(type: BlockType): Block {
     delivery: { title: "Notre zone de livraison", text: "Nous livrons votre matériel événementiel dans les secteurs suivants.", areas: [{ city: "Votre ville", department: "" }], conditions: "Les frais et modalités sont précisés dans votre devis.", cta_label: "Demander un devis", cta_href: "/demande-de-devis" },
     packages: { title: "Nos formules événementielles", text: "Des sélections de matériel pensées pour votre événement.", packages: [{ name: "Formule Mariage", description: "Une sélection de matériel pour votre réception.", product_ids: [], indicative_price: "" }, { name: "Formule Anniversaire", description: "Le nécessaire pour organiser votre événement.", product_ids: [], indicative_price: "" }, { name: "Formule Séminaire", description: "Une sélection adaptée à vos rencontres professionnelles.", product_ids: [], indicative_price: "" }], cta_label: "Demander un devis", cta_href: "/demande-de-devis" },
     animated: { eyebrow: "ESIL-LOCATION", title: "Votre événement, *en grand*", text: "Du matériel soigné, livré et installé pour des moments qui marquent.", height: "screen", words: "Mariages\nSéminaires\nAnniversaires\nGalas\nSoirées privées", cta_label: "Demander un devis", cta_href: "/demande-de-devis" },
+    youtube: { url: "" },
     advantages: { title: "Pourquoi choisir ESIL-LOCATION ?", items: [{ title: "Matériel de qualité", text: "Du matériel sélectionné pour vos événements.", icon: "shield" }, { title: "Large choix de références", text: "Composez votre sélection parmi les références du catalogue.", icon: "star" }, { title: "Accompagnement personnalisé", text: "Notre équipe vous accompagne dans la préparation de votre projet.", icon: "headset" }, { title: "Livraison possible", text: "Les modalités sont définies selon votre adresse et votre devis.", icon: "truck" }] },
   };
   const parsed = blockSchema.safeParse({ id, type, ...seed[type] });

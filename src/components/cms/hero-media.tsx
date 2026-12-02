@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { CmsImage, CmsVideo } from "@/lib/cms/schema";
 
-export function HeroMedia({ images, video, autoplay, interval, priority = false }: { images: CmsImage[]; video: CmsVideo | null; autoplay: boolean; interval: number; priority?: boolean }) {
+export function HeroMedia({ images, video, autoplay, interval, priority = false, dim = true }: { images: CmsImage[]; video: CmsVideo | null; autoplay: boolean; interval: number; priority?: boolean; dim?: boolean }) {
   const videoIndex = images.length;
   const count = images.length + (video ? 1 : 0);
   const [active, setActive] = useState(0);
@@ -33,10 +33,10 @@ export function HeroMedia({ images, video, autoplay, interval, priority = false 
   return (
     <>
       <div className="absolute inset-0 -z-20 overflow-hidden bg-ink" role="group" aria-label="Médias du bandeau principal">
-      {images.map((image, index) => <div key={image.url + index} className={"absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none " + (active === index ? "opacity-60" : "opacity-0")}>
+      {images.map((image, index) => <div key={image.url + index} className={"absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none " + (active === index ? (dim ? "opacity-60" : "opacity-100") : "opacity-0")}>
         <Image src={image.url} alt={image.alt} fill sizes="100vw" priority={priority && index === 0} className="object-cover" style={{ objectPosition: image.focus }} />
       </div>)}
-      {video && <div className={"absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none " + (active === videoIndex ? "opacity-60" : "pointer-events-none opacity-0")}>
+      {video && <div className={"absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none " + (active === videoIndex ? (dim ? "opacity-60" : "opacity-100") : "pointer-events-none opacity-0")}>
         {active === videoIndex && <video src={video.url} aria-label={video.alt} autoPlay={shouldAutoplay} controls={!shouldAutoplay} loop={images.length === 0} muted playsInline preload="metadata" onEnded={next} className="h-full w-full object-cover" /> }
       </div>}
     </div>

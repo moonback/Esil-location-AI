@@ -7,7 +7,7 @@ import { useEffect, useState, useTransition } from "react";
 import {
   ArrowDown, ArrowUp, BadgeCheck, CalendarDays, Check, Clapperboard, ChevronDown, ChevronsDownUp, ChevronsUpDown, Copy, Eye, EyeOff, GalleryHorizontal, GripVertical,
   Headset, Image as ImageIcon, LayoutGrid, ListOrdered, MapPin, Megaphone, MessageCircleQuestion, MessagesSquare, PackageCheck, PanelTop, Plus, Quote,
-  Search, Send, ShieldCheck, ShoppingBag, Sparkles, SplitSquareHorizontal, Star, Tags, Trash2, Truck, Type, Wand2, X, type LucideIcon,
+  Search, Send, ShieldCheck, ShoppingBag, Sparkles, SplitSquareHorizontal, Star, Tags, Trash2, SquarePlay, Truck, Type, Wand2, X, type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { publishPage, savePageDraft } from "@/app/actions/admin-cms";
@@ -42,6 +42,7 @@ const link = (prefix: string, what: string): FieldDef[] => [
 
 const FIELDS: Record<BlockType, FieldDef[]> = {
   hero: [
+    { key: "variant", label: "Présentation", kind: "select", options: [["overlay", "Texte sur le média"], ["centered", "Texte centré sur le média"], ["split", "Texte + média côte à côte"]] },
     { key: "eyebrow", label: "Surtitre", kind: "text" },
     { key: "title", label: "Titre", kind: "text", hint: "Entourez un mot d'astérisques (*mot*) pour l'afficher en doré." },
     { key: "text", label: "Texte", kind: "textarea" },
@@ -65,37 +66,44 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     ...link("cta", "bouton"),
   ],
   text: [
+    { key: "variant", label: "Présentation", kind: "select", options: [["classic", "Classique"], ["centered", "Centrée (image au-dessus)"], ["highlight", "Encadré mis en valeur"]] },
     { key: "eyebrow", label: "Surtitre", kind: "text" },
     { key: "title", label: "Titre", kind: "text" },
     { key: "body", label: "Texte", kind: "richtext", hint: RICH_HINT },
     { key: "image", label: "Image", kind: "optionalImage" },
-    { key: "image_side", label: "Position de l'image", kind: "select", options: [["left", "À gauche"], ["right", "À droite"]], when: (b) => !!b.image },
+    { key: "image_side", label: "Position de l'image", kind: "select", options: [["left", "À gauche"], ["right", "À droite"]], when: (b) => !!b.image && b.variant !== "centered" },
     ...link("cta", "bouton"),
   ],
   image: [
+    { key: "variant", label: "Présentation", kind: "select", options: [["contained", "Classique arrondie"], ["full", "Bord à bord"], ["framed", "Encadrée (cadre doré)"]] },
     { key: "image", label: "Image", kind: "image" },
     { key: "caption", label: "Légende", kind: "text" },
   ],
   slider: [
+    { key: "variant", label: "Présentation", kind: "select", options: [["overlay", "Texte sur l’image"], ["split", "Texte à gauche, image à droite"], ["centered", "Texte centré sur l’image"]] },
     { key: "title", label: "Titre de section", kind: "text" },
     { key: "autoplay", label: "Défilement automatique", kind: "select", options: [["true", "Activé"], ["false", "Désactivé"]] },
     { key: "interval", label: "Intervalle (secondes)", kind: "number" },
     { key: "slides", label: "Diapositives", kind: "slides" },
   ],
   gallery: [
+    { key: "variant", label: "Présentation", kind: "select", options: [["bento", "Mosaïque (première photo en grand)"], ["grid", "Grille régulière"], ["strip", "Défilement horizontal"]] },
     { key: "title", label: "Titre", kind: "text" },
     { key: "images", label: "Images", kind: "images" },
   ],
   cta: [
+    { key: "variant", label: "Présentation", kind: "select", options: [["dark", "Fond sombre centré"], ["light", "Fond clair centré"], ["band", "Bande compacte (texte + bouton)"]] },
     { key: "title", label: "Titre", kind: "text" },
     { key: "text", label: "Texte", kind: "textarea" },
     ...link("cta", "bouton"),
   ],
   faq: [
+    { key: "variant", label: "Présentation", kind: "select", options: [["list", "Liste simple"], ["split", "Deux colonnes (titre à gauche)"]] },
     { key: "title", label: "Titre", kind: "text" },
     { key: "theme", label: "Thème", kind: "theme", hint: "Les questions se gèrent dans Contenus › FAQ." },
   ],
   products: [
+    { key: "variant", label: "Présentation", kind: "select", options: [["grid", "Grille"], ["carousel", "Carrousel horizontal"]] },
     { key: "title", label: "Titre", kind: "text" },
     { key: "source", label: "Produits affichés", kind: "select", options: [["featured", "Produits mis en avant"], ["category", "Une catégorie"], ["manual", "Sélection manuelle"]] },
     { key: "category", label: "Catégorie", kind: "category", when: (b) => b.source === "category" },
@@ -124,6 +132,7 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "items", label: "Éléments", kind: "items" },
   ],
   beforeAfter: [
+    { key: "variant", label: "Présentation", kind: "select", options: [["side", "Côte à côte"], ["compare", "Comparateur à glisser"]] },
     { key: "title", label: "Titre", kind: "text" },
     { key: "text", label: "Introduction", kind: "textarea" },
     { key: "before_image", label: "Photo avant", kind: "optionalImage" },
@@ -134,6 +143,7 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "cta_href", label: "Lien du bouton", kind: "href" },
   ],
   thematic: [
+    { key: "variant", label: "Présentation", kind: "select", options: [["grid", "Grille"], ["carousel", "Carrousel horizontal"]] },
     { key: "title", label: "Titre", kind: "text" },
     { key: "text", label: "Introduction", kind: "textarea" },
     { key: "product_ids", label: "Produits de la sélection", kind: "products" },
@@ -141,11 +151,13 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "cta_href", label: "Lien du bouton", kind: "href" },
   ],
   process: [
+    { key: "variant", label: "Présentation", kind: "select", options: [["cards", "Cartes sur fond sombre"], ["timeline", "Frise verticale (fond clair)"]] },
     { key: "title", label: "Titre", kind: "text" },
     { key: "text", label: "Introduction", kind: "textarea" },
     { key: "items", label: "Étapes", kind: "items" },
   ],
   services: [
+    { key: "variant", label: "Présentation", kind: "select", options: [["cards", "Cartes"], ["list", "Liste à icônes sur deux colonnes"]] },
     { key: "title", label: "Titre", kind: "text" },
     { key: "text", label: "Introduction", kind: "textarea" },
     { key: "items", label: "Services", kind: "items" },
@@ -153,10 +165,12 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "cta_href", label: "Lien du bouton", kind: "href" },
   ],
   testimonials: [
+    { key: "variant", label: "Présentation", kind: "select", options: [["cards", "Cartes"], ["quotes", "Grandes citations (fond sombre)"]] },
     { key: "title", label: "Titre", kind: "text" },
     { key: "limit", label: "Nombre maximum", kind: "number", hint: "Seuls les témoignages publiés avec l'accord du client s'affichent." },
   ],
   delivery: [
+    { key: "variant", label: "Présentation", kind: "select", options: [["map", "Carte + liste des secteurs"], ["compact", "Compacte (secteurs en pastilles)"]] },
     { key: "title", label: "Titre", kind: "text" },
     { key: "text", label: "Introduction", kind: "textarea" },
     { key: "map", label: "Carte de la zone desservie", kind: "optionalImage", hint: "Ajoutez une carte de France ou de votre région depuis la médiathèque." },
@@ -167,6 +181,7 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "cta_href", label: "Lien du bouton", kind: "href" },
   ],
   packages: [
+    { key: "variant", label: "Présentation", kind: "select", options: [["cards", "Cartes"], ["featured", "Formule du milieu mise en avant"], ["rows", "Formules en lignes"]] },
     { key: "title", label: "Titre", kind: "text" },
     { key: "text", label: "Introduction", kind: "textarea" },
     { key: "packages", label: "Formules", kind: "packages" },
@@ -174,6 +189,7 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "cta_href", label: "Lien des boutons", kind: "href" },
   ],
   advantages: [
+    { key: "variant", label: "Présentation", kind: "select", options: [["cards", "Cartes"], ["dark", "Cartes sur fond sombre"], ["inline", "Bandeau compact"]] },
     { key: "title", label: "Titre", kind: "text" },
     { key: "items", label: "Avantages", kind: "items" },
   ],
@@ -186,6 +202,14 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "words", label: "Mots défilants", kind: "textarea", hint: "Un mot ou une courte expression par ligne. Laissez vide pour masquer le bandeau." },
     { key: "speed", label: "Vitesse de défilement", kind: "select", options: [["slow", "Lente"], ["normal", "Normale"], ["fast", "Rapide"]], when: (b) => typeof b.words === "string" && b.words.trim() !== "" },
     ...link("cta", "bouton"),
+  ],
+  youtube: [
+    { key: "title", label: "Titre", kind: "text" },
+    { key: "text", label: "Introduction", kind: "textarea" },
+    { key: "url", label: "Lien de la vidéo YouTube", kind: "text", hint: "Copiez l’adresse de la vidéo, ex. https://www.youtube.com/watch?v=… ou https://youtu.be/…" },
+    { key: "caption", label: "Légende", kind: "text" },
+    { key: "variant", label: "Présentation", kind: "select", options: [["classic", "Classique centrée"], ["wide", "Grande largeur"], ["split", "Vidéo + texte côte à côte"], ["dark", "Cinéma (fond sombre)"], ["framed", "Encadrée (cadre doré)"], ["short", "Format vertical (Shorts) + texte"]] },
+    { key: "side", label: "Position de la vidéo", kind: "select", options: [["left", "À gauche"], ["right", "À droite"]], when: (b) => b.variant === "split" || b.variant === "short" },
   ],
 };
 const ANCHOR: FieldDef = { key: "anchor", label: "Ancre", kind: "text", hint: "Facultatif : permet un lien direct vers ce bloc, ex. /#a-propos." };
@@ -214,6 +238,7 @@ const BLOCK_META: Record<BlockType, { icon: LucideIcon; hint: string }> = {
   packages: { icon: PackageCheck, hint: "Formules avec produits inclus et prix indicatif." },
   advantages: { icon: BadgeCheck, hint: "Vos points forts en cartes à icônes." },
   animated: { icon: Clapperboard, hint: "Section pleine largeur entièrement animée : fond vivant, titre doré et mots défilants." },
+  youtube: { icon: SquarePlay, hint: "Une vidéo YouTube intégrée : centrée, large, avec texte, cinéma, encadrée ou verticale." },
 };
 
 // Mirrors the ICONS map of components/cms/blocks.tsx (a server file, not importable here).
