@@ -21,8 +21,8 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.ma
 export function EricButton({ showOnSite = false }: { showOnSite?: boolean }) {
   const pathname = usePathname();
   const isAdmin = pathname.startsWith("/admin");
-  // Keep the floating launcher and panel on the right on every page.
-  const offset = "";
+  // Back-office: right, clear of the sidebar's sign-out. Public site: left, clear of the "Nous contacter" bubble.
+  const side = isAdmin ? "right-4" : "left-4";
   const eric = useEricSession();
   const [open, setOpen] = useState(false);
   const transcriptRef = useRef<HTMLOListElement>(null);
@@ -70,7 +70,7 @@ export function EricButton({ showOnSite = false }: { showOnSite?: boolean }) {
           setOpen(true);
           void eric.start();
         }}
-        className={cn(offset, "bg-ink text-paper hover:bg-ink/90 focus-visible:ring-brass fixed bottom-4 right-4 z-40 flex h-12 items-center gap-2 rounded-full px-4 text-sm font-medium shadow-lg transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none")}
+        className={cn(side, "bg-ink text-paper hover:bg-ink/90 focus-visible:ring-brass fixed bottom-4 z-40 flex h-12 items-center gap-2 rounded-full px-4 text-sm font-medium shadow-lg transition-[background-color,transform] duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none motion-reduce:transition-none")}
         aria-label="Appeler Eric, le technicien vocal"
       >
         <Headset className="text-brass size-5" aria-hidden />
@@ -86,7 +86,7 @@ export function EricButton({ showOnSite = false }: { showOnSite?: boolean }) {
       aria-modal="false"
       aria-labelledby="eric-title"
       tabIndex={-1}
-      className={cn(offset, "fixed inset-x-0 bottom-0 z-40 flex max-h-[80vh] flex-col rounded-t-2xl border bg-white shadow-2xl outline-none sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-96 sm:rounded-2xl")}
+      className={cn(isAdmin ? "sm:right-4" : "sm:left-4", "fixed inset-x-0 bottom-0 z-40 flex max-h-[80vh] flex-col rounded-t-2xl border bg-white shadow-2xl outline-none sm:inset-x-auto sm:bottom-4 sm:w-96 sm:rounded-2xl")}
     >
       <div className="flex items-center gap-3 border-b px-4 py-3">
         <span className={cn("bg-ink relative flex size-10 shrink-0 items-center justify-center rounded-full", eric.status === "speaking" && "ring-brass ring-4 ring-offset-2 transition-shadow")}>

@@ -114,7 +114,40 @@ export const ERIC_TOOL_GROUPS = {
 export const ERIC_TOOL_NAMES = Object.keys(ERIC_TOOLS) as EricToolName[];
 export const isEricToolName = (value: string): value is EricToolName => Object.hasOwn(ERIC_TOOLS, value);
 export const ERIC_DEFAULT_MODEL = "gemini-3.8-live";
-export const ERIC_VOICE_SUGGESTIONS = ["Charon","Puck","Fenrir","Orus","Kore","Aoede","Leda","Zephyr"];
+export type EricVoice = { name: string; style: string; timbre: "grave" | "aiguë" };
+/** The 30 prebuilt Gemini voices, with Google's style keyword translated. All of them speak French. */
+export const ERIC_VOICES: EricVoice[] = [
+  { name: "Charon", style: "Informatif", timbre: "grave" },
+  { name: "Puck", style: "Enjoué", timbre: "grave" },
+  { name: "Fenrir", style: "Énergique", timbre: "grave" },
+  { name: "Orus", style: "Ferme", timbre: "grave" },
+  { name: "Enceladus", style: "Soufflé", timbre: "grave" },
+  { name: "Iapetus", style: "Clair", timbre: "grave" },
+  { name: "Umbriel", style: "Décontracté", timbre: "grave" },
+  { name: "Algieba", style: "Doux", timbre: "grave" },
+  { name: "Algenib", style: "Rocailleux", timbre: "grave" },
+  { name: "Rasalgethi", style: "Informatif", timbre: "grave" },
+  { name: "Alnilam", style: "Ferme", timbre: "grave" },
+  { name: "Schedar", style: "Posé", timbre: "grave" },
+  { name: "Achird", style: "Amical", timbre: "grave" },
+  { name: "Zubenelgenubi", style: "Détendu", timbre: "grave" },
+  { name: "Sadachbia", style: "Vif", timbre: "grave" },
+  { name: "Sadaltager", style: "Savant", timbre: "grave" },
+  { name: "Kore", style: "Ferme", timbre: "aiguë" },
+  { name: "Zephyr", style: "Lumineux", timbre: "aiguë" },
+  { name: "Leda", style: "Jeune", timbre: "aiguë" },
+  { name: "Aoede", style: "Léger", timbre: "aiguë" },
+  { name: "Callirrhoe", style: "Décontracté", timbre: "aiguë" },
+  { name: "Autonoe", style: "Lumineux", timbre: "aiguë" },
+  { name: "Despina", style: "Doux", timbre: "aiguë" },
+  { name: "Erinome", style: "Clair", timbre: "aiguë" },
+  { name: "Laomedeia", style: "Enjoué", timbre: "aiguë" },
+  { name: "Achernar", style: "Tendre", timbre: "aiguë" },
+  { name: "Gacrux", style: "Mûr", timbre: "aiguë" },
+  { name: "Pulcherrima", style: "Affirmé", timbre: "aiguë" },
+  { name: "Vindemiatrix", style: "Délicat", timbre: "aiguë" },
+  { name: "Sulafat", style: "Chaleureux", timbre: "aiguë" },
+];
 
 /** Texte indicatif affiché lorsque les consignes personnalisées sont vides. */
 export const ERIC_DEFAULT_INSTRUCTIONS = "Tu es Eric, l'assistant vocal opérationnel interne d'ESIL-LOCATION. Réponds en français, de manière professionnelle, claire et concise. Appuie-toi uniquement sur les informations vérifiées et les outils autorisés. N'invente jamais de données.";
