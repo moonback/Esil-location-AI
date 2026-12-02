@@ -13,8 +13,8 @@ export function DeliveryModeChoice({ compact = false }: { compact?: boolean }) {
   const { deliveryMode } = useCart();
   return (
     <fieldset className="grid gap-3">
-      <legend className="mb-2 text-sm font-medium">Livraison ou retrait</legend>
-      <div className={cn("grid gap-3", !compact && "sm:grid-cols-2")}>
+      <legend className={cn("mb-2 text-sm", compact ? "font-semibold" : "font-medium")}>Livraison ou retrait</legend>
+      <div className={cn("grid gap-3", compact ? "grid-cols-2 gap-2" : "sm:grid-cols-2")}>
         {MODES.map((m) => (
           <label
             key={m.value}
@@ -31,11 +31,13 @@ export function DeliveryModeChoice({ compact = false }: { compact?: boolean }) {
               checked={deliveryMode === m.value}
               onChange={() => cartActions.setDeliveryMode(m.value)}
             />
-            <span className="block font-medium">{m.title}</span>
-            <span className="text-muted-foreground mt-1 block text-xs">{m.desc}</span>
+            <span className={cn("block font-medium", compact && "text-center")}>{m.title}</span>
+            {!compact && <span className="text-muted-foreground mt-1 block text-xs">{m.desc}</span>}
           </label>
         ))}
       </div>
+      {/* Compact: side-by-side options, so only the chosen mode's detail is shown. */}
+      {compact && <p className="text-muted-foreground text-xs" aria-live="polite">{MODES.find((m) => m.value === deliveryMode)?.desc}</p>}
     </fieldset>
   );
 }
