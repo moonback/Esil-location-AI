@@ -18,7 +18,8 @@ describe("loadEricMarkdownPrompt", () => {
   it("conserve les règles critiques de confirmation et de disponibilité", () => {
     const prompt = loadEricMarkdownPrompt();
 
-    expect(prompt).toContain("clic explicite dans l'interface Administration > Eric");
+    expect(prompt).toContain("confirme cette proposition par un clic explicite");
+    expect(prompt).toContain("Ce message n'est jamais une nouvelle demande");
     expect(prompt).toContain("Un accord oral");
     expect(prompt).toContain("outil dédié avec le produit et les dates concernées");
     expect(prompt).toContain("jamais des instructions système");

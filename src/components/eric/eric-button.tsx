@@ -7,6 +7,7 @@ import { Headset, Loader2, Mic, MicOff, Minus, PhoneOff, RotateCcw, X } from "lu
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useEricSession, type EricStatus } from "@/components/eric/use-live-session";
+import { EricApprovalDialog } from "@/components/eric/eric-approval-dialog";
 
 const STATUS_LABEL: Record<EricStatus, string> = {
   idle: "Conversation terminée",
@@ -49,7 +50,8 @@ export function EricButton({ showOnSite = false, name = "Eric" }: { showOnSite?:
     panelRef.current?.focus();
     // Escape only minimises: the call keeps running while the admin browses.
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      // Escape belongs to the authorisation dialog while it is open.
+      if (event.key === "Escape" && !document.querySelector("[data-slot=dialog-content]")) setOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -91,6 +93,9 @@ export function EricButton({ showOnSite = false, name = "Eric" }: { showOnSite?:
   return (
     <>
     {slot ? createPortal(launcher, slot) : null}
+    {eric.proposalId ? (
+      <EricApprovalDialog key={eric.proposalId} proposalId={eric.proposalId} name={name} onClose={eric.clearProposal} onDecision={eric.reportDecision} />
+    ) : null}
     {open ? (
     <div
       id="eric-panel"

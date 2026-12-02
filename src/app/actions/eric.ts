@@ -9,6 +9,7 @@ import { notifyRentalConfirmed } from "@/lib/services/notifications";
 import { ERIC_TOOL_NAMES, isEricToolName } from "@/lib/eric/config";
 import { buildEricInstructions, createEricToken, ericApiKeyConfigured, getEricSettings } from "@/lib/eric/server";
 import { runEricTool } from "@/lib/eric/tools";
+import { saveProduct } from "@/app/actions/admin-catalog";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/types/database";
 
@@ -29,6 +30,17 @@ export async function runEricToolAction(sessionId: string, name: string, args: u
 }
 
 const actionUuid = z.uuid();
+
+export type EricProposal = { id: string; action_type: string; status: string; summary: Json; payload: Json; expires_at: string };
+
+/** Reads one proposal for the in-call authorisation dialog. */
+export async function getEricProposal(proposalId: string): Promise<EricProposal | null> {
+  await requireAdmin();
+  if (!actionUuid.safeParse(proposalId).success) return null;
+  const db = await createClient();
+  const { data } = await db.from("eric_action_requests").select("id,action_type,status,summary,payload,expires_at").eq("id", proposalId).maybeSingle();
+  return data;
+}
 
 /** Claim and execute a proposal only after an explicit authenticated admin click. */
 export async function approveEricAction(proposalId: string): Promise<ActionResult<Record<string, unknown>>> {
@@ -62,6 +74,13 @@ export async function approveEricAction(proposalId: string): Promise<ActionResul
       revalidatePath("/admin/locations", "layout");
       revalidatePath("/admin/devis", "layout");
       revalidatePath("/admin/demandes", "layout");
+    } else if (proposal.action_type === "create_product") {
+      // saveProduct re-validates the payload with productSchema and sanitizes the description.
+      const saved = await saveProduct(null, proposal.payload);
+      if (!saved.ok) throw new Error(saved.error);
+      const { data: product } = await db.from("products").select("name").eq("id", saved.data.id).maybeSingle();
+      result = { productId: saved.data.id, productName: product?.name ?? null };
+      revalidatePath("/admin/produits", "layout");
     } else {
       throw new Error("Type de proposition non pris en charge.");
     }
@@ -150,7 +169,7 @@ export async function saveEricSettings(input: unknown): Promise<ActionResult> {
   const { error } = await db.from("eric_settings").update({ ...parsed.data, updated_by: user.id }).eq("id", 1);
   if (error) return fail(error);
   revalidatePath("/", "layout");
-  return { ok: true, data: undefined, message: "Réglages d'Eric enregistrés." };
+  return { ok: true, data: undefined, message: "Réglages de l'assistant enregistrés." };
 }
 
 /** Checks the API key and the token configuration without opening a voice session. */

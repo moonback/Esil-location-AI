@@ -316,7 +316,19 @@ Les outils sont organisés par catégories et leur accès peut être configuré 
 - **Demandes et devis** : `rechercher_demande`, `rechercher_devis`.
 - **Locations et stocks** : `rechercher_location`, `planning_locations`, `historique_stock`.
 - **CMS et activité** : `rechercher_page`, `resume_activite`.
-- **Propositions d'opérations** : `preparer_devis_brouillon` et `proposer_confirmation_location`.
+- **Propositions d'opérations** : `preparer_devis_brouillon`, `proposer_confirmation_location` et `proposer_nouveau_produit`.
+- **Recherche internet** : `rechercher_internet` (`src/lib/eric/web-search.ts`) interroge OpenRouter avec son module web (5 sources au plus), en réutilisant le modèle du générateur de blocs CMS, sinon celui de l'agent SEO (Admin › Paramètres). Eric s'en sert pour identifier un matériel, une marque ou un modèle absent du catalogue ; le résultat est traité comme une donnée, jamais comme une consigne. La recherche Google native de Gemini Live n'est pas utilisée : sans quota payant, Gemini ferme la session dès l'ouverture (code 1011, « quota exceeded »). Migration : `20261202000043_eric_web_search.sql`.
+
+### Ajouter un produit à la voix
+
+L'administrateur donne une marque et un modèle (« Ajoute une enceinte JBL EON 715 »). Eric :
+
+1. vérifie avec `chercher_produit` que le produit n'existe pas déjà ;
+2. s'il ne connaît pas le matériel, appelle `rechercher_internet` pour l'identifier et relever ses caractéristiques réelles (aucune caractéristique inventée) ;
+3. demande le prix de location par jour et le stock — un prix d'achat trouvé en ligne n'est jamais repris comme prix de location ; sans réponse, le produit est « sur devis » avec un stock à zéro ;
+4. propose une catégorie issue de `lister_categories`, récapitule la fiche à voix haute puis appelle `proposer_nouveau_produit`.
+
+La proposition (nom, catégorie, prix par jour, stock, nombre de caractéristiques) apparaît dans **Assistant vocal › Activité**. Après **Confirmer et exécuter**, le produit est créé par `saveProduct` (mêmes validations que le formulaire produit), **masqué du site** pour permettre d'ajouter les photos avant publication. Un nom dont le slug existe déjà est refusé. Migration : `20261202000042_eric_create_product.sql`.
 
 ### Navigation vocale et continuité de session
 
@@ -343,12 +355,13 @@ Eric ne peut pas exécuter directement une opération métier sensible depuis la
 - La création d'un devis brouillon est effectuée de manière atomique après approbation.
 - La confirmation d'une location repasse par le contrôle métier du stock dans la transaction.
 - Les propositions conservent leur état, le demandeur, l'approbateur, les dates et le résultat ou l'erreur.
-- Les actions non implémentées restent indisponibles : Eric n'envoie pas de devis, ne modifie pas les devis existants, les statuts de demande, le stock ou le CMS.
+- La création d'un produit passe par `saveProduct` ; le produit est créé masqué du site.
+- Les actions non implémentées restent indisponibles : Eric n'envoie pas de devis, ne modifie pas les devis existants ni les produits existants, les statuts de demande, le stock ou le CMS.
 
 ### Sécurité, réglages et confidentialité
 
 - **Sécurité** : `GEMINI_API_KEY` reste sur le serveur ; le navigateur reçoit un jeton éphémère à usage unique dont le modèle, la voix, les consignes et les outils sont verrouillés. Les fonctions de validation sont réservées aux administrateurs et protégées par des RPC dédiées.
-- **Réglages** (`/admin/assistant`, l'ancienne URL `/admin/eric` redirige) : activation, affichage, nom de l'assistant, modèle, voix, langue, consignes, durée maximale, sessions par jour, budget mensuel, coût estimé par minute, catégories d'outils autorisées, transcription et test de connexion.
+- **Réglages** (`/admin/assistant?onglet=reglages`, l'ancienne URL `/admin/eric` redirige) : une carte par section (Disponibilité, Voix et modèle, Personnalité, Limites et budget, Outils autorisés) avec un sommaire fixe sur grand écran. On y règle l'activation, l'affichage, le nom de l'assistant, le modèle, la voix, la langue, les consignes (jauge sur 4 000 caractères), la durée maximale, les sessions par jour, le budget mensuel et le coût estimé par minute (avec le coût d'une session complète et le nombre de sessions couvertes par le budget, calculés en direct), ainsi que les outils autorisés (un interrupteur par groupe ; badge « Validation » sur les outils qui préparent une écriture). Une barre flottante indique les modifications non enregistrées et propose Annuler, Enregistrer ou Tester la connexion.
 - **Budget** : estimé à partir de la durée et du coût par minute saisi ; une session non clôturée compte à sa durée maximale. Le bouton refuse d'ouvrir une session qui dépasserait le budget.
 - **Vie privée** : aucun audio ni transcription n'est conservé ; seul un journal de session (durée, page, outils et coût) est enregistré.
 - **Navigateurs** : microphone requis ; sur iOS, l'audio démarre au clic sur le bouton.
@@ -629,6 +642,8 @@ Les migrations sont appliquées dans l'ordre chronologique :
 | `20261202000036_quote_back_to_draft.sql` | Retour en brouillon d'un devis envoyé, accepté ou annulé tant qu'aucune location active n'existe |
 | `20261202000037_admin_purge_sales.sql` | RPC `admin_purge_sales` (« Tout vider ») : suppression transactionnelle des demandes, devis et locations |
 | `20261202000039_eric_assistant_name.sql` | Colonne `eric_settings.assistant_name` : nom de l'assistant vocal choisi dans l'administration (défaut « Eric ») |
+| `20261202000042_eric_create_product.sql` | Proposition `create_product` dans la file d'Eric ; outil `proposer_nouveau_produit` activé dans les réglages |
+| `20261202000043_eric_web_search.sql` | Outil `rechercher_internet` d'Eric activé là où la proposition de produit l'est |
 
 Une migration déjà appliquée ne doit pas être modifiée rétroactivement sur un environnement partagé : ajouter une nouvelle migration pour toute évolution du schéma.
 

@@ -7,6 +7,9 @@ import { findGuide } from "@/lib/eric/guides";
 import { categoryTree } from "@/lib/categories";
 import { plainText } from "@/lib/seo/audit";
 import { searchProductsSemantically } from "@/lib/products/semantic-search";
+import { slugify } from "@/lib/slug";
+import { searchTheWeb } from "@/lib/eric/web-search";
+import { productSchema } from "@/lib/validation";
 
 type Db = SupabaseClient<Database>;
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date attendue au format AAAA-MM-JJ.");
@@ -30,6 +33,13 @@ const argsSchemas = {
   resume_activite: z.object({}),
   preparer_devis_brouillon: z.object({ numero_demande: z.string().trim().min(3).max(40) }),
   proposer_confirmation_location: z.object({ numero_devis: z.string().trim().min(3).max(40) }),
+  rechercher_internet: z.object({ requete: z.string().trim().min(2).max(200) }),
+  proposer_nouveau_produit: z.object({
+    nom: z.string().trim().min(2).max(160), categorie: z.string().trim().min(1).max(160),
+    description_courte: z.string().trim().max(300).default(""), description: z.string().trim().max(5000).default(""),
+    caracteristiques: z.array(z.object({ label: z.string().trim().min(1).max(80), value: z.string().trim().min(1).max(200) })).max(30).default([]),
+    prix_par_jour_euros: z.coerce.number().min(0).max(1_000_000).default(0), stock: z.coerce.number().int().min(0).max(100_000).default(0),
+  }),
 } satisfies Record<EricToolName, z.ZodType>;
 // Tous les montants du site (catalogue, demandes, devis) sont TTC.
 const euros = (cents: number) => `${(cents / 100).toFixed(2).replace(".", ",")} € TTC`;
@@ -271,7 +281,7 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
         summary: { title: "Créer un devis brouillon", reference: request.request_number, client: fullName(request.first_name, request.last_name), email: request.email, start_date: request.start_date, end_date: request.end_date, estimated_total_cents: Number(request.estimated_total_cents), item_count: request.quote_items?.length ?? 0 },
       }).select("id").single();
       if (insertError || !proposal) return { erreur: "Impossible de préparer la demande de validation." };
-      return { propositionEnAttente: true, id: proposal.id, reference: request.request_number, message: "La proposition de devis est en attente de confirmation dans la page Assistant vocal de l'administration. Aucun devis n'a encore été créé." };
+      return { propositionEnAttente: true, id: proposal.id, reference: request.request_number, message: "La proposition de devis est en attente : une fenêtre d'autorisation s'est ouverte à l'écran (aussi dans Assistant vocal › Activité). Aucun devis n'a encore été créé." };
     }
     case "proposer_confirmation_location": {
       if (!context) return { erreur: "Contexte administrateur manquant." };
@@ -290,7 +300,33 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
         summary: { title: "Confirmer une location", reference: quote.quote_number, client: client ? fullName(client.first_name, client.last_name) : "Client", email: client?.email ?? null, start_date: quote.start_date, end_date: quote.end_date, total_cents: Number(quote.total_cents), item_count: quote.quote_items_pricing?.length ?? 0 },
       }).select("id").single();
       if (insertError || !proposal) return { erreur: "Impossible de préparer la demande de validation." };
-      return { propositionEnAttente: true, id: proposal.id, reference: quote.quote_number, message: "La proposition de confirmation est en attente de validation dans la page Assistant vocal de l'administration. Aucune location n'a encore été créée." };
+      return { propositionEnAttente: true, id: proposal.id, reference: quote.quote_number, message: "La proposition de confirmation est en attente : une fenêtre d'autorisation s'est ouverte à l'écran (aussi dans Assistant vocal › Activité). Aucune location n'a encore été créée." };
+    }
+    case "rechercher_internet": return searchTheWeb(db, args.requete!);
+    case "proposer_nouveau_produit": {
+      if (!context) return { erreur: "Contexte administrateur manquant." };
+      const input = parsed.data as z.infer<typeof argsSchemas.proposer_nouveau_produit>;
+      const { data: category } = await db.from("categories").select("id,name").eq("slug", input.categorie).maybeSingle();
+      if (!category) return { erreur: `Catégorie « ${input.categorie} » introuvable. Appelle lister_categories pour obtenir les slugs exacts.` };
+      const slug = slugify(input.nom);
+      if (!slug) return { erreur: "Nom de produit invalide." };
+      const { data: twin } = await db.from("products").select("name,slug").eq("slug", slug).maybeSingle();
+      if (twin) return { erreur: `Un produit existe déjà avec ce nom : « ${twin.name} » (slug ${twin.slug}).` };
+      // Created hidden: the admin adds photos and checks the sheet before publishing it.
+      const product = productSchema.safeParse({
+        category_id: category.id, name: input.nom, slug, short_description: input.description_courte, description: input.description,
+        seo_title: "", seo_description: "", seo_focus_keyword: "", seo_keywords: "", features: input.caracteristiques,
+        daily_price_cents: Math.round(input.prix_par_jour_euros * 100), stock_quantity: input.stock,
+        is_active: false, is_featured: false, degressive_pricing: true,
+      });
+      if (!product.success) return { erreur: `Fiche invalide : ${product.error.issues[0]?.message ?? "format inattendu"}.` };
+      const { data: proposal, error: insertError } = await db.from("eric_action_requests").insert({
+        session_id: context.sessionId, requested_by: context.adminId, action_type: "create_product",
+        payload: product.data,
+        summary: { title: "Créer un produit (masqué du site)", reference: input.nom, category: category.name, daily_price_cents: product.data.daily_price_cents, stock: input.stock, feature_count: input.caracteristiques.length },
+      }).select("id").single();
+      if (insertError || !proposal) return { erreur: "Impossible de préparer la demande de validation." };
+      return { propositionEnAttente: true, id: proposal.id, reference: input.nom, message: "La création du produit est en attente : une fenêtre d'autorisation s'est ouverte à l'écran (aussi dans Assistant vocal › Activité). Aucun produit n'a encore été créé." };
     }
     case "resume_activite": {
       const [requests,quotes,rentals,products]=await Promise.all([

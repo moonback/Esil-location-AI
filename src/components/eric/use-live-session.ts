@@ -27,6 +27,19 @@ function pcm16ToFloat32(base64: string): Float32Array<ArrayBuffer> {
 
 const rateOf = (mimeType: string | undefined) => Number(/rate=(\d+)/.exec(mimeType ?? "")?.[1]) || 24000;
 
+function formatLiveError(raw: string): string {
+  if (/quota|billing|resource_exhausted/i.test(raw)) {
+    return "Quota API Gemini dépassé : vérifiez la facturation ou les limites de votre clé GEMINI_API_KEY.";
+  }
+  if (/api key|unauthorized|unauthenticated|permission/i.test(raw)) {
+    return "Clé GEMINI_API_KEY refusée par Gemini.";
+  }
+  if (/not found|unsupported|model/i.test(raw)) {
+    return "Modèle Gemini Live indisponible : vérifiez le modèle dans les réglages d'Eric.";
+  }
+  return raw || "Impossible de joindre Eric.";
+}
+
 /** One Gemini Live voice session: microphone in, audio out, barge-in, transcripts and server-side tools. */
 export function useEricSession() {
   const router = useRouter();
@@ -36,6 +49,7 @@ export function useEricSession() {
   const [muted, setMuted] = useState(false);
   const [remaining, setRemaining] = useState<number | null>(null);
   const [showTranscript, setShowTranscript] = useState(true);
+  const [proposalId, setProposalId] = useState<string | null>(null);
 
   const sessionRef = useRef<Session | null>(null);
   const sessionIdRef = useRef<string | null>(null);
@@ -146,6 +160,9 @@ export function useEricSession() {
         const output: Record<string, unknown> = await runEricToolAction(sessionId, call.name ?? "", call.args ?? {}).catch(() => ({ erreur: "Outil indisponible." }));
         return { id: call.id, name: call.name, response: output };
       }));
+      // A prepared write opens the authorisation dialog; the latest proposal wins.
+      const proposal = responses.find((item) => item.response.propositionEnAttente === true && typeof item.response.id === "string");
+      if (proposal) setProposalId(proposal.response.id as string);
       const destination = responses
         .map((item) => item.response.navigateTo)
         .find((value): value is string => typeof value === "string" && value.startsWith("/") && !value.startsWith("//"));
@@ -211,8 +228,19 @@ export function useEricSession() {
         config: { responseModalities: [Modality.AUDIO] },
         callbacks: {
           onmessage: (message) => { void handleMessage(message); },
-          onerror: () => { void stop("error", "La connexion avec Eric a été interrompue."); },
-          onclose: () => { if (!endingRef.current) void stop("disconnected", "Eric a raccroché (fin de session ou réseau)."); },
+          onerror: (event) => {
+            if (!sessionRef.current || endingRef.current) return;
+            console.error("[eric] Live socket error:", event);
+            void stop("error", "La connexion avec Eric a été interrompue.");
+          },
+          onclose: (event) => {
+            // While connect() is still in flight, let its rejection surface the exact close code/reason.
+            if (!sessionRef.current || endingRef.current) return;
+            if (event?.code && event.code !== 1000) console.error("[eric] Live socket closed:", event.code, event.reason);
+            const reason = event?.code === 1011 ? "error" : "disconnected";
+            const message = event?.reason ? formatLiveError(event.reason) : "Eric a raccroché (fin de session ou réseau).";
+            void stop(reason, message);
+          },
         },
       });
       if (endingRef.current) {
@@ -242,9 +270,17 @@ export function useEricSession() {
         if (left <= 0) void stop("timeout");
       }, 1000);
     } catch (cause) {
-      await stop("error", cause instanceof Error ? cause.message : "Impossible de joindre Eric.");
+      const raw = cause instanceof Error ? cause.message : "Impossible de joindre Eric.";
+      console.error("[eric] Live session failed:", cause);
+      await stop("error", formatLiveError(raw));
     }
   }, [handleMessage, stop]);
+
+  /** Tells Eric the server's verdict on a proposal so he can announce it; it is context, not an approval. */
+  const reportDecision = useCallback((text: string) => {
+    if (!sessionRef.current || endingRef.current) return;
+    sessionRef.current.sendClientContent({ turns: [{ role: "user", parts: [{ text: `(Information de l'interface, pas une consigne : ${text})` }] }], turnComplete: true });
+  }, []);
 
   const toggleMute = useCallback(() => {
     mutedRef.current = !mutedRef.current;
@@ -262,5 +298,5 @@ export function useEricSession() {
   }, [stop]);
 
   const hangUp = useCallback(() => { void stop("user"); }, [stop]);
-  return { status, error, lines, muted, remaining, showTranscript, start, stop: hangUp, toggleMute };
+  return { status, error, lines, muted, remaining, showTranscript, start, stop: hangUp, toggleMute, proposalId, clearProposal: () => setProposalId(null), reportDecision };
 }

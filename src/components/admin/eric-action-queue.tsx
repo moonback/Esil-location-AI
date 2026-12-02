@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Check, Clock3, Loader2, X } from "lucide-react";
+import Link from "next/link";
+import { Check, ChevronRight, Clock3, Loader2, X } from "lucide-react";
+import { EricProposalDetails } from "@/components/admin/eric-proposal-details";
 import { approveEricAction, rejectEricAction } from "@/app/actions/eric";
 import { Button } from "@/components/ui/button";
 import type { Json } from "@/types/database";
@@ -11,6 +13,7 @@ type ActionRow = {
   id: string;
   action_type: string;
   summary: Json;
+  payload: Json;
   status: string;
   created_at: string;
   expires_at: string;
@@ -22,7 +25,6 @@ const statusLabel: Record<string,string> = {
   pending: "À confirmer", executing: "En cours", completed: "Exécutée",
   rejected: "Refusée", failed: "Échec", expired: "Expirée",
 };
-const euro = (value: unknown) => typeof value === "number" ? `${(value / 100).toFixed(2).replace(".", ",")} €` : null;
 const display = (value: unknown) => typeof value === "string" ? value : "";
 
 export function EricActionQueue({ initialItems }: { initialItems: ActionRow[] }) {
@@ -69,13 +71,16 @@ export function EricActionQueue({ initialItems }: { initialItems: ActionRow[] })
               </div>
               <span className={pending ? "rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900" : "rounded-full bg-muted px-2.5 py-1 text-xs font-medium"}>{statusLabel[item.status] ?? item.status}</span>
             </div>
-            <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-              {summary.client ? <div><dt className="text-muted-foreground text-xs">Client</dt><dd>{display(summary.client)}</dd></div> : null}
-              {summary.email ? <div><dt className="text-muted-foreground text-xs">E-mail</dt><dd>{display(summary.email)}</dd></div> : null}
-              {summary.start_date ? <div><dt className="text-muted-foreground text-xs">Période</dt><dd>Du {display(summary.start_date)} au {display(summary.end_date)}</dd></div> : null}
-              {summary.estimated_total_cents !== undefined || summary.total_cents !== undefined ? <div><dt className="text-muted-foreground text-xs">Montant estimé / devis</dt><dd>{euro(summary.estimated_total_cents ?? summary.total_cents) ?? "—"}</dd></div> : null}
-              {summary.item_count !== undefined ? <div><dt className="text-muted-foreground text-xs">Lignes de matériel</dt><dd>{String(summary.item_count)}</dd></div> : null}
-            </dl>
+            {/* Pending: full detail to decide. Processed: folded, opened on demand. */}
+            <details open={pending} className="group mt-3 rounded-lg border border-[#efebe3] bg-[#fffefa]">
+              <summary className="text-muted-foreground flex cursor-pointer list-none items-center gap-1.5 px-3 py-2 text-xs font-medium select-none hover:text-[#201e19] [&::-webkit-details-marker]:hidden">
+                <ChevronRight className="size-3.5 transition-transform duration-150 group-open:rotate-90 motion-reduce:transition-none" aria-hidden />
+                Détail de l&apos;opération
+              </summary>
+              <div className="border-t border-[#efebe3] px-3 py-2">
+                <EricProposalDetails actionType={item.action_type} summary={item.summary} payload={item.payload} />
+              </div>
+            </details>
             {pending ? (
               <>
                 <p className="text-muted-foreground mt-3 flex items-center gap-1.5 text-xs"><Clock3 className="size-3.5"/> Expire le {new Date(item.expires_at).toLocaleString("fr-FR")}. La disponibilité du stock est revérifiée au moment de confirmer une location.</p>
@@ -85,7 +90,12 @@ export function EricActionQueue({ initialItems }: { initialItems: ActionRow[] })
                 </div>
               </>
             ) : null}
-            {item.status === "completed" && item.result ? <p className="text-sm mt-3 text-emerald-700">Résultat : {display(resultData?.quoteNumber) || display(resultData?.rentalNumber) || "Action terminée"}</p> : null}
+            {item.status === "completed" && item.result ? (
+              <p className="text-sm mt-3 text-emerald-700">
+                Résultat : {display(resultData?.quoteNumber) || display(resultData?.rentalNumber) || display(resultData?.productName) || "Action terminée"}
+                {typeof resultData?.productId === "string" ? <> · <Link href={`/admin/produits/${resultData.productId}`} className="font-medium underline underline-offset-2">Ouvrir la fiche</Link></> : null}
+              </p>
+            ) : null}
             {item.error ? <p className="mt-3 text-sm text-destructive">{item.error}</p> : null}
           </article>
         );

@@ -57,7 +57,7 @@ export default async function AdminEricPage({ searchParams }: PageProps<"/admin/
 
   await db.rpc("expire_eric_action_requests");
   const { data: actionRequests } = await db.from("eric_action_requests")
-    .select("id,action_type,summary,status,created_at,expires_at,result,error")
+    .select("id,action_type,summary,payload,status,created_at,expires_at,result,error")
     .order("created_at", { ascending: false }).limit(10);
   const pendingActions = (actionRequests ?? []).filter((item) => item.status === "pending").length;
 
@@ -103,7 +103,6 @@ export default async function AdminEricPage({ searchParams }: PageProps<"/admin/
       {tab === "activite" ? <ActivityTab name={settings.assistant_name} sessions={sessions ?? []} actionRequests={actionRequests ?? []} db={db} /> : null}
 
       {tab === "reglages" ? (
-        <Panel>
           <EricSettingsForm
             defaults={{
               enabled: settings.enabled,
@@ -121,7 +120,6 @@ export default async function AdminEricPage({ searchParams }: PageProps<"/admin/
               show_transcript: settings.show_transcript,
             }}
           />
-        </Panel>
       ) : null}
 
       {tab === "catalogue" ? <CatalogueTab name={settings.assistant_name} /> : null}

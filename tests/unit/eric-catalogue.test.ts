@@ -43,3 +43,34 @@ describe("outil lister_produits d'Eric", () => {
     expect(await runEricTool(db, "lister_produits", { categorie: "inconnue" })).toHaveProperty("erreur");
   });
 });
+
+describe("outil proposer_nouveau_produit d'Eric", () => {
+  const context = { adminId: "00000000-0000-4000-8000-000000000001", sessionId: "00000000-0000-4000-8000-000000000002" };
+  /** Stand-in: `categoryId` and `twin` answer the lookups; inserts are recorded. */
+  function proposalDb(twin: unknown = null) {
+    const inserts: Record<string, unknown>[] = [];
+    const from = (table: string) => {
+      const b: Record<string, unknown> = {};
+      for (const method of ["select", "eq"]) b[method] = () => b;
+      b.insert = (row: Record<string, unknown>) => { inserts.push(row); return b; };
+      b.maybeSingle = async () => ({ data: table === "categories" ? { id: "5f0c1a3e-1111-4222-8333-444455556666", name: "Sonorisation" } : twin, error: null });
+      b.single = async () => ({ data: { id: "p1" }, error: null });
+      return b;
+    };
+    return { db: { from } as never, inserts };
+  }
+  const args = { nom: "Enceinte JBL EON 715", categorie: "sonorisation", caracteristiques: [{ label: "Puissance", value: "1300 W" }], prix_par_jour_euros: 35, stock: 2 };
+
+  it("prépare une proposition de produit masqué sans rien créer", async () => {
+    const { db, inserts } = proposalDb();
+    const result = await runEricTool(db, "proposer_nouveau_produit", args, context);
+    expect(result).toMatchObject({ propositionEnAttente: true });
+    expect(inserts[0]).toMatchObject({ action_type: "create_product", payload: { slug: "enceinte-jbl-eon-715", daily_price_cents: 3500, stock_quantity: 2, is_active: false, features: [{ label: "Puissance", value: "1300 W" }] } });
+  });
+
+  it("refuse un doublon", async () => {
+    const { db, inserts } = proposalDb({ name: "Enceinte JBL EON 715", slug: "enceinte-jbl-eon-715" });
+    expect(await runEricTool(db, "proposer_nouveau_produit", args, context)).toHaveProperty("erreur");
+    expect(inserts).toHaveLength(0);
+  });
+});

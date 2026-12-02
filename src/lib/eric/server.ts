@@ -60,6 +60,7 @@ export async function createEricToken(settings: EricSettings, systemInstruction:
           responseModalities: [Modality.AUDIO],
           speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: settings.voice } } },
           systemInstruction,
+          // No native googleSearch: it needs a paid Gemini quota and closes the session (1011). Web search is the rechercher_internet tool.
           tools: tools.length ? [{ functionDeclarations: tools }] : undefined,
           inputAudioTranscription: {},
           outputAudioTranscription: {},
