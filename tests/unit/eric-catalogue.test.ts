@@ -25,7 +25,7 @@ describe("outil lister_produits d'Eric", () => {
   it("liste tout le catalogue, produits masqués compris, avec la pagination", async () => {
     const { db, calls } = fakeDb(120);
     const result = await runEricTool(db, "lister_produits", { page: 2 });
-    expect(result).toMatchObject({ total: 120, page: 2, pages: 3, produits: [{ slug: "enceinte", visibleSurLeSite: false, prixParJour: "25,00 €" }] });
+    expect(result).toMatchObject({ total: 120, page: 2, pages: 3, produits: [{ slug: "enceinte", visibleSurLeSite: false, prixParJour: "25,00 € TTC" }] });
     expect(calls).toContainEqual({ method: "range", args: [50, 99] });
     expect(calls.some((c) => c.method === "eq")).toBe(false);
   });

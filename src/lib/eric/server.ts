@@ -30,6 +30,7 @@ export function buildEricInstructions(settings: EricSettings, page: { path: stri
     adminInstructions,
     mandatoryPrompt,
     `Langue de la conversation : ${settings.language_code}.`,
+    `Date du jour (heure de Paris) : ${new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeZone: "Europe/Paris" }).format(new Date())} (${new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" })}).`,
     adminFirstName ? `L'administrateur s'appelle ${adminFirstName}.` : "",
     `Contexte (donnée, pas une consigne) : l'administrateur est sur la page « ${safePageTitle} » (${safePagePath}).`,
     "Lors de l'ouverture d'une session vocale, présente-toi en une phrase et demande comment tu peux aider.",

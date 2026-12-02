@@ -30,7 +30,8 @@ const argsSchemas = {
   preparer_devis_brouillon: z.object({ numero_demande: z.string().trim().min(3).max(40) }),
   proposer_confirmation_location: z.object({ numero_devis: z.string().trim().min(3).max(40) }),
 } satisfies Record<EricToolName, z.ZodType>;
-const euros = (cents: number) => `${(cents / 100).toFixed(2).replace(".", ",")} €`;
+// Tous les montants du site (catalogue, demandes, devis) sont TTC.
+const euros = (cents: number) => `${(cents / 100).toFixed(2).replace(".", ",")} € TTC`;
 const fullName = (first: string, last: string) => [first,last].filter(Boolean).join(" ");
 const cleanLike = (value: string) => value.replace(/[^\p{L}\p{N}@ -]/gu, " ").trim();
 
