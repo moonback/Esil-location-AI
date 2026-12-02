@@ -160,7 +160,7 @@ L'interface d'administration est protégée par le rôle `admin`. Elle comprend 
 | Paramètres | Identité, coordonnées, informations légales, devis, livraison, grille des coefficients de durée (tarif dégressif), modèle IA de l'éditeur de pages, notifications et annonce |
 | Apparence | Logo, palette, typographies et paramètres visuels du thème |
 | SEO intelligent | Audits des fiches produits, catégories et pages CMS en arrière-plan, scores, constats, propositions à valider, aperçu Google, budget IA, données Google Search Console, réinitialisation (voir [SEO intelligent](#-seo-intelligent)) |
-| Eric (assistant vocal) | Réglages du technicien vocal Gemini Live, test de connexion, budget et historique des sessions (voir [Eric](#-eric-technicien-vocal)) |
+| Assistant vocal (`/admin/assistant`) | Nom de l'assistant, réglages du technicien vocal Gemini Live, test de connexion, budget et historique des sessions (voir [Eric](#-eric-technicien-vocal)) |
 
 Les fonctionnalités exactes proposées dans chaque écran sont celles implémentées dans les pages et Server Actions correspondantes.
 
@@ -285,7 +285,7 @@ Facultatif. Lorsque `GSC_SERVICE_ACCOUNT_EMAIL`, `GSC_SERVICE_ACCOUNT_PRIVATE_KE
 
 ## 🎧 Eric, technicien vocal
 
-Assistant vocal **réservé aux administrateurs** : un bouton flottant « Eric » ouvre une conversation vocale bidirectionnelle en temps réel avec Gemini Live (`gemini-3.8-live` par défaut). Eric aide à utiliser l'administration, à consulter les données métier et à préparer certaines opérations. Il peut être interrompu à tout moment.
+Assistant vocal **réservé aux administrateurs** : un bouton dans l'en-tête (back-office et, si activé, site public) ouvre une conversation vocale bidirectionnelle en temps réel avec Gemini Live (`gemini-3.8-live` par défaut). Eric est le nom par défaut : il se change dans **Réglages › Personnalité › Nom de l'assistant** ; le bouton, la fenêtre d'appel, le menu d'administration et la présentation vocale (les « Eric » des prompts sont remplacés au moment de l'appel) reprennent ce nom. Eric aide à utiliser l'administration, à consulter les données métier et à préparer certaines opérations. Il peut être interrompu à tout moment.
 
 ```mermaid
 sequenceDiagram
@@ -307,7 +307,7 @@ sequenceDiagram
 
 ### Outils disponibles
 
-Les outils sont organisés par catégories et leur accès peut être configuré dans `/admin/eric`.
+Les outils sont organisés par catégories et leur accès peut être configuré dans `/admin/assistant`.
 
 - **Catalogue** : `chercher_produit`, `lister_produits` (catalogue complet, paginé), `fiche_produit`, `disponibilite`.
 - **Navigation du site** : `lister_categories` pour présenter les catégories actives et `naviguer_site` pour ouvrir une page, une catégorie ou une fiche produit active. `fiche_produit` fournit également la destination de navigation.
@@ -319,23 +319,23 @@ Les outils sont organisés par catégories et leur accès peut être configuré 
 
 ### Navigation vocale et continuité de session
 
-Eric peut guider l'administrateur dans le site : afficher les catégories, ouvrir une catégorie, accéder à une fiche produit ou naviguer vers une page connue. Les destinations sont contrôlées côté serveur et limitées aux contenus actifs autorisés. La navigation utilise le routeur interne de Next.js, sans rechargement complet du navigateur. Le composant vocal est monté au niveau du layout racine afin de rester présent lors des changements entre les espaces public et administration ; la session vocale n'est donc pas interrompue par une navigation interne. Le bouton flottant et sa fenêtre de conversation sont positionnés en bas à droite.
+Eric peut guider l'administrateur dans le site : afficher les catégories, ouvrir une catégorie, accéder à une fiche produit ou naviguer vers une page connue. Les destinations sont contrôlées côté serveur et limitées aux contenus actifs autorisés. La navigation utilise le routeur interne de Next.js, sans rechargement complet du navigateur. Le composant vocal est monté au niveau du layout racine afin de rester présent lors des changements entre les espaces public et administration ; la session vocale n'est donc pas interrompue par une navigation interne. Le bouton est rendu par ce composant racine puis projeté (portail React) dans l'élément `#eric-header-slot` de l'en-tête courant ; la fenêtre de conversation s'ouvre sous l'en-tête, à droite (feuille en bas d'écran sur mobile).
 
 #### Recherche vectorielle du catalogue
 
 L'outil `chercher_produit` utilise une recherche hybride **vectorielle + textuelle** pour retrouver le matériel à partir d'un besoin, d'un usage, de synonymes ou de caractéristiques, même lorsque la demande ne reprend pas le nom exact du produit.
 
-- Les embeddings sont générés via l'API OpenRouter avec le modèle d'embeddings choisi dans `/admin/eric`, puis stockés en 768 dimensions dans Supabase avec `pgvector`.
+- Les embeddings sont générés via l'API OpenRouter avec le modèle d'embeddings choisi dans `/admin/assistant`, puis stockés en 768 dimensions dans Supabase avec `pgvector`.
 - Les recherches combinent similarité vectorielle, recherche plein texte en français et correspondance exacte du nom.
 - Les changements de nom, description, caractéristiques, catégorie ou visibilité alimentent automatiquement une file d'indexation.
-- La page `/admin/eric` affiche le nombre de produits indexés et en attente, permet de choisir parmi les modèles d'embeddings OpenRouter disponibles et de lancer le traitement par lots. Le modèle est testé en 768 dimensions avant activation ; son changement vide l'ancien index et met tous les produits en attente de réindexation.
+- La page `/admin/assistant` affiche le nombre de produits indexés et en attente, permet de choisir parmi les modèles d'embeddings OpenRouter disponibles et de lancer le traitement par lots. Le modèle est testé en 768 dimensions avant activation ; son changement vide l'ancien index et met tous les produits en attente de réindexation.
 - La recherche vectorielle ne remplace jamais le contrôle métier de disponibilité : Eric doit appeler `disponibilite` pour confirmer les quantités sur une période.
 
 Migrations : `20261201000023_product_vector_search.sql` et `20261201000024_openrouter_product_embeddings.sql`. La clé serveur `OPENROUTER_API_KEY` est requise pour lister les modèles et générer les embeddings. `GEMINI_API_KEY` reste utilisée séparément par Eric Live.
 
 ### Validation humaine des opérations
 
-Eric ne peut pas exécuter directement une opération métier sensible depuis la conversation vocale. Lorsqu'une action est prise en charge, il crée une proposition qui apparaît dans la file **Administration > Eric**.
+Eric ne peut pas exécuter directement une opération métier sensible depuis la conversation vocale. Lorsqu'une action est prise en charge, il crée une proposition qui apparaît dans la file de la page **Assistant vocal** de l'administration.
 
 - Un administrateur doit cliquer explicitement sur **Confirmer et exécuter** ou refuser la proposition.
 - Les propositions expirent après **15 minutes**.
@@ -347,7 +347,7 @@ Eric ne peut pas exécuter directement une opération métier sensible depuis la
 ### Sécurité, réglages et confidentialité
 
 - **Sécurité** : `GEMINI_API_KEY` reste sur le serveur ; le navigateur reçoit un jeton éphémère à usage unique dont le modèle, la voix, les consignes et les outils sont verrouillés. Les fonctions de validation sont réservées aux administrateurs et protégées par des RPC dédiées.
-- **Réglages** (`/admin/eric`) : activation, affichage, modèle, voix, langue, consignes, durée maximale, sessions par jour, budget mensuel, coût estimé par minute, catégories d'outils autorisées, transcription et test de connexion.
+- **Réglages** (`/admin/assistant`, l'ancienne URL `/admin/eric` redirige) : activation, affichage, nom de l'assistant, modèle, voix, langue, consignes, durée maximale, sessions par jour, budget mensuel, coût estimé par minute, catégories d'outils autorisées, transcription et test de connexion.
 - **Budget** : estimé à partir de la durée et du coût par minute saisi ; une session non clôturée compte à sa durée maximale. Le bouton refuse d'ouvrir une session qui dépasserait le budget.
 - **Vie privée** : aucun audio ni transcription n'est conservé ; seul un journal de session (durée, page, outils et coût) est enregistré.
 - **Navigateurs** : microphone requis ; sur iOS, l'audio démarre au clic sur le bouton.
@@ -527,7 +527,7 @@ Vue fonctionnelle des principaux répertoires :
 │   │   ├── admin/                  # Composants du back-office et CMS
 │   │   ├── cart/                   # Panier et sélection de période
 │   │   ├── cms/                    # Rendu des blocs CMS
-│   │   ├── eric/                   # Bouton flottant et session vocale Gemini Live
+│   │   ├── eric/                   # Bouton d'en-tête et session vocale Gemini Live
 │   │   ├── forms/                  # Formulaires partagés
 │   │   ├── product/                # Cartes, galerie, comparateur
 │   │   ├── site/                   # En-tête, navigation, pied de page
@@ -627,6 +627,7 @@ Les migrations sont appliquées dans l'ordre chronologique :
 | `20261201000035_cms_video_media.sql` | Vidéos MP4 dans la médiathèque (`media.media_type`), limite du bucket portée à 50 Mo |
 | `20261202000036_quote_back_to_draft.sql` | Retour en brouillon d'un devis envoyé, accepté ou annulé tant qu'aucune location active n'existe |
 | `20261202000037_admin_purge_sales.sql` | RPC `admin_purge_sales` (« Tout vider ») : suppression transactionnelle des demandes, devis et locations |
+| `20261202000039_eric_assistant_name.sql` | Colonne `eric_settings.assistant_name` : nom de l'assistant vocal choisi dans l'administration (défaut « Eric ») |
 
 Une migration déjà appliquée ne doit pas être modifiée rétroactivement sur un environnement partagé : ajouter une nouvelle migration pour toute évolution du schéma.
 

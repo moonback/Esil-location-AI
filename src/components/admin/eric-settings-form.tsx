@@ -37,6 +37,7 @@ export function EricSettingsForm({ defaults }: { defaults: EricSettingsInput }) 
   const [values,setValues]=useState(defaults);
   const [saved,setSaved]=useState(defaults);
   const [pending,start]=useTransition();
+  const name=values.assistant_name.trim()||"Eric";
   const dirty=JSON.stringify(values)!==JSON.stringify(saved);
   const set=<K extends keyof EricSettingsInput>(key:K,value:EricSettingsInput[K])=>setValues(current=>({...current,[key]:value}));
   const number=(key:"max_session_minutes"|"max_sessions_per_day"|"monthly_budget_eur"|"cost_per_minute_eur")=>(event:React.ChangeEvent<HTMLInputElement>)=>set(key,Number(event.target.value.replace(",",".")));
@@ -46,26 +47,29 @@ export function EricSettingsForm({ defaults }: { defaults: EricSettingsInput }) 
   };
   return (
     <form onSubmit={event=>{event.preventDefault();start(async()=>{const result=await saveEricSettings(values);if(!result.ok)toast.error(result.error);else{toast.success(result.message);setSaved(values);router.refresh();}});}}>
-      <Section title="Disponibilité" hint="Où le bouton d'Eric apparaît et ce qu'il affiche pendant l'appel.">
+      <Section title="Disponibilité" hint={`Où le bouton de ${name} apparaît et ce qu'il affiche pendant l'appel.`}>
         <div className="divide-y divide-[#efebe3] rounded-xl border border-[#e9e4da] px-4 py-3">
-          <Toggle id="eric-enabled" label="Activer Eric" hint="Affiche le bouton flottant pour les administrateurs." checked={values.enabled} onChange={v=>set("enabled",v)}/>
+          <Toggle id="eric-enabled" label={`Activer ${name}`} hint="Affiche le bouton dans l'en-tête pour les administrateurs." checked={values.enabled} onChange={v=>set("enabled",v)}/>
           <Toggle id="eric-site" label="Aussi sur le site public" hint="Toujours réservé aux administrateurs connectés." checked={values.show_on_site} onChange={v=>set("show_on_site",v)}/>
           <Toggle id="eric-transcript" label="Afficher la transcription" hint="Texte en direct, jamais enregistré." checked={values.show_transcript} onChange={v=>set("show_transcript",v)}/>
         </div>
       </Section>
 
-      <Section title="Voix et modèle" hint="Le modèle Gemini Live utilisé, la langue parlée et le timbre d'Eric.">
+      <Section title="Voix et modèle" hint={`Le modèle Gemini Live utilisé, la langue parlée et le timbre de ${name}.`}>
         <div className="space-y-6">
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Modèle Gemini Live" hint="Par défaut : gemini-3.8-live."><Input value={values.model} onChange={e=>set("model",e.target.value)}/></Field>
             <Field label="Langue" hint="Code de langue, ex. fr-FR."><Input value={values.language_code} onChange={e=>set("language_code",e.target.value)}/></Field>
           </div>
-          <EricVoicePicker value={values.voice} onChange={v=>set("voice",v)}/>
+          <EricVoicePicker name={name} value={values.voice} onChange={v=>set("voice",v)}/>
         </div>
       </Section>
 
-      <Section title="Personnalité" hint="Consignes ajoutées aux règles obligatoires d'Eric. Elles ne peuvent pas les remplacer.">
-        <Field label="Personnalité et consignes" optional hint={`Vide = consignes par défaut. ${values.instructions.length} / 4 000 caractères.`}><Textarea rows={6} maxLength={4000} placeholder={ERIC_DEFAULT_INSTRUCTIONS} value={values.instructions} onChange={e=>set("instructions",e.target.value)}/></Field>
+      <Section title="Personnalité" hint="Nom de l'assistant et consignes ajoutées à ses règles obligatoires. Elles ne peuvent pas les remplacer.">
+        <div className="space-y-5">
+        <Field label="Nom de l'assistant" hint="Affiché sur le bouton de l'en-tête et utilisé par l'assistant pour se présenter. Par défaut : Eric."><Input maxLength={40} value={values.assistant_name} onChange={e=>set("assistant_name",e.target.value)}/></Field>
+        <Field label="Personnalité et consignes" optional hint={`Vide = consignes par défaut. ${values.instructions.length} / 4 000 caractères.`}><Textarea rows={6} maxLength={4000} placeholder={ERIC_DEFAULT_INSTRUCTIONS.replace(/\bEric\b/g, values.assistant_name.trim() || "Eric")} value={values.instructions} onChange={e=>set("instructions",e.target.value)}/></Field>
+        </div>
       </Section>
 
       <Section title="Limites et budget" hint="Garde-fous de consommation. Le bouton est bloqué une fois le budget du mois atteint.">

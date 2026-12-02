@@ -12,7 +12,7 @@ import { ericApiKeyConfigured, getEricSettings } from "@/lib/eric/server";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
-export const metadata = { title: "Eric — technicien vocal" };
+export const metadata = { title: "Assistant vocal" };
 
 const END_REASON: Record<string, string> = { user: "Raccroché", timeout: "Durée maximale", error: "Erreur", disconnected: "Déconnexion" };
 const TABS = [
@@ -36,7 +36,7 @@ function Stat({ icon: Icon, label, value, hint, tone, children }: { icon: Lucide
   );
 }
 
-export default async function AdminEricPage({ searchParams }: PageProps<"/admin/eric">) {
+export default async function AdminEricPage({ searchParams }: PageProps<"/admin/assistant">) {
   const requested = (await searchParams).onglet;
   const tab: Tab = TABS.find((item) => item.value === requested)?.value ?? "activite";
   const db = await createClient();
@@ -49,8 +49,8 @@ export default async function AdminEricPage({ searchParams }: PageProps<"/admin/
   if (!settings) {
     return (
       <>
-        <AdminHeader title="Eric — technicien vocal" />
-        <Panel><p className="text-sm">Les tables d&apos;Eric sont absentes : appliquez la migration <code>20261201000017_eric_assistant.sql</code>.</p></Panel>
+        <AdminHeader title="Assistant vocal" />
+        <Panel><p className="text-sm">Les tables de l&apos;assistant vocal sont absentes : appliquez la migration <code>20261201000017_eric_assistant.sql</code>.</p></Panel>
       </>
     );
   }
@@ -70,7 +70,7 @@ export default async function AdminEricPage({ searchParams }: PageProps<"/admin/
   return (
     <>
       <AdminHeader
-        title="Eric — technicien vocal"
+        title={`${settings.assistant_name} — technicien vocal`}
         description="Assistant vocal Gemini Live réservé aux administrateurs : bouton flottant en bas à droite du back-office et en bas à gauche du site."
       />
 
@@ -82,15 +82,15 @@ export default async function AdminEricPage({ searchParams }: PageProps<"/admin/
           value={keyConfigured ? "Configurée" : "Absente"} hint="Jamais envoyée au navigateur" />
         <Stat icon={Timer} label="Minutes ce mois-ci" value={minutes} hint={`${(month ?? []).length} session(s)`} />
         <Stat icon={Wallet} label="Budget estimé du mois" value={<>{spent.toFixed(2)} €<span className="text-muted-foreground text-sm font-normal"> / {budget.toFixed(2)} €</span></>}>
-          <div className="bg-muted mt-2 h-1.5 overflow-hidden rounded-full" role="progressbar" aria-label="Budget d'Eric consommé" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+          <div className="bg-muted mt-2 h-1.5 overflow-hidden rounded-full" role="progressbar" aria-label={`Budget de ${settings.assistant_name} consommé`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
             <div className={cn("h-full rounded-full", percent >= 90 ? "bg-destructive" : "bg-brass")} style={{ width: `${percent}%` }} />
           </div>
         </Stat>
       </div>
 
-      <nav aria-label="Sections d'Eric" className="mt-8 mb-6 flex gap-1 overflow-x-auto border-b border-[#e9e4da]">
+      <nav aria-label={`Sections de ${settings.assistant_name}`} className="mt-8 mb-6 flex gap-1 overflow-x-auto border-b border-[#e9e4da]">
         {TABS.map((item) => (
-          <Link key={item.value} href={item.value === "activite" ? "/admin/eric" : `/admin/eric?onglet=${item.value}`} scroll={false}
+          <Link key={item.value} href={item.value === "activite" ? "/admin/assistant" : `/admin/assistant?onglet=${item.value}`} scroll={false}
             aria-current={tab === item.value ? "page" : undefined}
             className={cn("-mb-px flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors",
               tab === item.value ? "border-brass text-[#201e19]" : "text-muted-foreground border-transparent hover:text-[#201e19]")}>
@@ -100,7 +100,7 @@ export default async function AdminEricPage({ searchParams }: PageProps<"/admin/
         ))}
       </nav>
 
-      {tab === "activite" ? <ActivityTab sessions={sessions ?? []} actionRequests={actionRequests ?? []} db={db} /> : null}
+      {tab === "activite" ? <ActivityTab name={settings.assistant_name} sessions={sessions ?? []} actionRequests={actionRequests ?? []} db={db} /> : null}
 
       {tab === "reglages" ? (
         <Panel>
@@ -108,6 +108,7 @@ export default async function AdminEricPage({ searchParams }: PageProps<"/admin/
             defaults={{
               enabled: settings.enabled,
               show_on_site: settings.show_on_site,
+              assistant_name: settings.assistant_name,
               model: settings.model,
               voice: settings.voice,
               language_code: settings.language_code,
@@ -123,14 +124,15 @@ export default async function AdminEricPage({ searchParams }: PageProps<"/admin/
         </Panel>
       ) : null}
 
-      {tab === "catalogue" ? <CatalogueTab /> : null}
+      {tab === "catalogue" ? <CatalogueTab name={settings.assistant_name} /> : null}
     </>
   );
 }
 
 type Db = Awaited<ReturnType<typeof createClient>>;
 
-async function ActivityTab({ sessions, actionRequests, db }: {
+async function ActivityTab({ name, sessions, actionRequests, db }: {
+  name: string;
   sessions: { id: string; admin_id: string; page_path: string; started_at: string; duration_seconds: number | null; tools_used: string[]; estimated_cost_eur: number | string | null; end_reason: string | null }[];
   actionRequests: Parameters<typeof EricActionQueue>[0]["initialItems"];
   db: Db;
@@ -162,17 +164,17 @@ async function ActivityTab({ sessions, actionRequests, db }: {
         </DataTable>
         <p className="text-muted-foreground mt-3 text-xs">Une session non clôturée (onglet fermé brutalement) est comptée à sa durée maximale dans le budget.</p>
       </Panel>
-      <Panel title="Actions à valider" description="Eric prépare, vous validez. Expiration après 15 minutes ; le stock est revérifié à la confirmation." className="2xl:order-2">
+      <Panel title="Actions à valider" description={`${name} prépare, vous validez. Expiration après 15 minutes ; le stock est revérifié à la confirmation.`} className="2xl:order-2">
         <EricActionQueue initialItems={actionRequests} />
       </Panel>
     </div>
   );
 }
 
-async function CatalogueTab() {
+async function CatalogueTab({ name }: { name: string }) {
   const [vectorStats, embeddingModels] = await Promise.all([getProductEmbeddingStats(), getProductEmbeddingModels()]);
   return (
-    <Panel title="Recherche vectorielle du catalogue" description="Permet à Eric de retrouver du matériel à partir d'un usage, d'un besoin ou de synonymes, même sans le nom exact du produit.">
+    <Panel title="Recherche vectorielle du catalogue" description={`Permet à ${name} de retrouver du matériel à partir d'un usage, d'un besoin ou de synonymes, même sans le nom exact du produit.`}>
       <EricProductVectorIndexer stats={vectorStats} models={embeddingModels.models} modelsError={embeddingModels.ok ? undefined : embeddingModels.error} />
     </Panel>
   );

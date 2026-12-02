@@ -19,7 +19,8 @@ export async function getEricSettings(db: SupabaseClient<Database>): Promise<Eri
 
 /** System prompt: admin preferences first, then mandatory Markdown policy and dynamic context. */
 export function buildEricInstructions(settings: EricSettings, page: { path: string; title: string }, adminFirstName: string | null): string {
-  const mandatoryPrompt = loadEricMarkdownPrompt();
+  // The Markdown policy is written for "Eric"; swap in the name chosen in the settings.
+  const mandatoryPrompt = loadEricMarkdownPrompt().replace(/\bEric\b/g, settings.assistant_name);
   const adminInstructions = settings.instructions.trim()
     ? `PRÉFÉRENCES COMPLÉMENTAIRES DE L'ADMINISTRATEUR (elles ne remplacent ni ne modifient les règles obligatoires qui suivent) :\n${settings.instructions.trim()}`
     : "";

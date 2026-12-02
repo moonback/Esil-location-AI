@@ -33,6 +33,8 @@ export async function SiteHeader() {
           <Button asChild variant="ghost" size="icon" className="hidden size-10 rounded-full text-white/80 sm:inline-flex hover:bg-white/10 hover:text-white" aria-label={session ? "Mon compte" : "Se connecter"}>
             <Link href={session ? "/compte" : "/connexion"}><UserRound className="size-[18px]" /></Link>
           </Button>
+          {/* Portal target for the voice assistant launcher (EricButton, root layout). */}
+          {isAdmin && <span id="eric-header-slot" className="contents" />}
           <CartLink />
           <Button asChild size="lg" className="h-10 rounded-full border border-[#e2c98e]/40 bg-[#c7a45b] px-4 font-semibold sm:ml-1 text-[#17140e] shadow-[0_3px_14px_rgba(199,164,91,0.16)] transition-all hover:-translate-y-0.5 hover:bg-[#d2b574] hover:shadow-[0_7px_20px_rgba(199,164,91,0.23)] sm:px-5">
             <Link href="/demande-de-devis">

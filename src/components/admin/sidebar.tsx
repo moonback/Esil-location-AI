@@ -58,7 +58,7 @@ const ADMIN_GROUPS = [
   {
     label: "Configuration",
     links: [
-      { href: "/admin/eric", label: "Eric (assistant vocal)", icon: Headset },
+      { href: "/admin/assistant", label: "Eric (assistant vocal)", icon: Headset },
       { href: "/admin/apparence", label: "Apparence", icon: Palette },
       { href: "/admin/parametres", label: "Paramètres", icon: Settings },
     ],
@@ -67,7 +67,7 @@ const ADMIN_GROUPS = [
 
 export const ADMIN_LINKS = ADMIN_GROUPS.flatMap((group) => group.links);
 
-export function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
+export function AdminNav({ onNavigate, assistantName = "Eric" }: { onNavigate?: () => void; assistantName?: string }) {
   const pathname = usePathname();
 
   return (
@@ -95,7 +95,7 @@ export function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
                       )}
                     >
                       <Icon className={cn("size-[1.05rem] shrink-0", active ? "text-[#17140e]" : "text-white/45 group-hover:text-[#d8bd83]")} aria-hidden />
-                      <span className="min-w-0 flex-1 truncate">{label}</span>
+                      <span className="min-w-0 flex-1 truncate">{href === "/admin/assistant" ? `${assistantName} (assistant vocal)` : label}</span>
                     </Link>
                   </li>
                 );

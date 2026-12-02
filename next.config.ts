@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: { "/*": ["./prompts/eric/*.md"] },
   // Image uploads go through Server Actions one file at a time (5 MB max + multipart overhead); MP4s upload directly to Storage.
   experimental: { serverActions: { bodySizeLimit: "6mb" } },
+  // The assistant page used to live at /admin/eric; keep old bookmarks working.
+  redirects: async () => [{ source: "/admin/eric", destination: "/admin/assistant", permanent: true }],
   images: {
     // Only true when Supabase itself runs locally (dev); production Supabase URLs are public hosts.
     dangerouslyAllowLocalIP: ["127.0.0.1", "localhost"].includes(supabaseUrl?.hostname ?? ""),

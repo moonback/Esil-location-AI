@@ -68,12 +68,12 @@ export async function approveEricAction(proposalId: string): Promise<ActionResul
 
     const { data: completed, error: completeError } = await db.rpc("complete_eric_action_request", { p_id: proposalId, p_result: result as Json });
     if (completeError || !completed) throw new Error(completeError?.message ?? "Impossible d'enregistrer le résultat de l'action.");
-    revalidatePath("/admin/eric");
+    revalidatePath("/admin/assistant");
     return { ok: true, data: result, message: "Action exécutée avec succès." };
   } catch (cause) {
     const message = cause instanceof Error ? cause.message.slice(0, 500) : "Erreur d'exécution inconnue.";
     await db.rpc("fail_eric_action_request", { p_id: proposalId, p_error: message });
-    revalidatePath("/admin/eric");
+    revalidatePath("/admin/assistant");
     return { ok: false, error: `Échec de l'exécution : ${message}` };
   }
 }
@@ -86,7 +86,7 @@ export async function rejectEricAction(proposalId: string): Promise<ActionResult
   const { data, error } = await db.rpc("reject_eric_action_request", { p_id: proposalId });
   if (error) return fail(error);
   if (!data) return { ok: false, error: "Cette proposition a déjà été traitée." };
-  revalidatePath("/admin/eric");
+  revalidatePath("/admin/assistant");
   return { ok: true, data: undefined, message: "Proposition refusée." };
 }
 
@@ -120,13 +120,15 @@ export async function endEricSession(sessionId: string, input: unknown): Promise
     output_tokens: parsed.data.outputTokens,
   }).eq("id", sessionId).eq("admin_id", user.id).is("ended_at", null);
   if (error) return fail(error);
-  revalidatePath("/admin/eric");
+  revalidatePath("/admin/assistant");
   return { ok: true, data: undefined };
 }
 
 const settingsSchema = z.object({
   enabled: z.boolean(),
   show_on_site: z.boolean(),
+  // Injected into the system prompt: letters, spaces, apostrophes and hyphens only.
+  assistant_name: z.string().trim().min(1, "Nom requis.").max(40, "40 caractères maximum.").regex(/^[\p{L}\p{M}' -]+$/u, "Lettres, espaces, apostrophes et tirets uniquement."),
   model: z.string().trim().min(3, "Modèle requis.").max(100).regex(/^[a-z0-9.\-/]+$/i, "Identifiant de modèle invalide."),
   voice: z.string().trim().min(1, "Voix requise.").max(50).regex(/^[A-Za-z-]+$/, "Nom de voix invalide."),
   language_code: z.string().trim().regex(/^[a-z]{2}(-[A-Z]{2})?$/, "Code de langue attendu, ex. fr-FR."),
@@ -159,7 +161,7 @@ export async function testEricConnection(): Promise<ActionResult> {
   const settings = await getEricSettings(db);
   if (!settings) return { ok: false, error: "Réglages d'Eric introuvables : appliquez la migration." };
   try {
-    await createEricToken(settings, buildEricInstructions(settings, { path: "/admin/eric", title: "Test" }, profile.first_name));
+    await createEricToken(settings, buildEricInstructions(settings, { path: "/admin/assistant", title: "Test" }, profile.first_name));
     return { ok: true, data: undefined, message: `Connexion à Gemini réussie (jeton créé pour ${settings.model}).` };
   } catch (error) {
     console.error("[eric] Connection test failed.", error);

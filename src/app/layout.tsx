@@ -63,7 +63,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         {children}
         {/* A single root-level instance survives client-side navigation between admin and public pages. */}
-        {eric?.enabled ? <EricButton showOnSite={eric.show_on_site} /> : null}
+        {eric?.enabled ? <EricButton showOnSite={eric.show_on_site} name={eric.assistant_name} /> : null}
         <Toaster position="bottom-right" />
       </body>
     </html>

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { AdminNav } from "./sidebar";
 
-export function MobileAdminNav() {
+export function MobileAdminNav({ assistantName }: { assistantName?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -19,7 +19,7 @@ export function MobileAdminNav() {
         <SheetHeader className="px-0">
           <SheetTitle className="text-paper font-heading">Administration</SheetTitle>
         </SheetHeader>
-        <AdminNav onNavigate={() => setOpen(false)} />
+        <AdminNav onNavigate={() => setOpen(false)} assistantName={assistantName} />
       </SheetContent>
     </Sheet>
   );

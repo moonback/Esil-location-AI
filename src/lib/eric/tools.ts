@@ -253,7 +253,7 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
         summary: { title: "Créer un devis brouillon", reference: request.request_number, client: fullName(request.first_name, request.last_name), email: request.email, start_date: request.start_date, end_date: request.end_date, estimated_total_cents: Number(request.estimated_total_cents), item_count: request.quote_items?.length ?? 0 },
       }).select("id").single();
       if (insertError || !proposal) return { erreur: "Impossible de préparer la demande de validation." };
-      return { propositionEnAttente: true, id: proposal.id, reference: request.request_number, message: "La proposition de devis est en attente de confirmation dans Administration > Eric. Aucun devis n'a encore été créé." };
+      return { propositionEnAttente: true, id: proposal.id, reference: request.request_number, message: "La proposition de devis est en attente de confirmation dans la page Assistant vocal de l'administration. Aucun devis n'a encore été créé." };
     }
     case "proposer_confirmation_location": {
       if (!context) return { erreur: "Contexte administrateur manquant." };
@@ -272,7 +272,7 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
         summary: { title: "Confirmer une location", reference: quote.quote_number, client: client ? fullName(client.first_name, client.last_name) : "Client", email: client?.email ?? null, start_date: quote.start_date, end_date: quote.end_date, total_cents: Number(quote.total_cents), item_count: quote.quote_items_pricing?.length ?? 0 },
       }).select("id").single();
       if (insertError || !proposal) return { erreur: "Impossible de préparer la demande de validation." };
-      return { propositionEnAttente: true, id: proposal.id, reference: quote.quote_number, message: "La proposition de confirmation est en attente de validation dans Administration > Eric. Aucune location n'a encore été créée." };
+      return { propositionEnAttente: true, id: proposal.id, reference: quote.quote_number, message: "La proposition de confirmation est en attente de validation dans la page Assistant vocal de l'administration. Aucune location n'a encore été créée." };
     }
     case "resume_activite": {
       const [requests,quotes,rentals,products]=await Promise.all([

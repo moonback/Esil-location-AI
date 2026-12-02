@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 const FILTERS = [{ value: "toutes", label: "Toutes" }, { value: "grave", label: "Graves" }, { value: "aiguë", label: "Aiguës" }] as const;
 
 /** Gallery of the prebuilt Gemini voices. */
-export function EricVoicePicker({ value, onChange }: { value: string; onChange: (voice: string) => void }) {
+export function EricVoicePicker({ name = "Eric", value, onChange }: { name?: string; value: string; onChange: (voice: string) => void }) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["value"]>("toutes");
   const voices = ERIC_VOICES.filter((voice) => filter === "toutes" || voice.timbre === filter);
   const known = ERIC_VOICES.some((voice) => voice.name === value);
@@ -17,7 +17,7 @@ export function EricVoicePicker({ value, onChange }: { value: string; onChange: 
     <fieldset className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <legend className="text-sm font-medium">Voix d&apos;Eric</legend>
+          <legend className="text-sm font-medium">Voix de {name}</legend>
           <p className="text-muted-foreground mt-1 text-xs">
             {ERIC_VOICES.length} voix Gemini, toutes capables de parler français.
             {known ? null : <> Voix actuelle : <strong>{value}</strong> (hors liste).</>}

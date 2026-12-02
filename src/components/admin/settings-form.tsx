@@ -238,8 +238,7 @@ export function SettingsForm({ defaults, logoUrl }: { defaults: Values; logoUrl:
             </div>
           </Section>
 
-          {/* Clears the fixed Eric button (bottom-4 right-4, h-12): above it on phones, beside it from sm. */}
-          <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e9e4da] bg-[#fffefa]/95 p-3 shadow-[0_8px_28px_rgba(27,24,18,0.1)] backdrop-blur sm:bottom-4 sm:mr-24 sm:p-4">
+          <div className="sticky bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e9e4da] bg-[#fffefa]/95 p-3 shadow-[0_8px_28px_rgba(27,24,18,0.1)] backdrop-blur sm:bottom-4 sm:p-4">
             <p role="status" className="flex items-center gap-2 text-xs text-[#817a6e]">
               <span className={dirty ? "size-2 rounded-full bg-[#c7a45b]" : "size-2 rounded-full bg-[#b9c4a8]"} aria-hidden />
               {dirty ? "Modifications non enregistrées" : "Aucune modification en attente"}
