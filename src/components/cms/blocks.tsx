@@ -14,6 +14,9 @@ import { CmsSlider } from "@/components/cms/slider";
 import { HeroMedia } from "@/components/cms/hero-media";
 import { InViewSection } from "@/components/cms/in-view-section";
 import { BeforeAfterCompare } from "@/components/cms/before-after-compare";
+import { DeliveryMap } from "@/components/cms/delivery-map";
+import { kmToUnits, project } from "@/lib/cms/france-map";
+import { geocodeTown } from "@/lib/data/geo";
 
 const ICONS = { check: Check, shield: ShieldCheck, messages: MessagesSquare, truck: Truck, headset: Headset, star: Star, calendar: CalendarDays, sparkles: Sparkles };
 
@@ -87,6 +90,12 @@ function FramedPicture({ image, right }: { image: CmsImage; right: boolean }) {
       </div>
     </div>
   );
+}
+
+/** Map positions of the delivery areas; towns the communes API cannot place are left off the map (still listed beside it). */
+async function deliveryPoints(areas: { city: string; department: string }[]) {
+  const found = await Promise.all(areas.map(async (a, i) => ({ label: a.city, hub: i === 0, at: await geocodeTown(a.city, a.department) })));
+  return found.flatMap(({ label, hub, at }) => (at ? [{ label, hub, ...project(at.lon, at.lat) }] : []));
 }
 
 /** Product cards as a four-column grid or a horizontal snap carousel. */
@@ -520,15 +529,12 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <SectionHead id={titleId} title={block.title} text={block.text} />
             <div className="cms-reveal grid items-stretch gap-5 lg:grid-cols-[1.05fr_0.95fr]">
-              <div className="surface-panel relative min-h-72 overflow-hidden">
+              <div className={cn("surface-panel relative min-h-72 overflow-hidden", !block.map && "aspect-[4/3] lg:aspect-auto lg:min-h-96")}>
                 {block.map ? <><Picture image={block.map} sizes="(min-width: 1024px) 50vw, 100vw" /><span className="absolute inset-0 bg-gradient-to-t from-ink/55 via-transparent to-transparent" aria-hidden /></> : (
-                  <div className="flex h-full min-h-72 flex-col items-center justify-center gap-4 bg-[radial-gradient(ellipse_at_center,var(--color-sand)_0%,var(--color-card)_72%)] p-8 text-center">
-                    <span className="grid size-14 place-items-center rounded-full bg-ink text-brass"><MapPin className="size-7" aria-hidden /></span>
-                    <p className="eyebrow">Notre zone d’intervention</p>
-                    <div className="flex max-w-lg flex-wrap justify-center gap-2">{block.areas.slice(0, 8).map((area, i) => <span key={i} className="rounded-full border border-border bg-card/90 px-3 py-1.5 text-sm font-medium text-foreground">{area.city}</span>)}</div>
-                  </div>
+                  <DeliveryMap points={await deliveryPoints(block.areas)} radius={kmToUnits(block.radius_km ?? 0)} zoom={block.map_zoom ?? "auto"} />
                 )}
-                {block.map && block.map_caption && <p className="absolute inset-x-0 bottom-0 p-5 text-sm font-medium text-white">{block.map_caption}</p>}
+                {block.map_caption && <p className={cn("absolute inset-x-0 bottom-0 p-5 text-sm font-medium", block.map ? "text-white" : "from-linen bg-gradient-to-t to-transparent pt-10")}>{block.map_caption}</p>}
+                {!block.map && block.radius_km > 0 && <p className="bg-ink/85 text-paper absolute top-4 left-4 rounded-full px-3 py-1.5 text-xs font-semibold backdrop-blur">Livraison dans un rayon de {block.radius_km} km</p>}
               </div>
               <div className="surface-panel flex flex-col p-6 sm:p-8">
                 <div className="flex items-center gap-3">

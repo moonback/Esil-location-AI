@@ -173,9 +173,11 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "variant", label: "Présentation", kind: "select", options: [["map", "Carte + liste des secteurs"], ["compact", "Compacte (secteurs en pastilles)"]] },
     { key: "title", label: "Titre", kind: "text" },
     { key: "text", label: "Introduction", kind: "textarea" },
-    { key: "map", label: "Carte de la zone desservie", kind: "optionalImage", hint: "Ajoutez une carte de France ou de votre région depuis la médiathèque." },
-    { key: "map_caption", label: "Légende de la carte", kind: "text" },
-    { key: "areas", label: "Villes et départements desservis", kind: "deliveryAreas" },
+    { key: "areas", label: "Villes et départements desservis", kind: "deliveryAreas", hint: "Chaque ville est placée automatiquement sur la carte. Indiquez le département (ex. 78) pour éviter les homonymes." },
+    { key: "map_zoom", label: "Cadrage de la carte", kind: "select", options: [["auto", "Zoom sur vos secteurs"], ["france", "Toute la France"]], when: (b) => b.variant !== "compact" && !b.map },
+    { key: "radius_km", label: "Rayon de livraison (km)", kind: "number", hint: "Cercle tracé autour de la première ville de la liste. 0 = aucun cercle.", when: (b) => b.variant !== "compact" && !b.map },
+    { key: "map", label: "Image à la place de la carte (facultatif)", kind: "optionalImage", hint: "Laissez vide pour afficher la carte automatique de vos secteurs.", when: (b) => b.variant !== "compact" },
+    { key: "map_caption", label: "Légende de la carte", kind: "text", when: (b) => b.variant !== "compact" },
     { key: "conditions", label: "Conditions de livraison", kind: "textarea" },
     { key: "cta_label", label: "Texte du bouton", kind: "text" },
     { key: "cta_href", label: "Lien du bouton", kind: "href" },
@@ -479,6 +481,7 @@ function BlockFields({ block, onChange, errors, opts }: { block: Loose; onChange
             return (
               <fieldset key={f.key} className={wide ? wide + " space-y-2" : "space-y-2"}>
                 <legend className="text-sm font-medium">{f.label}</legend>
+                {f.hint && <p className="text-muted-foreground text-xs">{f.hint}</p>}
                 {areas.map((area, i) => (
                   <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
                     <Input aria-label={"Ville desservie " + (i + 1)} placeholder="Ville" value={area.city} onChange={(e) => updateArea(i, { city: e.target.value })} />
@@ -542,7 +545,7 @@ function BlockFields({ block, onChange, errors, opts }: { block: Loose; onChange
           case "richtext":
             return <Field key={f.key} label={f.label} hint={f.hint} error={err} className={wide}><Textarea rows={f.kind === "richtext" ? 8 : 3} value={String(value ?? "")} onChange={(e) => set(f.key, e.target.value)} /></Field>;
           case "number":
-            return <Field key={f.key} label={f.label} hint={f.hint} error={err}><Input type="number" min={f.key === "interval" ? 3 : f.key === "overlay_opacity" ? 0 : 1} max={f.key === "interval" ? 12 : f.key === "overlay_opacity" ? 100 : 24} value={Number(value ?? (f.key === "overlay_opacity" ? 100 : 1))} onChange={(e) => set(f.key, Number(e.target.value))} /></Field>;
+            return <Field key={f.key} label={f.label} hint={f.hint} error={err}><Input type="number" min={f.key === "interval" ? 3 : f.key === "overlay_opacity" || f.key === "radius_km" ? 0 : 1} max={f.key === "interval" ? 12 : f.key === "overlay_opacity" ? 100 : f.key === "radius_km" ? 500 : 24} value={Number(value ?? (f.key === "overlay_opacity" ? 100 : f.key === "radius_km" ? 0 : 1))} onChange={(e) => set(f.key, Number(e.target.value))} /></Field>;
           default:
             return <Field key={f.key} label={f.label} hint={f.hint} error={err}><Input placeholder={f.kind === "href" ? "/catalogue" : undefined} value={String(value ?? "")} onChange={(e) => set(f.key, e.target.value)} /></Field>;
         }

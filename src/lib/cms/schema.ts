@@ -146,6 +146,9 @@ export const blockSchema = z.discriminatedUnion("type", [
     text: str(500),
     map: imageSchema.nullable().default(null),
     map_caption: str(120),
+    // Drawn map: framed on the areas ("auto") or the whole of France; optional delivery radius around the first area.
+    map_zoom: z.enum(["auto", "france"]).default("auto"),
+    radius_km: z.coerce.number().int().min(0, "Rayon entre 0 et 500 km.").max(500, "Rayon entre 0 et 500 km.").default(0),
     areas: z.array(z.object({ city: z.string().trim().min(1).max(100), department: str(100) })).min(1, "Ajoutez au moins une zone desservie.").max(30),
     conditions: str(1000),
     cta_label: str(60),

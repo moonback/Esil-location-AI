@@ -1,7 +1,35 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { departmentCode, FRANCE_SIZE, frameView, kmToUnits, project } from "@/lib/cms/france-map";
 import { parseInline, parseRichText } from "@/lib/cms/rich-text";
 import { blockSchema, contentSchema, emptyBlock, isAllowedImageUrl, isSafeHref, RESERVED_SLUGS, videoSchema, youtubeId, type Block, type BlockType } from "@/lib/cms/schema";
+
+describe("delivery map", () => {
+  it("places French towns inside the drawn outline box, west to east and north to south", () => {
+    const brest = project(-4.49, 48.39), strasbourg = project(7.75, 48.58), lille = project(3.06, 50.63), marseille = project(5.37, 43.3);
+    for (const p of [brest, strasbourg, lille, marseille]) {
+      expect(p.x).toBeGreaterThan(0); expect(p.x).toBeLessThan(FRANCE_SIZE.width);
+      expect(p.y).toBeGreaterThan(0); expect(p.y).toBeLessThan(FRANCE_SIZE.height);
+    }
+    expect(brest.x).toBeLessThan(strasbourg.x);
+    expect(lille.y).toBeLessThan(marseille.y);
+  });
+
+  it("frames the areas at 4:3, never tighter than about 250 km, and the whole country when empty", () => {
+    expect(frameView([])).toEqual({ x: 0, y: 0, ...FRANCE_SIZE });
+    const one = frameView([{ ...project(2.12, 48.8), r: 0 }]);
+    expect(one.width / one.height).toBeCloseTo(4 / 3);
+    expect(one.width).toBeGreaterThanOrEqual(kmToUnits(250));
+    const wide = frameView([{ ...project(2.12, 48.8), r: kmToUnits(300) }]);
+    expect(wide.width).toBeGreaterThan(kmToUnits(600));
+  });
+
+  it("reads the department code typed next to a town", () => {
+    expect(departmentCode("Yvelines (78)")).toBe("78");
+    expect(departmentCode("2a")).toBe("2A");
+    expect(departmentCode("Yvelines")).toBeNull();
+  });
+});
 
 describe("youtube block", () => {
   it("reads the video id from the usual YouTube links", () => {
