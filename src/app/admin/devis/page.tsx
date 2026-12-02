@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Eye } from "lucide-react";
+import { SalesWipe } from "@/components/admin/wipe-button";
 import { AdminHeader, DataTable, Pagination, Panel, pageRange, queryHref, readPage, readString, searchTerm, ADMIN_PAGE_SIZE } from "@/components/admin/ui";
 import { StatusBadge } from "@/components/product/status-badge";
 import { Button } from "@/components/ui/button";
@@ -29,7 +30,7 @@ export default async function AdminQuotesPage({ searchParams }: PageProps<"/admi
 
   return (
     <>
-      <AdminHeader title="Gestion des devis" description="Les devis se créent depuis une demande." actions={<Button asChild variant="outline"><Link href="/admin/demandes">Voir les demandes</Link></Button>} />
+      <AdminHeader title="Gestion des devis" description="Les devis se créent depuis une demande." actions={<><SalesWipe /><Button asChild variant="outline"><Link href="/admin/demandes">Voir les demandes</Link></Button></>} />
       <Panel>
         <form className="mb-4 flex flex-wrap gap-2" action="/admin/devis">
           <label htmlFor="q-q" className="sr-only">Rechercher par numéro de devis</label>

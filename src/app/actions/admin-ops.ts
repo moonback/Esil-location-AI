@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { addDays } from "date-fns";
 import { z } from "zod";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireAdmin } from "@/lib/auth";
 import { fail, invalid, type ActionResult } from "@/lib/errors";
 import { toISODate } from "@/lib/pricing";
@@ -20,6 +21,19 @@ const bad = (what: string) => ({ ok: false as const, error: `${what} invalide.` 
 async function adminDb() {
   const session = await requireAdmin();
   return { db: await createClient(), session };
+}
+
+// ------------------------------------------------------------------ purge
+/** Deletes every quote request, quote and rental (admin_purge_sales re-checks the admin and the confirmation word). */
+export async function purgeSales(confirmation: string): Promise<ActionResult> {
+  const { db } = await adminDb();
+  if (confirmation !== "SUPPRIMER") return { ok: false, error: "Tapez SUPPRIMER pour confirmer." };
+  // admin_purge_sales is newer than the generated database types.
+  const { data, error } = await (db as unknown as SupabaseClient).rpc("admin_purge_sales", { p_confirmation: confirmation });
+  if (error) return fail(error);
+  const n = data as { rentals: number; quotes: number; requests: number };
+  revalidatePath("/admin", "layout");
+  return { ok: true, data: undefined, message: `${n.requests} demande(s), ${n.quotes} devis et ${n.rentals} location(s) supprimé(s).` };
 }
 
 // ------------------------------------------------------------------ quote requests

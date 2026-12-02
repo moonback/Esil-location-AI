@@ -181,7 +181,7 @@ export async function deleteProductImage(imageId: string): Promise<ActionResult>
 }
 
 // ------------------------------------------------------------------ catalogue wipe
-const WIPE_CONFIRMATION = "SUPPRIMER"; // also typed in src/components/admin/catalog-wipe.tsx ("use server" files export only functions)
+const WIPE_CONFIRMATION = "SUPPRIMER"; // also typed in src/components/admin/wipe-button.tsx ("use server" files export only functions)
 
 /**
  * Deletes every product (photos included) and every category. Products already rented are kept and deactivated:

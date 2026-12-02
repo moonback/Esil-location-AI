@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SalesWipe } from "@/components/admin/wipe-button";
 import { AdminHeader, DataTable, Pagination, Panel, pageRange, queryHref, readPage, readString, searchTerm, ADMIN_PAGE_SIZE } from "@/components/admin/ui";
 import { StatusBadge } from "@/components/product/status-badge";
 import { Button } from "@/components/ui/button";
@@ -31,7 +32,7 @@ export default async function AdminRequestsPage({ searchParams }: PageProps<"/ad
 
   return (
     <>
-      <AdminHeader title="Demandes de devis" description={`${count ?? 0} demande(s)`} />
+      <AdminHeader title="Demandes de devis" description={`${count ?? 0} demande(s)`} actions={<SalesWipe />} />
       <Panel>
         <form className="mb-4 flex flex-wrap gap-2" action="/admin/demandes">
           <label htmlFor="r-q" className="sr-only">Rechercher</label>

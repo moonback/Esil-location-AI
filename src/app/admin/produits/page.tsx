@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ImageOff, Pencil, Plus, Trash2 } from "lucide-react";
 import { deleteProduct, setProductActive } from "@/app/actions/admin-catalog";
 import { ActionButton } from "@/components/admin/action-button";
-import { CatalogWipe } from "@/components/admin/catalog-wipe";
+import { CatalogWipe } from "@/components/admin/wipe-button";
 import { ProductCsvImport } from "@/components/admin/product-csv-import";
 import { AdminHeader, DataTable, Pagination, Panel, pageRange, queryHref, readPage, readString, searchTerm, ADMIN_PAGE_SIZE } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";

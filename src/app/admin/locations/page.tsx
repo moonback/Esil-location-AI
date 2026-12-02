@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SalesWipe } from "@/components/admin/wipe-button";
 import { AdminHeader, DataTable, Pagination, Panel, pageRange, queryHref, readPage, readString, ADMIN_PAGE_SIZE } from "@/components/admin/ui";
 import { StatusBadge } from "@/components/product/status-badge";
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,7 @@ export default async function AdminRentalsPage({ searchParams }: PageProps<"/adm
 
   return (
     <>
-      <AdminHeader title="Gestion des locations" description={status ? undefined : "Locations actives et à clôturer, par date de départ."} />
+      <AdminHeader title="Gestion des locations" description={status ? undefined : "Locations actives et à clôturer, par date de départ."} actions={<SalesWipe />} />
       <Panel title="Suivi opérationnel" description="Consultez les locations confirmées et suivez leur avancement jusqu’au retour du matériel.">
         <form className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-border/70 bg-muted/20 p-3" action="/admin/locations">
           <label htmlFor="l-st" className="sr-only">Statut</label>

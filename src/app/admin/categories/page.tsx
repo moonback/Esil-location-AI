@@ -2,7 +2,7 @@ import Image from "next/image";
 import { ArrowDown, ArrowUp, ImageOff, Pencil, Plus, Trash2 } from "lucide-react";
 import { deleteCategory, moveCategory } from "@/app/actions/admin-catalog";
 import { ActionButton } from "@/components/admin/action-button";
-import { CatalogWipe } from "@/components/admin/catalog-wipe";
+import { CatalogWipe } from "@/components/admin/wipe-button";
 import { CategoryDialog } from "@/components/admin/category-dialog";
 import { AdminHeader, DataTable, Panel } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
