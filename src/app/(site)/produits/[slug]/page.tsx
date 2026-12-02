@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Check } from "lucide-react";
+import { BadgeCheck, Check, FileCheck2, Truck } from "lucide-react";
 import { AddToCart } from "@/components/cart/add-to-cart";
 import { ProductGallery } from "@/components/product/product-gallery";
 import { ProductTabs } from "@/components/product/product-tabs";
 import { CompareToggle } from "@/components/product/compare";
 import { ProductBundleBuilder } from "@/components/product/product-bundle-builder";
+import { StickyCta } from "@/components/product/sticky-cta";
 import { Breadcrumbs } from "@/components/site/page-hero";
 import { getCategoryTree, getProductBySlug, getSimilarProducts } from "@/lib/data/catalog";
 import { categoryHref } from "@/lib/data/navigation";
@@ -17,6 +18,13 @@ import { siteOpenGraph } from "@/lib/seo/metadata";
 
 type Params = Promise<{ slug: string }>;
 type Feature = { label: string; value: string };
+
+// Only promises the site already makes elsewhere (quote page, delivery choice in the cart).
+const REASSURANCE = [
+  { icon: FileCheck2, title: "Devis gratuit", text: "Sans engagement, rien n'est réservé avant votre accord." },
+  { icon: Truck, title: "Livraison ou retrait", text: "Au choix, à préciser dans votre demande." },
+  { icon: BadgeCheck, title: "Validation en ligne", text: "Vous acceptez le devis détaillé en un clic." },
+];
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const product = await getProductBySlug((await params).slug);
@@ -43,6 +51,8 @@ export default async function ProductPage({ params }: { params: Params }) {
   const [similar, tree] = await Promise.all([getSimilarProducts(product.category_id, product.id), getCategoryTree()]);
   const chain = tree.ancestors(product.category_id);
   const features = (Array.isArray(product.features) ? product.features : []) as Feature[];
+  // Whole euros read cleaner ("259 €"); keep cents only when there are some. 0 € means quote-only.
+  const displayPrice = product.daily_price_cents > 0 ? formatEuros(product.daily_price_cents).replace(/,00(?=\s*€)/, "") : null;
 
   const productUrl = `${publicEnv.siteUrl}/produits/${product.slug}`;
   const price = (product.daily_price_cents / 100).toFixed(2);
@@ -89,8 +99,14 @@ export default async function ProductPage({ params }: { params: Params }) {
         <div>
           <h1 className="text-[2rem] leading-[1.08] tracking-[-0.035em] sm:text-[2.7rem]">{product.name}</h1>
           <p className="mt-5 text-[1.8rem] tracking-[-0.03em]">
-            <span className="text-brass-deep font-bold">{formatEuros(product.daily_price_cents)}</span>
-            <span className="text-muted-foreground text-base"> / jour</span>
+            {displayPrice ? (
+              <>
+                <span className="text-brass-deep font-bold">{displayPrice}</span>
+                <span className="text-muted-foreground text-base"> TTC / jour</span>
+              </>
+            ) : (
+              <span className="text-brass-deep font-bold">Sur devis</span>
+            )}
           </p>
           <p className="mt-3">
             {product.stock_quantity > 0 ? (
@@ -106,7 +122,7 @@ export default async function ProductPage({ params }: { params: Params }) {
               {featureList}
             </div>
           )}
-          <div className="mt-6 border-t pt-6">
+          <div id="product-cta" className="mt-6 scroll-mt-24 border-t pt-6">
             <AddToCart
               product={{
                 productId: product.id,
@@ -120,9 +136,17 @@ export default async function ProductPage({ params }: { params: Params }) {
             />
             <CompareToggle slug={product.slug} name={product.name} />
           </div>
-          <p className="text-muted-foreground mt-4 text-xs">
-            L&apos;ajout au panier ne réserve pas le matériel : la location est confirmée après acceptation du devis.
-          </p>
+          <ul className="mt-6 grid gap-3 rounded-xl bg-[#f6f2ea] p-4 text-sm sm:grid-cols-3 lg:grid-cols-1">
+            {REASSURANCE.map(({ icon: Icon, title, text }) => (
+              <li key={title} className="flex gap-3">
+                <Icon className="text-brass-deep mt-0.5 size-5 shrink-0" aria-hidden />
+                <span>
+                  <span className="block font-semibold">{title}</span>
+                  <span className="text-muted-foreground">{text}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
 
@@ -136,6 +160,7 @@ export default async function ProductPage({ params }: { params: Params }) {
       </div>
 
       <ProductBundleBuilder product={product} products={similar} />
+      <StickyCta targetId="product-cta" price={displayPrice} />
     </div>
   );
 }

@@ -8,6 +8,15 @@ export function ProductTabs({ tabs }: { tabs: { label: string; content: ReactNod
   const [active, setActive] = useState(0);
   const id = useId();
   if (tabs.length === 0) return null;
+  // A lone tab is just a section: a heading reads better than tab chrome.
+  if (tabs.length === 1) {
+    return (
+      <section className="py-6">
+        <h2 className="mb-1 font-sans text-sm font-semibold">{tabs[0].label}</h2>
+        {tabs[0].content}
+      </section>
+    );
+  }
 
   return (
     <div>
