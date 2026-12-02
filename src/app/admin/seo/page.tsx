@@ -105,7 +105,7 @@ function FindingList({ findings }: { findings: SeoFinding[] }) {
   );
 }
 
-type ProductRow ={ id: string; name: string; slug: string; seo_title: string | null; seo_description: string | null; short_description: string | null; description: string | null };
+type ProductRow = { id: string; name: string; slug: string; seo_title: string | null; seo_description: string | null; short_description: string | null; description: string | null };
 
 /** What Google shows today for a field: custom SEO value, else the public page fallback. */
 function liveValue(product: ProductRow | undefined, isTitle: boolean): string | null {
@@ -219,7 +219,7 @@ export default async function AdminSeoPage() {
         </Panel>
       </div>
 
-      <div className="mt-4 flex items-start gap-3 rounded-lg border border-brass/30 bg-brass/5 px-4 py-3 text-sm">
+      {/* <div className="mt-4 flex items-start gap-3 rounded-lg border border-brass/30 bg-brass/5 px-4 py-3 text-sm">
         <Sparkles className="text-brass mt-0.5 size-4 shrink-0" aria-hidden />
         <div className="space-y-1">
           <p className="font-medium">
@@ -231,7 +231,7 @@ export default async function AdminSeoPage() {
           </p>
           {hasUnknownBlockingUsage && !freeModel ? <p className="text-amber-800">Une requête IA n’a pas fourni son coût : le budget est bloqué par précaution jusqu’au mois prochain.</p> : null}
         </div>
-      </div>
+      </div> */}
 
       {/* The page is long: anchors let the admin jump straight to the section they came for. */}
       <nav aria-label="Sections de la page SEO" className="sticky top-[calc(4.25rem+0.5rem)] z-10 -mx-1 mt-6 overflow-x-auto overscroll-x-contain px-1 [scrollbar-width:none]">
@@ -336,53 +336,53 @@ export default async function AdminSeoPage() {
                     </span>
                   </summary>
                   <div className="space-y-4 border-t border-border/70 px-4 pt-4 pb-5 sm:px-5">
-                  {product ? (
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex flex-wrap gap-4 text-xs">
-                        <Link className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 hover:underline" href={path} target="_blank" rel="noreferrer"><ExternalLink className="size-3.5" aria-hidden /> Voir la fiche</Link>
-                        <Link className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 hover:underline" href={`/admin/produits/${product.id}`}><Pencil className="size-3.5" aria-hidden /> Modifier la fiche</Link>
+                    {product ? (
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex flex-wrap gap-4 text-xs">
+                          <Link className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 hover:underline" href={path} target="_blank" rel="noreferrer"><ExternalLink className="size-3.5" aria-hidden /> Voir la fiche</Link>
+                          <Link className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 hover:underline" href={`/admin/produits/${product.id}`}><Pencil className="size-3.5" aria-hidden /> Modifier la fiche</Link>
+                        </div>
+                        {kinds.length > 1 ? (
+                          <ActionButton
+                            action={applyAllSeoProposalsForProduct.bind(null, productId)}
+                            size="sm"
+                            confirm={{
+                              title: `Tout valider pour « ${product.name} » ?`,
+                              description: `${kinds.join(", ")} seront appliqués sur la fiche en ligne (la suggestion la plus récente par champ). Vous pourrez toujours les modifier depuis la fiche produit.`,
+                              label: "Tout valider",
+                            }}
+                          >
+                            <CheckCheck /> Tout valider ({kinds.length})
+                          </ActionButton>
+                        ) : null}
                       </div>
-                      {kinds.length > 1 ? (
-                        <ActionButton
-                          action={applyAllSeoProposalsForProduct.bind(null, productId)}
-                          size="sm"
-                          confirm={{
-                            title: `Tout valider pour « ${product.name} » ?`,
-                            description: `${kinds.join(", ")} seront appliqués sur la fiche en ligne (la suggestion la plus récente par champ). Vous pourrez toujours les modifier depuis la fiche produit.`,
-                            label: "Tout valider",
-                          }}
-                        >
-                          <CheckCheck /> Tout valider ({kinds.length})
-                        </ActionButton>
-                      ) : null}
+                    ) : null}
+                    {product ? (
+                      <div>
+                        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Aperçu Google après validation</p>
+                        <SerpPreview
+                          path={path}
+                          title={titleProposals[0]?.proposed_value ?? liveValue(product, true) ?? ""}
+                          description={descriptionProposals[0]?.proposed_value ?? liveValue(product, false) ?? ""}
+                        />
+                      </div>
+                    ) : null}
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <section className="min-w-0 space-y-3">
+                        <h4 className="text-sm font-semibold">Titre SEO</h4>
+                        {titleProposals.length ? titleProposals.map((proposal) => renderProposal(proposal, true)) : <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">Le titre actuel est conservé.</p>}
+                      </section>
+                      <section className="min-w-0 space-y-3">
+                        <h4 className="text-sm font-semibold">Meta description</h4>
+                        {descriptionProposals.length ? descriptionProposals.map((proposal) => renderProposal(proposal, false)) : <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">La description actuelle est conservée.</p>}
+                      </section>
                     </div>
-                  ) : null}
-                  {product ? (
-                    <div>
-                      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Aperçu Google après validation</p>
-                      <SerpPreview
-                        path={path}
-                        title={titleProposals[0]?.proposed_value ?? liveValue(product, true) ?? ""}
-                        description={descriptionProposals[0]?.proposed_value ?? liveValue(product, false) ?? ""}
-                      />
-                    </div>
-                  ) : null}
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <section className="min-w-0 space-y-3">
-                      <h4 className="text-sm font-semibold">Titre SEO</h4>
-                      {titleProposals.length ? titleProposals.map((proposal) => renderProposal(proposal, true)) : <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">Le titre actuel est conservé.</p>}
-                    </section>
-                    <section className="min-w-0 space-y-3">
-                      <h4 className="text-sm font-semibold">Meta description</h4>
-                      {descriptionProposals.length ? descriptionProposals.map((proposal) => renderProposal(proposal, false)) : <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">La description actuelle est conservée.</p>}
-                    </section>
-                  </div>
-                  {keywordProposals.length ? (
-                    <section className="min-w-0 space-y-3">
-                      <h4 className="text-sm font-semibold">Mots-clés et longue traîne</h4>
-                      {keywordProposals.map((proposal) => renderProposal(proposal, false))}
-                    </section>
-                  ) : null}
+                    {keywordProposals.length ? (
+                      <section className="min-w-0 space-y-3">
+                        <h4 className="text-sm font-semibold">Mots-clés et longue traîne</h4>
+                        {keywordProposals.map((proposal) => renderProposal(proposal, false))}
+                      </section>
+                    ) : null}
                   </div>
                 </details>
               );
