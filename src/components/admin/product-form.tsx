@@ -19,7 +19,13 @@ import { productSchema } from "@/lib/validation";
 
 type Values = z.infer<typeof productSchema>;
 
-export function ProductForm({ id, defaults, categories }: { id: string | null; defaults: Values; categories: { id: string; name: string }[] }) {
+export function ProductForm({ id, defaults, categories, onSaved }: {
+  id: string | null;
+  defaults: Values;
+  categories: { id: string; name: string }[];
+  /** Replaces the default navigation after a save (front-office edit modal). */
+  onSaved?: (values: Values) => void;
+}) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [price, setPrice] = useState(defaults.daily_price_cents ? centsToEurosInput(defaults.daily_price_cents) : "");
@@ -41,7 +47,8 @@ export function ProductForm({ id, defaults, categories }: { id: string | null; d
             return;
           }
           toast.success(result.message);
-          if (!id) router.push(`/admin/produits/${result.data.id}`);
+          if (onSaved) onSaved(values);
+          else if (!id) router.push(`/admin/produits/${result.data.id}`);
           else router.refresh();
         }),
       )}
@@ -115,7 +122,7 @@ export function ProductForm({ id, defaults, categories }: { id: string | null; d
 
       <div className="sticky bottom-3 z-10 flex flex-wrap gap-3 rounded-2xl border border-[#e9e4da] bg-[#fffefa]/95 p-3 shadow-[0_8px_28px_rgba(27,24,18,0.1)] backdrop-blur sm:bottom-4 sm:p-4">
         <Button type="submit" size="lg" disabled={pending}>{pending ? "Enregistrement…" : id ? "Enregistrer" : "Créer le produit"}</Button>
-        <Button type="button" variant="ghost" size="lg" onClick={() => router.push("/admin/produits")}>Retour à la liste</Button>
+        {onSaved ? null : <Button type="button" variant="ghost" size="lg" onClick={() => router.push("/admin/produits")}>Retour à la liste</Button>}
       </div>
     </form>
   );

@@ -7,6 +7,7 @@ import { ImageManager } from "@/components/admin/image-manager";
 import { ProductForm } from "@/components/admin/product-form";
 import { AdminHeader, DataTable, Panel } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
+import { productFormDefaults } from "@/lib/products/form-defaults";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Modifier le produit" };
@@ -23,7 +24,6 @@ export default async function EditProductPage({ params }: PageProps<"/admin/prod
     db.from("stock_movements").select("id, reason, quantity_delta, stock_after, note, created_at").eq("product_id", id).order("created_at", { ascending: false }).limit(15),
   ]);
   if (!product) notFound();
-  const features = (Array.isArray(product.features) ? product.features : []) as { label: string; value: string }[];
 
   return (
     <>
@@ -37,23 +37,7 @@ export default async function EditProductPage({ params }: PageProps<"/admin/prod
           <ProductForm
             id={product.id}
             categories={treeOptions(categories ?? [])}
-            defaults={{
-              category_id: product.category_id,
-              name: product.name,
-              slug: product.slug,
-              short_description: product.short_description ?? "",
-              description: product.description ?? "",
-              seo_title: product.seo_title ?? "",
-              seo_description: product.seo_description ?? "",
-              seo_focus_keyword: product.seo_focus_keyword ?? "",
-              seo_keywords: (product.seo_keywords ?? []).join(", "),
-              features,
-              daily_price_cents: product.daily_price_cents,
-              stock_quantity: product.stock_quantity,
-              is_active: product.is_active,
-              is_featured: product.is_featured,
-              degressive_pricing: product.degressive_pricing ?? true, // column missing until migration 030
-            }}
+            defaults={productFormDefaults(product)}
           />
         </Panel>
         <Panel title="Images">
