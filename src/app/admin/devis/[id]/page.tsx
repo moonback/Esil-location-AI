@@ -22,7 +22,7 @@ export default async function AdminQuotePage({ params }: PageProps<"/admin/devis
   const [{ data: quote }, { data: products }, settings] = await Promise.all([
     db
       .from("quotes")
-      .select("*, quote_items_pricing(*), quote_requests(id, request_number, first_name, last_name, email, phone, event_type, event_address, delivery_mode, delivery_address), rentals(id, rental_number)")
+      .select("*, quote_items_pricing(*), quote_requests(id, request_number, first_name, last_name, email, phone, event_type, event_address, delivery_mode, delivery_address), rentals(id, rental_number, status)")
       .eq("id", id)
       .order("sort_order", { referencedTable: "quote_items_pricing" })
       .maybeSingle(),
@@ -32,6 +32,7 @@ export default async function AdminQuotePage({ params }: PageProps<"/admin/devis
   if (!quote || !quote.quote_requests) notFound();
   const r = quote.quote_requests;
   const s = quote.status;
+  const rental = quote.rentals;
 
   return (
     <>
@@ -51,8 +52,20 @@ export default async function AdminQuotePage({ params }: PageProps<"/admin/devis
               </ActionButton>
             )}
             {quote.rentals && <Button asChild variant="dark"><Link href={`/admin/locations/${quote.rentals.id}`}>Location {quote.rentals.rental_number}</Link></Button>}
-            {(s === "sent" || s === "refused") && (
-              <ActionButton variant="outline" action={setQuoteStatus.bind(null, quote.id, "draft")} confirm={{ title: "Repasser en brouillon ?", description: "Le client ne pourra plus répondre à cette version tant que le devis n'est pas renvoyé.", label: "Repasser en brouillon" }}>
+            {s !== "draft" && (!rental || rental.status === "cancelled") && (
+              <ActionButton
+                variant="outline"
+                action={setQuoteStatus.bind(null, quote.id, "draft")}
+                confirm={{
+                  title: "Repasser en brouillon ?",
+                  description: rental
+                    ? `La location annulée ${rental.rental_number} sera supprimée. Après modification, renvoyez le devis ; une nouvelle location sera créée à la confirmation.`
+                    : s === "accepted"
+                    ? "L'acceptation du client est annulée : après modification, renvoyez le devis pour qu'il l'accepte à nouveau."
+                    : "Le client ne pourra plus répondre à cette version tant que le devis n'est pas renvoyé.",
+                  label: "Repasser en brouillon",
+                }}
+              >
                 <Undo2 /> Modifier (brouillon)
               </ActionButton>
             )}
@@ -74,6 +87,9 @@ export default async function AdminQuotePage({ params }: PageProps<"/admin/devis
           <QuoteEditor
             quoteId={quote.id}
             editable={s === "draft"}
+            lockedMessage={rental && rental.status !== "cancelled"
+              ? `Ce devis est lié à la location ${rental.rental_number} : annulez d'abord la location, puis utilisez « Modifier (brouillon) » pour le modifier.`
+              : "Ce devis n'est plus un brouillon : utilisez « Modifier (brouillon) » en haut de la page pour le modifier."}
             products={products ?? []}
             grid={settings.duration_coefficients ?? []}
             initial={{

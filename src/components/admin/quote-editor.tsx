@@ -20,7 +20,7 @@ type Product = { id: string; name: string; daily_price_cents: number; degressive
 
 const toInt = (v: string) => (/^\d+$/.test(v.trim()) ? Number(v) : NaN);
 
-export function QuoteEditor({ quoteId, initial, products, editable, grid }: { quoteId: string; initial: Initial; products: Product[]; editable: boolean; grid: DurationGrid }) {
+export function QuoteEditor({ quoteId, initial, products, editable, grid, lockedMessage }: { quoteId: string; initial: Initial; products: Product[]; editable: boolean; grid: DurationGrid; lockedMessage: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [header, setHeader] = useState({
@@ -113,7 +113,7 @@ export function QuoteEditor({ quoteId, initial, products, editable, grid }: { qu
 
   return (
     <fieldset disabled={!editable || pending} className="space-y-6">
-      {!editable && <p className="bg-linen rounded-md p-3 text-sm">Ce devis n&apos;est plus un brouillon : repassez-le en brouillon pour le modifier.</p>}
+      {!editable && <p className="bg-linen rounded-md p-3 text-sm">{lockedMessage}</p>}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-1.5"><Label htmlFor="q-start">Début de location</Label><Input id="q-start" type="date" value={header.start_date} onChange={(e) => setHeader({ ...header, start_date: e.target.value })} /></div>
