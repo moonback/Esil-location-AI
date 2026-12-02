@@ -26,7 +26,7 @@ export default async function AdminSettingsPage() {
       <AdminHeader
         title="Paramètres"
         description="Ces informations apparaissent sur le site, les emails et les devis PDF."
-        actions={<OpenRouterModelSettings selectedModel={s.cms_ai_model ?? seo?.openrouter_model ?? ""} models={catalog.models} apiKeyConfigured={Boolean(process.env.OPENROUTER_API_KEY)} save={saveCmsAiModel} texts={CMS_AI_TEXTS} />}
+        actions={<OpenRouterModelSettings selectedModel={s.cms_ai_model ?? seo?.openrouter_model ?? ""} models={catalog.models} apiKeyConfigured={Boolean(process.env.OPENROUTER_API_KEY)} save={saveCmsAiModel} texts={CMS_AI_TEXTS} image={{ selectedModel: s.cms_ai_image_model ?? process.env.OPENROUTER_IMAGE_MODEL ?? "google/gemini-2.5-flash-image", models: catalog.imageModels }} />}
       />
       <SettingsForm
         logoUrl={s.logo_url}

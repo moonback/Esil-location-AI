@@ -30,6 +30,7 @@ export function OpenRouterModelSettings({
   apiKeyConfigured,
   save = saveSeoModel,
   texts = SEO_TEXTS,
+  image,
 }: {
   selectedModel: string;
   models: OpenRouterModelOption[];
@@ -37,14 +38,20 @@ export function OpenRouterModelSettings({
   /** Server action receiving the form with `model_id`; defaults to the SEO model. */
   save?: (formData: FormData) => Promise<ActionResult>;
   texts?: typeof SEO_TEXTS;
+  /** Adds a second select for the article cover image model, sent as `image_model_id`. */
+  image?: { selectedModel: string; models: OpenRouterModelOption[] };
 }) {
   const [model, setModel] = useState(selectedModel);
+  const [imageModel, setImageModel] = useState(image?.selectedModel ?? "");
   const [pending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const availableModels = models.some((item) => item.id === selectedModel)
     ? models
     : [{ id: selectedModel, name: selectedModel + " (modèle actuellement enregistré)" }, ...models];
+  const imageModels = !image || image.models.some((item) => item.id === image.selectedModel)
+    ? image?.models ?? []
+    : [{ id: image.selectedModel, name: image.selectedModel + " (modèle actuellement enregistré)" }, ...image.models];
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -64,6 +71,7 @@ export function OpenRouterModelSettings({
           className="space-y-5"
           action={(formData) => {
             formData.set("model_id", model);
+            if (image && imageModel) formData.set("image_model_id", imageModel);
             startTransition(async () => {
               const result = await save(formData);
               if (result.ok) {
@@ -99,6 +107,24 @@ export function OpenRouterModelSettings({
               </p>
             )}
           </div>
+          {image && (
+            <div className="grid gap-2">
+              <label htmlFor="openrouter-image-model" className="text-sm font-medium">Modèle d’image des articles</label>
+              <select
+                id="openrouter-image-model"
+                name="image_model_id"
+                value={imageModel}
+                onChange={(event) => setImageModel(event.target.value)}
+                disabled={pending}
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+              >
+                {imageModels.map((item) => (
+                  <option key={item.id} value={item.id}>{item.name} — {item.id}</option>
+                ))}
+              </select>
+              <p className="text-xs text-muted-foreground">Utilisé pour la photo de couverture générée avec un article de blog.</p>
+            </div>
+          )}
           <div className="rounded-md border bg-muted/30 p-3">
             <p className="text-sm font-medium">Clé API</p>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -107,7 +133,7 @@ export function OpenRouterModelSettings({
           </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={pending}>Annuler</Button>
-            <Button type="submit" disabled={pending || !model}>{pending ? "Enregistrement…" : "Enregistrer le modèle"}</Button>
+            <Button type="submit" disabled={pending || !model}>{pending ? "Enregistrement…" : image ? "Enregistrer les modèles" : "Enregistrer le modèle"}</Button>
           </div>
         </form>
       </DialogContent>

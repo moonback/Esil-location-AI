@@ -87,8 +87,11 @@ async function askModel(system: string, user: string, maxTokens: number, timeout
   return { ok: true, content: payload.choices?.[0]?.message?.content, cost: Number.isFinite(cost) ? cost : null };
 }
 
-// shortcut: image model set by env var (no admin setting); add one to Paramètres if editors need to switch it.
-const IMAGE_MODEL = process.env.OPENROUTER_IMAGE_MODEL || "google/gemini-2.5-flash-image";
+/** The cover image model chosen in Admin › Paramètres, else the env var, else Gemini Flash Image. */
+async function imageModel(db: Awaited<ReturnType<typeof createClient>>): Promise<string> {
+  const { data } = await db.from("company_settings").select("cms_ai_image_model").eq("id", 1).maybeSingle();
+  return data?.cms_ai_image_model || process.env.OPENROUTER_IMAGE_MODEL || "google/gemini-2.5-flash-image";
+}
 const IMAGE_TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
 const MAX_COVER = 8 * 1024 * 1024;
 
@@ -104,7 +107,7 @@ async function generateCover(db: Awaited<ReturnType<typeof createClient>>, userI
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", "HTTP-Referer": process.env.NEXT_PUBLIC_SITE_URL ?? "https://esil-location.fr", "X-Title": "ESIL-LOCATION Page Builder" },
       body: JSON.stringify({
-        model: IMAGE_MODEL,
+        model: await imageModel(db),
         modalities: ["image", "text"],
         image_config: { aspect_ratio: "16:9" },
         usage: { include: true },
@@ -337,16 +340,19 @@ function parsePage(content: string | null | undefined) {
 
 const modelSchema = z.string().trim().min(3).max(160).regex(/^[a-zA-Z0-9._:/-]+$/, "Identifiant de modèle OpenRouter invalide.");
 
-/** Saves the block generator's model (Admin › Paramètres). */
+/** Saves the block generator's model and, when sent, the article cover image model (Admin › Paramètres). */
 export async function saveCmsAiModel(formData: FormData): Promise<ActionResult> {
   await requireAdmin();
   const parsed = modelSchema.safeParse(formData.get("model_id"));
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Modèle invalide." };
+  const rawImage = formData.get("image_model_id");
+  const image = rawImage ? modelSchema.safeParse(rawImage) : null;
+  if (image && !image.success) return { ok: false, error: image.error.issues[0]?.message ?? "Modèle d'image invalide." };
   const db = await createClient();
-  const { error } = await db.from("company_settings").update({ cms_ai_model: parsed.data }).eq("id", 1);
+  const { error } = await db.from("company_settings").update({ cms_ai_model: parsed.data, ...(image ? { cms_ai_image_model: image.data } : {}) }).eq("id", 1);
   if (error) return fail(error);
   revalidatePath("/admin/parametres");
-  return { ok: true, data: undefined, message: "Modèle de génération des blocs enregistré." };
+  return { ok: true, data: undefined, message: image ? "Modèles de génération enregistrés." : "Modèle de génération des blocs enregistré." };
 }
 
 /** The block generator's model, else the SEO model (also covers the cms_ai_model migration not applied yet). */
