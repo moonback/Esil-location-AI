@@ -1,7 +1,7 @@
 import { Trash2 } from "lucide-react";
 import { deleteBlogCategory, saveBlogCategory } from "@/app/actions/admin-cms";
 import { ActionButton } from "@/components/admin/action-button";
-import { BlogCategoryForm, NewPageButton } from "@/components/admin/cms/new-page-button";
+import { AiPageButton, BlogCategoryForm, NewPageButton } from "@/components/admin/cms/new-page-button";
 import { PagesTable } from "@/components/admin/cms/pages-table";
 import { AdminHeader, Panel } from "@/components/admin/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -14,7 +14,7 @@ export default async function AdminBlogPage() {
 
   return (
     <>
-      <AdminHeader title="Blog" description="Articles reliés au catalogue : ajoutez un bloc « Sélection de produits » pour renvoyer vers le matériel." actions={<NewPageButton kind="post" />} />
+      <AdminHeader title="Blog" description="Articles reliés au catalogue : ajoutez un bloc « Sélection de produits » pour renvoyer vers le matériel." actions={<><AiPageButton kind="post" categories={(categories ?? []).map(({ id, name }) => ({ id, name }))} /><NewPageButton kind="post" /></>} />
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <Panel title="Articles" description="Gérez les contenus éditoriaux et leur publication."><PagesTable kind="post" /></Panel>
         <Panel title="Catégories" description="Organisez les articles par thématique.">
