@@ -19,5 +19,6 @@ export async function saveSeoModel(formData: FormData): Promise<ActionResult> {
   }).eq("id", 1);
   if (error) return fail(error);
   revalidatePath("/admin/seo");
+  revalidatePath("/admin/ia");
   return { ok: true, data: undefined, message: "Modèle OpenRouter enregistré." };
 }

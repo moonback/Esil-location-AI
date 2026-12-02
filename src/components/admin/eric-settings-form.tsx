@@ -169,7 +169,7 @@ export function EricSettingsForm({ defaults, searchModels, fallbackSearchModel, 
               <p className="rounded-xl bg-[#f6f2e9] px-4 py-3">
                 <span className="text-muted-foreground block">Modèle utilisé</span>
                 <code className="text-[0.8rem] font-medium text-[#25221d]">{values.search_model || fallbackSearchModel || "aucun"}</code>
-                {values.search_model ? null : <span className="block">Par défaut : modèle des pages (Paramètres), sinon celui du SEO.</span>}
+                {values.search_model ? null : <span className="block">Par défaut : modèle des pages (onglet Modèles), sinon celui du SEO.</span>}
               </p>
               <p className="rounded-xl bg-[#f6f2e9] px-4 py-3">
                 <span className="text-muted-foreground block">Clé OPENROUTER_API_KEY</span>

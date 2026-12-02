@@ -26,7 +26,7 @@ export async function searchTheWeb(db: SupabaseClient<Database>, query: string):
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) return { erreur: "Recherche internet indisponible : OPENROUTER_API_KEY n'est pas configurée." };
   const model = await ericOpenRouterModel(db);
-  if (!model) return { erreur: "Recherche internet indisponible : aucun modèle OpenRouter choisi dans Admin › Paramètres." };
+  if (!model) return { erreur: "Recherche internet indisponible : aucun modèle OpenRouter choisi dans Admin › Intelligence artificielle." };
   try {
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",

@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { AlertTriangle, CheckCheck, CheckCircle2, ChevronDown, Clock3, ExternalLink, Gauge, Info, Pencil, RotateCcw, Sparkles, Wallet } from "lucide-react";
+import { AlertTriangle, CheckCheck, CheckCircle2, ChevronDown, Clock3, ExternalLink, Gauge, Info, Pencil, RotateCcw, Settings2, Sparkles, Wallet } from "lucide-react";
 import { applyAllSeoProposalsForProduct, applySeoProposal, rejectSeoProposal, resetSeoData } from "@/app/actions/admin-seo";
 import { ActionButton } from "@/components/admin/action-button";
+import { Button } from "@/components/ui/button";
 import { SeoAuditLauncher } from "@/components/admin/seo-audit-launcher";
 import { SearchConsolePanel } from "@/components/admin/seo-search-console";
 import { AdminHeader, DataTable, Panel } from "@/components/admin/ui";
@@ -9,7 +10,6 @@ import { publicEnv } from "@/lib/env";
 import { cn } from "@/lib/utils";
 import { isLongTail, parseKeywordSet, plainText, SEO_LIMITS, type SeoFinding } from "@/lib/seo/audit";
 import { createClient } from "@/lib/supabase/server";
-import { OpenRouterModelSettings } from "@/components/admin/openrouter-model-settings";
 import { getOpenRouterModels } from "@/lib/openrouter-models";
 
 export const metadata = { title: "SEO intelligent" };
@@ -168,7 +168,7 @@ export default async function AdminSeoPage() {
       <AdminHeader
         title="SEO intelligent"
         description="Audits des fiches, catégories et pages, données Search Console et propositions à valider."
-        actions={<><OpenRouterModelSettings selectedModel={model} models={catalog.models} apiKeyConfigured={aiActive} /><SeoAuditLauncher placement="header" /></>}
+        actions={<><Button asChild variant="outline" size="lg"><Link href="/admin/ia"><Settings2 className="size-4" /> Modèle IA</Link></Button><SeoAuditLauncher placement="header" /></>}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

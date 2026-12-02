@@ -54,7 +54,7 @@ async function askModel(system: string, user: string, maxTokens: number, timeout
   if (!apiKey) return { ok: false, error: "La clé OPENROUTER_API_KEY n'est pas configurée sur le serveur." };
 
   const model = await blockModel();
-  if (!model) return { ok: false, error: "Aucun modèle OpenRouter choisi : réglez-le dans Admin › Paramètres." };
+  if (!model) return { ok: false, error: "Aucun modèle OpenRouter choisi : réglez-le dans Admin › Intelligence artificielle." };
 
   let payload: OpenRouterResponse;
   try {
@@ -87,7 +87,7 @@ async function askModel(system: string, user: string, maxTokens: number, timeout
   return { ok: true, content: payload.choices?.[0]?.message?.content, cost: Number.isFinite(cost) ? cost : null };
 }
 
-/** The cover image model chosen in Admin › Paramètres, else the env var, else Gemini Flash Image. */
+/** The cover image model chosen in Admin › Intelligence artificielle, else the env var, else Gemini Flash Image. */
 async function imageModel(db: Awaited<ReturnType<typeof createClient>>): Promise<string> {
   const { data } = await db.from("company_settings").select("cms_ai_image_model").eq("id", 1).maybeSingle();
   return data?.cms_ai_image_model || process.env.OPENROUTER_IMAGE_MODEL || "google/gemini-2.5-flash-image";
@@ -340,7 +340,7 @@ function parsePage(content: string | null | undefined) {
 
 const modelSchema = z.string().trim().min(3).max(160).regex(/^[a-zA-Z0-9._:/-]+$/, "Identifiant de modèle OpenRouter invalide.");
 
-/** Saves the block generator's model and, when sent, the article cover image model (Admin › Paramètres). */
+/** Saves the block generator's model and, when sent, the article cover image model (Admin › Intelligence artificielle). */
 export async function saveCmsAiModel(formData: FormData): Promise<ActionResult> {
   await requireAdmin();
   const parsed = modelSchema.safeParse(formData.get("model_id"));
@@ -351,7 +351,7 @@ export async function saveCmsAiModel(formData: FormData): Promise<ActionResult> 
   const db = await createClient();
   const { error } = await db.from("company_settings").update({ cms_ai_model: parsed.data, ...(image ? { cms_ai_image_model: image.data } : {}) }).eq("id", 1);
   if (error) return fail(error);
-  revalidatePath("/admin/parametres");
+  revalidatePath("/admin/ia");
   return { ok: true, data: undefined, message: image ? "Modèles de génération enregistrés." : "Modèle de génération des blocs enregistré." };
 }
 

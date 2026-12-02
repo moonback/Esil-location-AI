@@ -22,6 +22,7 @@ import {
   Users,
   SearchCheck,
   Headset,
+  Sparkles,
 } from "lucide-react";
 import { signOut } from "@/app/actions/auth";
 import { cn } from "@/lib/utils";
@@ -59,6 +60,7 @@ const ADMIN_GROUPS = [
     label: "Configuration",
     links: [
       { href: "/admin/assistant", label: "Eric (assistant vocal)", icon: Headset },
+      { href: "/admin/ia", label: "Intelligence artificielle", icon: Sparkles },
       { href: "/admin/apparence", label: "Apparence", icon: Palette },
       { href: "/admin/parametres", label: "Paramètres", icon: Settings },
     ],

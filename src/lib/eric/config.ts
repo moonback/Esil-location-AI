@@ -7,7 +7,7 @@ export const ERIC_ADMIN_PAGES = {
   tableau_de_bord: "/admin", produits: "/admin/produits", nouveau_produit: "/admin/produits/nouveau", categories: "/admin/categories",
   demandes: "/admin/demandes", devis: "/admin/devis", locations: "/admin/locations", clients: "/admin/clients", messages: "/admin/messages",
   pages: "/admin/pages", navigation: "/admin/navigation", blog: "/admin/blog", seo: "/admin/seo", medias: "/admin/medias",
-  faq: "/admin/faq", temoignages: "/admin/temoignages", assistant: "/admin/assistant", apparence: "/admin/apparence", parametres: "/admin/parametres",
+  faq: "/admin/faq", temoignages: "/admin/temoignages", assistant: "/admin/assistant", ia: "/admin/ia", apparence: "/admin/apparence", parametres: "/admin/parametres",
 } as const;
 export type EricAdminPage = keyof typeof ERIC_ADMIN_PAGES;
 
