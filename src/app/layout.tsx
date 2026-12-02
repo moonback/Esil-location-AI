@@ -28,7 +28,11 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(publicEnv.siteUrl),
     title: { default: "ESIL-LOCATION — Location de matériel événementiel", template: "%s | ESIL-LOCATION" },
     description,
-    icons: { icon: settings.favicon_url ?? "/favicon.ico" },
+    // An icon uploaded in Admin › Paramètres wins; otherwise the brand emblem (public/icon.svg + its PNG/ICO renders).
+    icons: {
+      icon: settings.favicon_url ?? [{ url: "/favicon.ico", sizes: "48x48" }, { url: "/icon.svg", type: "image/svg+xml" }],
+      apple: "/apple-touch-icon.png",
+    },
     openGraph: {
       type: "website",
       locale: "fr_FR",

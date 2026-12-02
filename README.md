@@ -52,6 +52,8 @@
 - [Limites et évolutions](#-limites-et-évolutions)
 - [Licence](#-licence)
 
+> 📋 Le cahier des charges complet (besoins, exigences fonctionnelles et non fonctionnelles, critères de recette) est disponible dans [`docs/CAHIER_DES_CHARGES.md`](docs/CAHIER_DES_CHARGES.md).
+
 ## 🎯 Présentation
 
 **ESIL-LOCATION** est une application web de location de matériel événementiel. Elle centralise la présentation du catalogue, la préparation des demandes de location, la création et la réponse aux devis, ainsi que le suivi opérationnel des locations et des stocks.
@@ -125,6 +127,7 @@ L'application est conçue autour d'un processus commercial sur devis. Le visiteu
 - Numérotation métier des demandes, devis et locations.
 - Traitement administratif d'une demande.
 - Création et édition d'un devis en brouillon.
+- Retour en brouillon d'un devis envoyé, accepté ou annulé pour le corriger et le renvoyer, tant qu'aucune location active n'en découle (une location annulée liée est supprimée et la demande repasse « en cours d'étude »).
 - Lignes de devis personnalisables, quantités, tarifs unitaires et nombre de jours ; l'éditeur affiche les jours facturés quand le tarif dégressif s'applique.
 - Devis prérempli depuis une demande : lignes, période et frais de livraison (à zéro si le client a choisi le retrait au dépôt).
 - Frais de livraison, frais complémentaires, remise, conditions et notes.
@@ -144,18 +147,19 @@ L'interface d'administration est protégée par le rôle `admin`. Elle comprend 
 | Produits | Création, modification, activation, désactivation, suppression, gestion des photos, tarif dégressif activable par produit, titre/description SEO, mot-clé principal et mots-clés de longue traîne, [modification en masse](#modification-en-masse-du-catalogue) |
 | Catégories | Hiérarchie, ordre, visibilité, descriptions et images, [modification en masse](#modification-en-masse-du-catalogue) |
 | Demandes | Consultation (mode livraison ou retrait, heures souhaitées, accès au site, jours facturés), suivi des statuts et notes internes |
-| Devis | Création, édition, envoi, suivi des réponses et PDF |
+| Devis | Création, édition, envoi, retour en brouillon, suivi des réponses et PDF |
 | Locations | Confirmation opérationnelle, préparation, livraison, retour et clôture |
+| « Tout vider » | Sur Demandes, Devis et Locations : suppression de toutes les demandes, devis et locations en une transaction, après saisie du mot `SUPPRIMER` (revérifié côté serveur par la RPC `admin_purge_sales`) |
 | Clients | Consultation des comptes et informations client |
 | Stocks | Quantités, mouvements et disponibilité |
 | Messages | Lecture, marquage comme lu et suppression |
-| Pages et blog | Édition de contenus, brouillons et publication |
+| Pages et blog | Édition de contenus, brouillons et publication, génération de blocs par IA (OpenRouter) |
 | FAQ et témoignages | Gestion des contenus affichés sur le site |
-| Médias | Bibliothèque et sélection des médias |
+| Médias | Bibliothèque d'images et de vidéos MP4 (fonds de bandeau, 50 Mo max) |
 | Navigation | Édition des menus et éléments mis en avant |
-| Paramètres | Identité, coordonnées, informations légales, devis, livraison, grille des coefficients de durée (tarif dégressif), notifications et annonce |
+| Paramètres | Identité, coordonnées, informations légales, devis, livraison, grille des coefficients de durée (tarif dégressif), modèle IA de l'éditeur de pages, notifications et annonce |
 | Apparence | Logo, palette, typographies et paramètres visuels du thème |
-| SEO intelligent | Audits des fiches en arrière-plan, scores, constats, propositions à valider, aperçu Google, budget IA, réinitialisation (voir [SEO intelligent](#-seo-intelligent)) |
+| SEO intelligent | Audits des fiches produits, catégories et pages CMS en arrière-plan, scores, constats, propositions à valider, aperçu Google, budget IA, données Google Search Console, réinitialisation (voir [SEO intelligent](#-seo-intelligent)) |
 | Eric (assistant vocal) | Réglages du technicien vocal Gemini Live, test de connexion, budget et historique des sessions (voir [Eric](#-eric-technicien-vocal)) |
 
 Les fonctionnalités exactes proposées dans chaque écran sont celles implémentées dans les pages et Server Actions correspondantes.
@@ -197,9 +201,23 @@ Le CMS comprend également :
 
 Le thème est configurable avec des couleurs, un rayon d'interface et des paires de polices prédéfinies. Les contrastes sont contrôlés par le schéma de validation avant application.
 
+### Icône du site
+
+L'icône (onglet du navigateur, favoris, écran d'accueil iOS) reprend l'emblème doré de la marque sur fond encre :
+
+| Fichier | Usage |
+| --- | --- |
+| `public/icon.svg` | Source vectorielle, servie aux navigateurs récents |
+| `public/favicon.ico` | 16, 32 et 48 px pour les anciens navigateurs |
+| `public/apple-touch-icon.png` | 180 px pour l'écran d'accueil iOS |
+
+Les fichiers sont déclarés dans `generateMetadata` (`src/app/layout.tsx`). Si la colonne `company_settings.favicon_url` est renseignée, cette URL remplace l'icône par défaut (aucun écran d'administration ne la modifie encore). Pour changer l'emblème, modifier `public/icon.svg` puis régénérer les PNG et l'ICO à partir de ce fichier.
+
 ## 🔎 SEO intelligent
 
-Module d'administration (`/admin/seo`) qui audite les fiches produits actives, mesure leur qualité SEO et prépare des propositions. **Rien n'est publié sans validation explicite d'un administrateur.**
+Module d'administration (`/admin/seo`) qui audite les fiches produits actives, les pages de catégories et les pages et articles du CMS, mesure leur qualité SEO et prépare des propositions (les propositions de réécriture restent limitées aux fiches produits). **Rien n'est publié sans validation explicite d'un administrateur.**
+
+Les catégories disposent de leurs propres champs SEO (titre, description, mot-clé principal). Laissés vides, le titre et la description automatiques sont conservés.
 
 ### Fonctionnement
 
@@ -257,6 +275,14 @@ L'IA reçoit ces pistes, les problèmes à corriger et la ville. Tout mot-clé p
 
 Chaque fiche affiche un aperçu Google après validation, la valeur actuelle, la suggestion, la longueur (avec verdict écrit), la confiance, le mot-clé ciblé et la justification. Une proposition est invalidée automatiquement si les faits du catalogue ont changé depuis l'audit (empreinte SHA-256 du nom, slug, descriptions, caractéristiques et catégorie) ou si la fiche a été modifiée entre-temps.
 
+### Google Search Console
+
+Facultatif. Lorsque `GSC_SERVICE_ACCOUNT_EMAIL`, `GSC_SERVICE_ACCOUNT_PRIVATE_KEY` et `GSC_SITE_URL` sont renseignés, les performances réelles (clics, impressions, CTR et position par date, page, requête et appareil) sont importées dans `seo_search_console_daily` :
+
+- Accès en **lecture seule** via un compte de service Google Cloud (portée `webmasters.readonly`), ajouté comme utilisateur de la propriété Search Console. Aucun jeton OAuth n'est stocké.
+- Synchronisation quotidienne par la tâche `/api/cron/seo`, ou manuelle depuis `/admin/seo`.
+- Les données sont celles renvoyées par l'API, jamais estimées. Seuls les administrateurs peuvent les lire.
+
 ## 🎧 Eric, technicien vocal
 
 Assistant vocal **réservé aux administrateurs** : un bouton flottant « Eric » ouvre une conversation vocale bidirectionnelle en temps réel avec Gemini Live (`gemini-3.8-live` par défaut). Eric aide à utiliser l'administration, à consulter les données métier et à préparer certaines opérations. Il peut être interrompu à tout moment.
@@ -283,8 +309,13 @@ sequenceDiagram
 
 Les outils sont organisés par catégories et leur accès peut être configuré dans `/admin/eric`.
 
-- **Catalogue** : `chercher_produit`, `fiche_produit`, `disponibilite`.
+- **Catalogue** : `chercher_produit`, `lister_produits` (catalogue complet, paginé), `fiche_produit`, `disponibilite`.
 - **Navigation du site** : `lister_categories` pour présenter les catégories actives et `naviguer_site` pour ouvrir une page, une catégorie ou une fiche produit active. `fiche_produit` fournit également la destination de navigation.
+- **Administration** : `resume_tableau_de_bord`, `guide_admin`, `etat_seo`.
+- **Demandes et devis** : `rechercher_demande`, `rechercher_devis`.
+- **Locations et stocks** : `rechercher_location`, `planning_locations`, `historique_stock`.
+- **CMS et activité** : `rechercher_page`, `resume_activite`.
+- **Propositions d'opérations** : `preparer_devis_brouillon` et `proposer_confirmation_location`.
 
 ### Navigation vocale et continuité de session
 
@@ -301,11 +332,6 @@ L'outil `chercher_produit` utilise une recherche hybride **vectorielle + textuel
 - La recherche vectorielle ne remplace jamais le contrôle métier de disponibilité : Eric doit appeler `disponibilite` pour confirmer les quantités sur une période.
 
 Migrations : `20261201000023_product_vector_search.sql` et `20261201000024_openrouter_product_embeddings.sql`. La clé serveur `OPENROUTER_API_KEY` est requise pour lister les modèles et générer les embeddings. `GEMINI_API_KEY` reste utilisée séparément par Eric Live.
-- **Administration** : `resume_tableau_de_bord`, `guide_admin`, `etat_seo`.
-- **Demandes et devis** : `rechercher_demande`, `rechercher_devis`.
-- **Locations et stocks** : `rechercher_location`, `planning_locations`, `historique_stock`.
-- **CMS et activité** : `rechercher_page`, `resume_activite`.
-- **Propositions d'opérations** : `preparer_devis_brouillon` et `proposer_confirmation_location`.
 
 ### Validation humaine des opérations
 
@@ -462,10 +488,15 @@ Vue fonctionnelle des principaux répertoires :
 .
 ├── netlify/
 │   └── functions/                  # Audit SEO quotidien (planification été/hiver + tâche de fond)
+├── docs/                           # Cahier des charges, plans et audits
 ├── public/
-│   ├── favicon.ico
+│   ├── apple-touch-icon.png        # Icône iOS (180 px)
+│   ├── eric-audio-worklet.js       # Capture micro d'Eric
+│   ├── favicon.ico                 # Icône 16/32/48 px
+│   ├── icon.svg                    # Icône vectorielle (emblème)
 │   └── logo.png
 ├── scripts/
+│   ├── capture-screenshots.mjs
 │   ├── create-admin.mjs
 │   ├── import-woocommerce.mjs
 │   └── lib/
@@ -589,6 +620,13 @@ Les migrations sont appliquées dans l'ordre chronologique :
 | `20261201000028_quote_request_logistics.sql` | Heures souhaitées et informations d'accès ; `submit_quote_request` passe à 19 paramètres |
 | `20261201000029_duration_pricing.sql` | Tarif dégressif : grille `duration_coefficients`, colonne `billed_days` sur les lignes, `line_total_cents` recalculé |
 | `20261201000030_product_degressive_pricing.sql` | Activation du tarif dégressif produit par produit (`products.degressive_pricing`) |
+| `20261201000031_cms_ai_model.sql` | Modèle OpenRouter du générateur de blocs IA (`company_settings.cms_ai_model`, repli sur le modèle SEO) |
+| `20261201000032_eric_list_products.sql` | Outil `lister_produits` d'Eric, activé là où la recherche produit l'est déjà |
+| `20261201000033_seo_categories_pages.sql` | Champs SEO des catégories ; audits étendus aux catégories, pages et articles |
+| `20261201000034_seo_search_console.sql` | Table `seo_search_console_daily` des performances Google Search Console |
+| `20261201000035_cms_video_media.sql` | Vidéos MP4 dans la médiathèque (`media.media_type`), limite du bucket portée à 50 Mo |
+| `20261202000036_quote_back_to_draft.sql` | Retour en brouillon d'un devis envoyé, accepté ou annulé tant qu'aucune location active n'existe |
+| `20261202000037_admin_purge_sales.sql` | RPC `admin_purge_sales` (« Tout vider ») : suppression transactionnelle des demandes, devis et locations |
 
 Une migration déjà appliquée ne doit pas être modifiée rétroactivement sur un environnement partagé : ajouter une nouvelle migration pour toute évolution du schéma.
 
@@ -791,6 +829,9 @@ Toutes les variables attendues sont documentées dans `.env.example`.
 | `OPENROUTER_API_KEY` | Requise pour les embeddings produits et facultative pour l'IA SEO | Serveur uniquement | Liste les modèles d'embeddings disponibles et génère les vecteurs produits ; active aussi la génération IA du module SEO |
 | `CRON_SECRET` | Pour l'audit SEO quotidien | Serveur uniquement | Secret long et aléatoire partagé entre les fonctions Netlify et `/api/cron/seo` |
 | `GEMINI_API_KEY` | Pour l'assistant vocal Eric | Serveur uniquement | Clé Google AI Studio ; sert uniquement à créer des jetons éphémères |
+| `GSC_SERVICE_ACCOUNT_EMAIL` | Facultatif (Search Console) | Serveur uniquement | Email du compte de service ajouté comme utilisateur de la propriété |
+| `GSC_SERVICE_ACCOUNT_PRIVATE_KEY` | Facultatif (Search Console) | Serveur uniquement | Champ `private_key` de la clé JSON ; les séquences `\n` sont acceptées |
+| `GSC_SITE_URL` | Facultatif (Search Console) | Serveur uniquement | Propriété, par exemple `sc-domain:example.fr` ou `https://www.example.fr/` |
 
 Exemple de configuration (valeurs fictives) :
 
@@ -805,6 +846,9 @@ ADMIN_NOTIFICATION_EMAIL=
 OPENROUTER_API_KEY=
 GEMINI_API_KEY=
 CRON_SECRET=
+GSC_SERVICE_ACCOUNT_EMAIL=
+GSC_SERVICE_ACCOUNT_PRIVATE_KEY=
+GSC_SITE_URL=
 ```
 
 Ne pas copier cet exemple comme configuration de production : remplacer chaque valeur par celle de l'environnement cible.
@@ -833,6 +877,7 @@ Ils sont destinés aux modèles de confirmation de compte et de réinitialisatio
 | `npm run db:types` | Régénère `src/types/database.ts` depuis la base locale |
 | `npm run admin:create -- <email> [mot de passe]` | Crée un administrateur ou promeut un compte existant |
 | `npm run import:woocommerce -- <fichier.csv> [options]` | Importe un export de produits WooCommerce |
+| `npm run screenshots` | Génère les captures pleine page dans `artifacts/screenshots/` (voir [Captures d'écran](#-captures-décran)) |
 
 ### Régénérer les types Supabase
 
@@ -1451,12 +1496,14 @@ Le dépôt contient également des documents de réflexion et feuilles de route.
 - `Roadmap ESIL-LOCATION — CMS et personnalisation.md` : évolutions du CMS et du back-office.
 - `docs/SEO_AGENT_IMPLEMENTATION_PLAN.md` : conception initiale de l'agent SEO.
 - `docs/PLAN_ERIC_ASSISTANT_VOCAL.md` : conception de l'assistant vocal Eric (version 1 livrée, voir [Eric](#-eric-technicien-vocal)).
+- `docs/SEO_AUDIT_2026-12.md` : audit SEO de décembre 2026.
+- `docs/CAHIER_DES_CHARGES.md` : cahier des charges complet de l'application.
 
-Limites connues du module SEO :
+Limites connues :
 
-- Les audits ne couvrent que les fiches produits (pas encore les catégories, pages CMS ni articles).
-- Aucune donnée de Google Search Console (positions, clics, impressions) n'est encore exploitée.
-- Les volumes de recherche des mots-clés ne sont pas mesurés : la longue traîne est déduite des faits du catalogue.
+- SEO : les propositions de réécriture ne concernent que les fiches produits (les catégories et pages CMS reçoivent des constats seulement). Les volumes de recherche des mots-clés ne sont pas mesurés : la longue traîne est déduite des faits du catalogue.
+- Search Console : au plus 100 000 lignes importées par synchronisation.
+- Icône : `company_settings.favicon_url` n'a pas encore d'écran d'administration.
 
 À la date de cette documentation, le périmètre produit décrit ci-dessus correspond aux fonctionnalités repérées dans le code et les migrations du dépôt. Les évolutions possibles (paiement en ligne, automatisations supplémentaires, nouvelles intégrations ou modules métier) doivent être spécifiées, développées, testées et documentées avant d'être annoncées comme disponibles.
 

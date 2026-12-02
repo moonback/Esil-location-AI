@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Dégradé fond sombre circulaire -->
+    <radialGradient id="bgGrad" cx="35%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#28282b"/>
+      <stop offset="65%" stop-color="#141416"/>
+      <stop offset="100%" stop-color="#09090b"/>
+    </radialGradient>
+
+    <!-- Dégradé argenté pour ESIL -->
+    <linearGradient id="silverGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="28%" stop-color="#d8dadc"/>
+      <stop offset="52%" stop-color="#f7f8fa"/>
+      <stop offset="78%" stop-color="#a8acb2"/>
+      <stop offset="100%" stop-color="#e3e5e8"/>
+    </linearGradient>
+
+    <!-- Contour métallique argent -->
+    <linearGradient id="silverStroke" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="50%" stop-color="#8e9299"/>
+      <stop offset="100%" stop-color="#d0d3d8"/>
+    </linearGradient>
+
+    <!-- Dégradé doré pour LOCATION et le liseré -->
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f7df94"/>
+      <stop offset="30%" stop-color="#cfa043"/>
+      <stop offset="55%" stop-color="#fae6a8"/>
+      <stop offset="80%" stop-color="#b58328"/>
+      <stop offset="100%" stop-color="#e6be67"/>
+    </linearGradient>
+
+    <!-- Contour métallique or -->
+    <linearGradient id="goldStroke" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fff2c2"/>
+      <stop offset="50%" stop-color="#9c6d19"/>
+      <stop offset="100%" stop-color="#e8c36b"/>
+    </linearGradient>
+
+    <!-- Ombre portée douce -->
+    <filter id="dropShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#000000" flood-opacity="0.65"/>
+    </filter>
+  </defs>
+
+  <!-- Fond circulaire -->
+  <circle cx="256" cy="256" r="248" fill="url(#bgGrad)"/>
+
+  <!-- Liseré circulaire doré -->
+  <circle cx="256" cy="256" r="236" fill="none" stroke="url(#goldGrad)" stroke-width="5"/>
+  <circle cx="256" cy="256" r="228" fill="none" stroke="url(#goldGrad)" stroke-width="1.2" opacity="0.55"/>
+
+  <!-- Groupe Logo centré -->
+  <g filter="url(#dropShadow)" transform="translate(256, 256)">
+    
+    <!-- ESIL (en vecteurs géométriques fidèles au style futuriste/épuré) -->
+    <g fill="url(#silverGrad)" stroke="url(#silverStroke)" stroke-width="1.5" stroke-linejoin="round" transform="translate(-165, -72)">
+      <!-- E -->
+      <path d="M 0,0 H 78 V 17 H 19 V 36 H 68 V 53 H 19 V 73 H 78 V 90 H 0 Z"/>
+      
+      <!-- S -->
+      <path d="M 108,0 H 168 V 17 H 112 C 107,17 104,20 104,25 C 104,30 107,33 112,33 H 152 C 166,33 175,42 175,58 V 65 C 175,81 166,90 152,90 H 92 V 73 H 148 C 153,73 156,70 156,64 V 59 C 156,53 153,50 148,50 H 108 C 94,50 85,41 85,26 V 24 C 85,9 94,0 108,0 Z"/>
+      
+      <!-- I -->
+      <path d="M 193,0 H 212 V 90 H 193 Z"/>
+      
+      <!-- L -->
+      <path d="M 232,0 H 251 V 73 H 312 V 90 H 232 Z"/>
+    </g>
+
+    <!-- LOCATION (en doré) -->
+    <g fill="url(#goldGrad)" stroke="url(#goldStroke)" stroke-width="0.9" stroke-linejoin="round" transform="translate(-162, 34)">
+      <!-- L -->
+      <path d="M 0,0 H 8 V 33 H 32 V 40 H 0 Z"/>
+      
+      <!-- O -->
+      <path d="M 60,0 C 72,0 81,8 81,20 C 81,32 72,40 60,40 C 48,40 39,32 39,20 C 39,8 48,0 60,0 Z M 60,7 C 52,7 47,12 47,20 C 47,28 52,33 60,33 C 68,33 73,28 73,20 C 73,12 68,7 60,7 Z"/>
+      
+      <!-- C -->
+      <path d="M 111,0 C 119,0 125,3 129,9 L 122,13 C 119,9 115,7 111,7 C 103,7 98,12 98,20 C 98,28 103,33 111,33 C 115,33 119,31 122,27 L 129,31 C 125,37 119,40 111,40 C 99,40 90,32 90,20 C 90,8 99,0 111,0 Z"/>
+      
+      <!-- A (sans barre horizontale, en chevron comme le logo original) -->
+      <path d="M 155,0 H 163 L 182,40 H 173 L 159,10 L 145,40 H 136 Z"/>
+      
+      <!-- T -->
+      <path d="M 186,0 H 222 V 7 H 208 V 40 H 200 V 7 H 186 Z"/>
+      
+      <!-- I -->
+      <path d="M 232,0 H 240 V 40 H 232 Z"/>
+      
+      <!-- O -->
+      <path d="M 271,0 C 283,0 292,8 292,20 C 292,32 283,40 271,40 C 259,40 250,32 250,20 C 250,8 259,0 271,0 Z M 271,7 C 263,7 258,12 258,20 C 258,28 263,33 271,33 C 279,33 284,28 284,20 C 284,12 279,7 271,7 Z"/>
+      
+      <!-- N -->
+      <path d="M 303,0 H 311 L 333,27 V 0 H 341 V 40 H 333 L 311,13 V 40 H 303 Z"/>
+    </g>
+  </g>
+</svg>
