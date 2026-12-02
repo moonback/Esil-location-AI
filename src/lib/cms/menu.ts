@@ -24,7 +24,7 @@ export const mainItemSchema = z.object({
     )
     .max(4, "4 colonnes maximum.")
     .default([]),
-  featured_product_ids: z.array(z.uuid()).max(2, "2 produits mis en avant maximum.").default([]),
+  featured_product_ids: z.array(z.uuid()).max(4, "4 produits mis en avant maximum.").default([]),
   promo: z.object({ image: imageSchema, label: z.string().trim().max(60).default(""), href: optionalHref }).nullable().default(null),
 });
 export type MainItem = z.infer<typeof mainItemSchema>;

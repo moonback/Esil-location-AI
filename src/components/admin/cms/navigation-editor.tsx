@@ -164,14 +164,14 @@ export function MainMenuEditor({ initial, opts }: { initial: MainItem[]; opts: N
               {item.columns.length > 0 && (
                 <div className="grid gap-5 lg:grid-cols-2">
                   <fieldset className="space-y-2">
-                    <legend className="text-sm font-semibold">Produits mis en avant <span className="text-muted-foreground font-normal">(2 maximum)</span></legend>
+                    <legend className="text-sm font-semibold">Produits mis en avant <span className="text-muted-foreground font-normal">(4 maximum)</span></legend>
                     {item.featured_product_ids.map((id) => (
                       <p key={id} className="flex items-center justify-between gap-2 rounded border px-2 py-1 text-sm">
                         {opts.products.find((p) => p.id === id)?.name ?? "Produit retiré du catalogue"}
                         <Button type="button" size="icon-sm" variant="ghost" aria-label="Retirer ce produit" onClick={() => set(i, { featured_product_ids: item.featured_product_ids.filter((x) => x !== id) })}><Trash2 /></Button>
                       </p>
                     ))}
-                    {item.featured_product_ids.length < 2 && (
+                    {item.featured_product_ids.length < 4 && (
                       <select aria-label="Ajouter un produit mis en avant" value="" onChange={(e) => e.target.value && set(i, { featured_product_ids: [...item.featured_product_ids, e.target.value] })} className={cn(selectCls, "w-full")}>
                         <option value="">+ Ajouter un produit…</option>
                         {opts.products.filter((p) => !item.featured_product_ids.includes(p.id)).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}

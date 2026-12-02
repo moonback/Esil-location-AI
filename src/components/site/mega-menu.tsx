@@ -68,12 +68,19 @@ export function MegaMenu({ items }: { items: NavItem[] }) {
                     </div>
                   ))}
                   {(item.featured.length > 0 || item.promo) && (
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-2 content-start items-start gap-4">
                       {item.featured.map((p) => (
-                        <Link key={p.id} href={p.href} onClick={() => setOpen(null)} className="group block overflow-hidden rounded-lg border bg-white">
-                          <span className="bg-linen relative block aspect-[4/3]">{p.imageUrl && <Image src={p.imageUrl} alt="" fill sizes="200px" className="object-cover" />}</span>
-                          <span className="block px-3 pt-2 text-sm font-medium group-hover:underline">{p.name}</span>
-                          <span className="text-muted-foreground block px-3 pb-2 text-xs">{formatEuros(p.dailyPriceCents)} TTC / jour</span>
+                        <Link key={p.id} href={p.href} onClick={() => setOpen(null)} className="group block overflow-hidden rounded-2xl border border-[#e9e4da] bg-[#fffefa] shadow-[0_3px_14px_rgba(27,24,18,0.035)] transition-[border-color,box-shadow] duration-200 hover:border-[#d8c69f] hover:shadow-[0_12px_30px_rgba(27,24,18,0.08)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#806126]">
+                          <span className="relative block aspect-[5/4] overflow-hidden bg-[#f1eee8]">
+                            {p.imageUrl && <Image src={p.imageUrl} alt="" fill sizes="220px" className="object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:group-hover:scale-[1.04]" />}
+                          </span>
+                          <span className="block p-3.5">
+                            <span className="line-clamp-2 text-sm leading-snug font-semibold tracking-[-0.01em] text-[#211f1a] transition-colors group-hover:text-[#806126]">{p.name}</span>
+                            <span className="mt-1.5 flex items-baseline gap-1">
+                              <span className="text-sm font-semibold text-[#806126]">{formatEuros(p.dailyPriceCents)}</span>
+                              <span className="text-[0.7rem] text-[#8a847a]">TTC / jour</span>
+                            </span>
+                          </span>
                         </Link>
                       ))}
                       {item.promo && (
