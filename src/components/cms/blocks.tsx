@@ -263,6 +263,67 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
           </nav>
         );
       }
+      const head = <SectionHead id={titleId} title={block.title} link={{ label: block.link_label, href: block.link_href }} />;
+      // Photo tile with the name over a dark gradient: shared by the carousel and the mosaic.
+      const tile = (c: (typeof categories)[number], sizes: string, big = false) => (
+        <Link href={`/catalogue?categorie=${c.slug}`} className="group bg-ink relative block h-full overflow-hidden rounded-2xl transition-transform duration-150 ease-out active:scale-[0.98]">
+          {c.image_url && <Image src={c.image_url} alt="" fill sizes={sizes} className="object-cover transition-transform duration-500 ease-out [@media(hover:hover)]:group-hover:scale-105" />}
+          <span className="from-ink/85 via-ink/20 absolute inset-0 bg-gradient-to-t to-transparent" aria-hidden />
+          <span className="text-paper absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 sm:p-5">
+            <span className="min-w-0">
+              <span className={cn("block font-semibold tracking-[-0.01em]", big ? "text-2xl sm:text-3xl" : "text-base sm:text-lg")}>{c.name}</span>
+              {big && c.description && <span className="text-paper/75 mt-2 line-clamp-2 block max-w-md text-sm leading-6">{c.description}</span>}
+            </span>
+            <ArrowRight className="text-brass size-5 shrink-0 transition-transform duration-200 [@media(hover:hover)]:group-hover:translate-x-0.5" aria-hidden />
+          </span>
+        </Link>
+      );
+      if (block.variant === "carousel") {
+        return (
+          <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6">
+            {head}
+            <ul className="cms-reveal flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4">
+              {categories.map((c) => <li key={c.id} className="aspect-[3/4] w-[min(72vw,16rem)] shrink-0 snap-start">{tile(c, "16rem")}</li>)}
+            </ul>
+          </section>
+        );
+      }
+      if (block.variant === "mosaic") {
+        return (
+          <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6">
+            {head}
+            {/* The first category spans a 2×2 tile, the others fill the grid around it. */}
+            <ul className="cms-stagger grid auto-rows-[11rem] grid-cols-2 gap-3 sm:auto-rows-[13rem] sm:gap-4 lg:grid-cols-4">
+              {categories.map((c, i) => <li key={c.id} className={cn("cms-reveal", i === 0 && "col-span-2 row-span-2")}>{tile(c, i === 0 ? "(min-width: 1024px) 50vw, 100vw" : "(min-width: 1024px) 25vw, 50vw", i === 0)}</li>)}
+            </ul>
+          </section>
+        );
+      }
+      if (block.variant === "cards") {
+        return (
+          <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="bg-linen scroll-mt-20 py-16 sm:py-20">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6">
+              {head}
+              <ul className="cms-stagger grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {categories.map((c) => (
+                  <li key={c.id} className="cms-reveal">
+                    <Link href={`/catalogue?categorie=${c.slug}`} className="surface-panel cms-lift group flex h-full flex-col overflow-hidden">
+                      <div className="bg-card relative aspect-[16/10] overflow-hidden">
+                        {c.image_url ? <Image src={c.image_url} alt="" fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-cover transition-transform duration-500 ease-out [@media(hover:hover)]:group-hover:scale-105" /> : <div className="grid h-full place-items-center"><CategoryIcon slug={c.slug} className="text-brass-deep size-10" /></div>}
+                      </div>
+                      <div className="flex flex-1 flex-col p-6">
+                        <h3 className="group-hover:text-brass-deep text-xl transition-colors">{c.name}</h3>
+                        {c.description && <p className="text-muted-foreground mt-2 line-clamp-3 text-sm leading-6">{c.description}</p>}
+                        <span className="text-brass-deep mt-auto inline-flex items-center gap-1 pt-5 text-sm font-medium">Voir le matériel <ArrowRight className="size-4 transition-transform duration-200 [@media(hover:hover)]:group-hover:translate-x-0.5" aria-hidden /></span>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        );
+      }
       return (
         <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className={cn("mx-auto max-w-7xl scroll-mt-20 px-4 sm:px-6", home ? "py-12 sm:py-14 lg:py-16" : "py-16")}>
           <SectionHead id={titleId} title={block.title} link={{ label: block.link_label, href: block.link_href }} />

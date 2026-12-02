@@ -113,7 +113,7 @@ export const blockSchema = z.discriminatedUnion("type", [
     ...base,
     type: z.literal("categories"),
     title: str(160),
-    variant: z.enum(["grid", "strip"]).default("grid"),
+    variant: z.enum(["grid", "strip", "cards", "carousel", "mosaic"]).default("grid"),
     limit: z.coerce.number().int().min(1).max(24).default(6),
     link_label: str(60),
     link_href: href,

@@ -114,7 +114,7 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
   ],
   categories: [
     { key: "title", label: "Titre", kind: "text" },
-    { key: "variant", label: "Présentation", kind: "select", options: [["grid", "Vignettes avec images"], ["strip", "Bandeau d'icônes"]] },
+    { key: "variant", label: "Présentation", kind: "select", options: [["grid", "Vignettes avec images"], ["strip", "Bandeau d'icônes"], ["cards", "Cartes avec description"], ["carousel", "Carrousel horizontal"], ["mosaic", "Mosaïque (catégorie vedette)"]] },
     { key: "limit", label: "Nombre maximum", kind: "number" },
     ...link("link", "lien"),
   ],
@@ -203,7 +203,7 @@ const BLOCK_META: Record<BlockType, { icon: LucideIcon; hint: string }> = {
   faq: { icon: MessageCircleQuestion, hint: "Questions fréquentes d'un thème." },
   products: { icon: ShoppingBag, hint: "Produits mis en avant, d'une catégorie ou choisis." },
   featuredProducts: { icon: Star, hint: "Sélection manuelle de produits phares avec plusieurs présentations." },
-  categories: { icon: LayoutGrid, hint: "Vignettes ou bandeau des catégories." },
+  categories: { icon: LayoutGrid, hint: "Vignettes, cartes, carrousel, mosaïque ou bandeau des catégories." },
   features: { icon: ListOrdered, hint: "Étapes numérotées ou engagements avec icônes." },
   testimonials: { icon: Quote, hint: "Avis clients publiés." },
   beforeAfter: { icon: SplitSquareHorizontal, hint: "Deux photos côte à côte : avant et après." },
