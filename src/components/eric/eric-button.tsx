@@ -52,11 +52,6 @@ export function EricButton({ showOnSite = false }: { showOnSite?: boolean }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  // A call that fails while minimised must not fail silently.
-  useEffect(() => {
-    if (eric.status === "error") setOpen(true);
-  }, [eric.status]);
-
   useEffect(() => {
     transcriptRef.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
   }, [eric.lines]);
@@ -74,11 +69,13 @@ export function EricButton({ showOnSite = false }: { showOnSite?: boolean }) {
           if (!active) void eric.start();
         }}
         className={cn(side, "bg-ink text-paper [@media(hover:hover)]:hover:bg-ink/90 focus-visible:ring-brass fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-40 flex h-12 items-center gap-2 rounded-full px-4 text-sm font-medium shadow-lg transition-[background-color,transform] duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none motion-reduce:transition-none")}
-        aria-label={active ? "Afficher l'appel en cours avec Eric" : "Appeler Eric, le technicien vocal"}
+        aria-label={active ? "Afficher l'appel en cours avec Eric" : eric.status === "error" ? "Eric : l'appel a été interrompu, rappeler" : "Appeler Eric, le technicien vocal"}
       >
         <span className="relative">
           <Headset className="text-brass size-5" aria-hidden />
           {active ? <span className="border-ink absolute -right-1 -bottom-1 size-2.5 rounded-full border-2 bg-emerald-500 motion-safe:animate-pulse" aria-hidden /> : null}
+          {/* A call that fails while minimised must not fail silently. */}
+          {eric.status === "error" ? <span className="border-ink absolute -right-1 -bottom-1 size-2.5 rounded-full border-2 bg-red-500" aria-hidden /> : null}
         </span>
         Eric
         {active && eric.remaining !== null ? <span className={cn("text-paper/70 tabular-nums", eric.remaining <= 60 && "text-amber-300")}>{clock(eric.remaining)}</span> : null}
