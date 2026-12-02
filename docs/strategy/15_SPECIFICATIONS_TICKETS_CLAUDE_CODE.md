@@ -282,6 +282,14 @@ Une procédure approuvée avec diagramme de statuts, rôles, règles de disponib
 5. **ESIL-034** — compléter la couverture de la règle de tarification existante.
 6. **ESIL-035** — attendre les décisions métier, puis découper en tickets d'implémentation.
 
+## Constats d'implémentation (ESIL-030 à ESIL-034)
+
+- **ESIL-030** — Le problème réel était inverse de l'hypothèse : `{}` étant truthy, une erreur RPC signalait dans le panier *tous* les articles en pénurie (`?? 0`), et la fiche produit affichait « Indisponible » en désactivant l'ajout. Désormais `getAvailability` renvoie `ActionResult` et l'interface affiche « Disponibilité non vérifiée » sans bloquer la demande. Le hook partagé n'est pas rendu dans les tests (pas de jsdom) ; sa logique pure est testée.
+- **ESIL-031** — Migration `20261202000040` : `p_end - p_start + 1 > 366`. Côté TypeScript, la règle était déjà correcte.
+- **ESIL-032** — RPC `create_quote_from_request` (migration `20261202000041`), sans les gardes `ACTIVE_QUOTE_EXISTS` / `REQUEST_NOT_ELIGIBLE` d'`eric_create_quote_draft` afin de ne pas changer le flux admin. Ordre des lignes : l'ordre de stockage des lignes de demande est conservé ; mais `submit_quote_request` regroupe le panier (`GROUP BY`), donc cet ordre n'est pas celui du panier — limite préexistante, hors périmètre. `valid_until` utilise `current_date` (UTC) comme `eric_create_quote_draft`, au lieu de la date locale du serveur.
+- **ESIL-033** — Test de concurrence réelle (deux sessions Postgres, attente du verrou observée dans `pg_stat_activity`) : une seule confirmation passe, l'autre échoue en `STOCK_CONFLICT` sans ligne partielle. Aucun défaut ; triggers inchangés. Ajout de la devDependency `pg` pour ces sessions directes.
+- **ESIL-034** — Parité SQL/TypeScript couverte (dégressif, non dégressif, ligne libre, changement de jours/produit/grille, centimes). Le test `save_quote` existant attendait un total sans grille (7000) : corrigé à 6000.
+
 ## Définition de terminé pour chaque ticket
 - Les invariants de la section commune sont respectés.
 - Le diff reste dans le périmètre annoncé.
