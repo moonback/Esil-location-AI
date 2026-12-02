@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { addDays } from "date-fns";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireAdmin } from "@/lib/auth";
@@ -62,46 +61,13 @@ export async function addRequestNote(id: string, body: string): Promise<ActionRe
 
 /** Creates a draft quote prefilled from the request lines and the company defaults. */
 export async function createQuoteFromRequest(requestId: string): Promise<ActionResult> {
-  const { db, session } = await adminDb();
+  const { db } = await adminDb();
   if (!uuid.safeParse(requestId).success) return bad("Demande");
-  const [{ data: request }, { data: settings }] = await Promise.all([
-    db.from("quote_requests").select("*, quote_items(*)").eq("id", requestId).single(),
-    db.from("company_settings").select("delivery_fee_cents, quote_validity_days, quote_default_conditions").eq("id", 1).single(),
-  ]);
-  if (!request || !settings) return { ok: false, error: "Demande introuvable." };
-
-  const { data: quote, error } = await db
-    .from("quotes")
-    .insert({
-      quote_request_id: request.id,
-      user_id: request.user_id,
-      start_date: request.start_date,
-      end_date: request.end_date,
-      valid_until: toISODate(addDays(new Date(), settings.quote_validity_days)),
-      delivery_fee_cents: request.delivery_mode === "pickup" ? 0 : settings.delivery_fee_cents,
-      conditions: settings.quote_default_conditions,
-      created_by: session.user.id,
-    })
-    .select("id")
-    .single();
+  // Header and lines in one transaction: a failing line never leaves an empty quote behind.
+  const { data: quoteId, error } = await db.rpc("create_quote_from_request", { p_request_id: requestId });
   if (error) return fail(error);
-
-  if (request.quote_items.length) {
-    const { error: linesError } = await db.from("quote_items_pricing").insert(
-      request.quote_items.map((item, i) => ({
-        quote_id: quote.id,
-        product_id: item.product_id,
-        label: item.product_name,
-        quantity: item.quantity,
-        unit_price_cents: item.daily_price_cents,
-        days: item.days,
-        sort_order: i,
-      })),
-    );
-    if (linesError) return fail(linesError);
-  }
   revalidatePath("/admin", "layout");
-  redirect(`/admin/devis/${quote.id}`);
+  redirect(`/admin/devis/${quoteId}`);
 }
 
 // ------------------------------------------------------------------ quotes

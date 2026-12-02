@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { addDays, format } from "date-fns";
+import pg from "pg";
 import type { Database } from "@/types/database";
 
 export type Client = SupabaseClient<Database>;
@@ -17,6 +18,13 @@ export const service: Client = createClient<Database>(url, secretKey, noSession)
 
 export function anonClient(): Client {
   return createClient<Database>(url!, publishableKey!, noSession);
+}
+
+/** Direct Postgres session on the local stack (global-setup refuses any non-local Supabase). */
+export async function pgClient(): Promise<pg.Client> {
+  const client = new pg.Client({ connectionString: process.env.LOCAL_DB_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres" });
+  await client.connect();
+  return client;
 }
 
 export function isoDate(offsetDays: number): string {

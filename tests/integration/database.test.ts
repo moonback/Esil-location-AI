@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { estimateTotalCents, quoteTotals } from "@/lib/pricing";
+import { estimateTotalCents, lineBilledDays, lineTotalCents, quoteTotals } from "@/lib/pricing";
 
 // Default duration grid from migration 20261201000029_duration_pricing.sql.
 const DEFAULT_GRID = [1, 1.5, 2, 2.5, 3, 3.25, 3.5];
@@ -9,6 +9,7 @@ import {
   createProduct,
   createUser,
   isoDate,
+  pgClient,
   requestPayload,
   service,
   submitRequest,
@@ -129,6 +130,25 @@ describe("quote request submission", () => {
     await submitRequest(anon, [{ product_id: product.id, quantity: 1 }], isoDate(3), isoDate(3));
     const { data } = await anon.from("quote_requests").select("id");
     expect(data ?? []).toEqual([]);
+  });
+
+  it("applies the same inclusive 366-day limit as quote requests to availability", async () => {
+    const product = await createProduct(2);
+    const check = (start: string | null, end: string | null) =>
+      anonClient().rpc("product_availability", { p_product_ids: [product.id], p_start: start!, p_end: end! });
+    expect((await check(isoDate(10), isoDate(10))).error).toBeNull(); // 1 day
+    expect((await check(isoDate(10), isoDate(375))).error).toBeNull(); // 366 days
+    for (const [start, end] of [
+      [isoDate(10), isoDate(376)], // 367 days
+      [isoDate(10), isoDate(9)],
+      [null, isoDate(10)],
+      [isoDate(10), null],
+    ]) {
+      expect((await check(start, end)).error?.message).toContain("INVALID_DATES");
+    }
+    const anon = anonClient();
+    expect((await anon.rpc("submit_quote_request", requestPayload([{ product_id: product.id, quantity: 1 }], isoDate(10), isoDate(375)))).error).toBeNull();
+    expect((await anon.rpc("submit_quote_request", requestPayload([{ product_id: product.id, quantity: 1 }], isoDate(10), isoDate(376)))).error?.message).toContain("INVALID_DATES");
   });
 
   it("does not reserve stock", async () => {
@@ -381,5 +401,150 @@ describe("stock availability and rental confirmation", () => {
     const { data: rental } = await admin.from("rentals").select("closed_at, delivered_at").eq("id", rentalId!).single();
     expect(rental?.closed_at).not.toBeNull();
     expect(rental?.delivered_at).not.toBeNull();
+  });
+
+  it("lets only one of two truly concurrent confirmations take the last units", async () => {
+    const { id: adminId, client: adminClient } = await createUser("admin");
+    const product = await createProduct(5);
+    const first = await acceptedQuote(adminClient, product.id, 3, isoDate(70), isoDate(72));
+    const second = await acceptedQuote(adminClient, product.id, 3, isoDate(71), isoDate(73));
+
+    // Two independent Postgres sessions, each acting as the admin through PostgREST's JWT settings.
+    const [a, b, observer] = await Promise.all([pgClient(), pgClient(), pgClient()]);
+    const asAdmin = async (db: Awaited<ReturnType<typeof pgClient>>) => {
+      await db.query("begin");
+      await db.query("select set_config('role', 'authenticated', true), set_config('request.jwt.claims', $1, true)", [
+        JSON.stringify({ sub: adminId, role: "authenticated" }),
+      ]);
+    };
+    try {
+      await asAdmin(a);
+      await asAdmin(b);
+      const bPid = (await b.query("select pg_backend_pid() as pid")).rows[0].pid;
+      // A confirms and keeps its transaction (and the product row lock) open.
+      await a.query("select public.confirm_rental($1)", [first.id]);
+      // B starts its confirmation while A is still running: it must wait on A's lock.
+      const bResult = b.query("select public.confirm_rental($1)", [second.id]).then(
+        () => ({ ok: true as const }),
+        (e: Error) => ({ ok: false as const, message: e.message }),
+      );
+      // Deterministic: proceed only once B is observed blocked on a lock, never after a fixed delay.
+      for (let i = 0; ; i++) {
+        const { rows } = await observer.query("select wait_event_type from pg_stat_activity where pid = $1", [bPid]);
+        if (rows[0]?.wait_event_type === "Lock") break;
+        if (i > 200) throw new Error("second confirmation never waited on the first one's lock");
+        await new Promise((r) => setTimeout(r, 25));
+      }
+      await a.query("commit");
+      const outcome = await bResult;
+      await b.query("rollback");
+      expect(outcome).toMatchObject({ ok: false });
+      expect(outcome.ok === false && outcome.message).toContain("STOCK_CONFLICT");
+    } finally {
+      await Promise.all([a, b, observer].map((db) => db.end()));
+    }
+
+    const { data: rentals } = await service.from("rentals").select("quote_id, rental_items(product_id, quantity)").in("quote_id", [first.id, second.id]);
+    expect(rentals).toEqual([{ quote_id: first.id, rental_items: [{ product_id: product.id, quantity: 3 }] }]);
+    const { data } = await anonClient().rpc("product_availability", { p_product_ids: [product.id], p_start: isoDate(70), p_end: isoDate(73) });
+    expect(data?.[0]).toMatchObject({ stock_quantity: 5, available: 2 });
+  });
+});
+
+describe("duration pricing parity (SQL trigger vs src/lib/pricing.ts)", () => {
+  async function productWith(degressive: boolean, priceCents = 1999) {
+    const product = await createProduct(10, { priceCents });
+    if (!degressive) await service.from("products").update({ degressive_pricing: false }).eq("id", product.id);
+    return product;
+  }
+  async function draftQuote() {
+    const anchor = await createProduct(10);
+    const request = await submitRequest(anonClient(), [{ product_id: anchor.id, quantity: 1 }], isoDate(80), isoDate(86));
+    const { data, error } = await admin
+      .from("quotes")
+      .insert({ quote_request_id: request.id, valid_until: isoDate(30), start_date: isoDate(80), end_date: isoDate(86) })
+      .select("id")
+      .single();
+    if (error) throw error;
+    return data.id;
+  }
+  async function addLine(quoteId: string, productId: string | null, days: number, quantity = 3, unit = 1999) {
+    const { data, error } = await admin
+      .from("quote_items_pricing")
+      .insert({ quote_id: quoteId, product_id: productId, label: "Ligne", quantity, unit_price_cents: unit, days })
+      .select("id, billed_days, line_total_cents")
+      .single();
+    if (error) throw error;
+    return data;
+  }
+  const line = async (id: string) =>
+    (await service.from("quote_items_pricing").select("billed_days, line_total_cents").eq("id", id).single()).data!;
+
+  it("bills degressive products and custom lines on the grid, other products every day, to the cent", async () => {
+    const quoteId = await draftQuote();
+    const degressive = await productWith(true);
+    const flat = await productWith(false);
+    const cases = [
+      { productId: degressive.id, flag: true },
+      { productId: flat.id, flag: false },
+      { productId: null, flag: true }, // custom line follows the grid
+    ];
+    let subtotal = 0;
+    for (const { productId, flag } of cases) {
+      for (const days of [1, 3, 7, 8, 30]) {
+        const row = await addLine(quoteId, productId, days);
+        const billed = lineBilledDays(days, DEFAULT_GRID, flag);
+        expect(Number(row.billed_days), `${productId} × ${days} j`).toBe(billed);
+        expect(row.line_total_cents).toBe(lineTotalCents(3, 1999, billed));
+        subtotal += row.line_total_cents!; // generated column, typed nullable
+      }
+    }
+    const { data: quote } = await service.from("quotes").select("subtotal_cents").eq("id", quoteId).single();
+    expect(quote?.subtotal_cents).toBe(subtotal);
+  });
+
+  it("applies the same rule to request lines", async () => {
+    const flat = await productWith(false, 1000);
+    const degressive = await productWith(true, 1000);
+    const request = await submitRequest(anonClient(), [{ product_id: flat.id, quantity: 1 }, { product_id: degressive.id, quantity: 1 }], isoDate(80), isoDate(86));
+    expect(request.estimated_total_cents).toBe(
+      estimateTotalCents([{ quantity: 1, dailyPriceCents: 1000, degressive: false }, { quantity: 1, dailyPriceCents: 1000 }], 7, DEFAULT_GRID),
+    );
+  });
+
+  it("recomputes billed days when the days or the product change, not otherwise", async () => {
+    const quoteId = await draftQuote();
+    const degressive = await productWith(true);
+    const flat = await productWith(false);
+    const { id } = await addLine(quoteId, degressive.id, 7);
+    expect(Number((await line(id)).billed_days)).toBe(3.5);
+
+    await admin.from("quote_items_pricing").update({ days: 3 }).eq("id", id);
+    expect(Number((await line(id)).billed_days)).toBe(2);
+
+    await admin.from("quote_items_pricing").update({ product_id: flat.id }).eq("id", id);
+    expect(await line(id)).toEqual({ billed_days: 3, line_total_cents: 3 * 1999 * 3 });
+
+    await admin.from("quote_items_pricing").update({ product_id: null }).eq("id", id);
+    expect(Number((await line(id)).billed_days)).toBe(2);
+
+    await admin.from("quote_items_pricing").update({ quantity: 4 }).eq("id", id);
+    expect(await line(id)).toEqual({ billed_days: 2, line_total_cents: lineTotalCents(4, 1999, 2) });
+  });
+
+  it("keeps stored billed days when the grid changes, until the line's days or product change", async () => {
+    const quoteId = await draftQuote();
+    const degressive = await productWith(true);
+    const kept = await addLine(quoteId, degressive.id, 7);
+    const edited = await addLine(quoteId, degressive.id, 7);
+    const flatGrid = [1];
+    try {
+      expect((await service.from("company_settings").update({ duration_coefficients: flatGrid }).eq("id", 1)).error).toBeNull();
+      expect(await line(kept.id)).toEqual({ billed_days: 3.5, line_total_cents: kept.line_total_cents });
+      await admin.from("quote_items_pricing").update({ days: 6 }).eq("id", edited.id);
+      expect(Number((await line(edited.id)).billed_days)).toBe(lineBilledDays(6, flatGrid, true)); // 6
+    } finally {
+      await service.from("company_settings").update({ duration_coefficients: DEFAULT_GRID }).eq("id", 1);
+    }
   });
 });

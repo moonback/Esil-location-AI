@@ -8,6 +8,7 @@ import {
   eurosToCents,
   formatDays,
   formatEuros,
+  lineBilledDays,
   lineTotalCents,
   parseDate,
   quoteTotals,
@@ -19,6 +20,7 @@ describe("rentalDays", () => {
   it("counts both ends", () => {
     expect(rentalDays("2026-12-05", "2026-12-05")).toBe(1);
     expect(rentalDays("2026-12-05", "2026-12-07")).toBe(3);
+    expect(rentalDays("2026-01-01", "2027-01-01")).toBe(366); // upper bound, inclusive
   });
 
   it("is not shifted by daylight saving time", () => {
@@ -93,11 +95,26 @@ describe("billedDays", () => {
   });
 });
 
+describe("lineBilledDays", () => {
+  it("follows the grid for degressive products and custom lines, every day otherwise", () => {
+    expect(lineBilledDays(7, GRID)).toBe(3.5); // custom line (no product): degressive by default
+    expect(lineBilledDays(7, GRID, true)).toBe(3.5);
+    expect(lineBilledDays(7, GRID, false)).toBe(7);
+    expect(lineBilledDays(30, GRID, false)).toBe(30);
+    expect(lineBilledDays(1, GRID, false)).toBe(1);
+  });
+});
+
 describe("lineTotalCents", () => {
   it("rounds half a cent up, like SQL round(numeric)", () => {
     expect(lineTotalCents(1, 333, 1.5)).toBe(500); // 499.5
     expect(lineTotalCents(1, 1999, 3.25)).toBe(6497); // 6496.75
     expect(lineTotalCents(80, 1050, 3.5)).toBe(294000);
+  });
+
+  it("bills a non-degressive product at full price", () => {
+    expect(lineTotalCents(3, 1999, lineBilledDays(7, GRID, false))).toBe(3 * 1999 * 7);
+    expect(lineTotalCents(3, 1999, lineBilledDays(7, GRID, true))).toBe(20990); // 20989.5, half up
   });
 });
 
@@ -111,6 +128,20 @@ describe("quoteTotals", () => {
       grid: GRID,
     });
     expect(totals.subtotalCents).toBe(7000);
+  });
+
+  it("bills every day on lines whose product has the duration discount turned off", () => {
+    const totals = quoteTotals({
+      lines: [
+        { quantity: 2, unitPriceCents: 1000, days: 7, degressive: false },
+        { quantity: 2, unitPriceCents: 1000, days: 7 },
+      ],
+      deliveryFeeCents: 0,
+      extraFeesCents: 0,
+      discountCents: 0,
+      grid: GRID,
+    });
+    expect(totals.subtotalCents).toBe(14000 + 7000);
   });
 
   it("keeps the billed days stored on an issued quote", () => {

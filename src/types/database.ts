@@ -617,6 +617,7 @@ isOneToOne: false
             "fail_eric_action_request": { Args: { "p_error": string,"p_id": string }; Returns: boolean },
             "reject_eric_action_request": { Args: { "p_id": string }; Returns: boolean },
             "eric_create_quote_draft": { Args: { "p_request_id": string }; Returns: string },
+            "create_quote_from_request": { Args: { "p_request_id": string }; Returns: string },
             "expire_eric_action_requests": { Args: Record<PropertyKey, never>; Returns: number },
             "confirm_rental":
 { Args: { "p_quote_id": string }; Returns: string
