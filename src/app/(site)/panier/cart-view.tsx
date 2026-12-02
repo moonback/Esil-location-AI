@@ -2,12 +2,13 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { ImageOff, Trash2 } from "lucide-react";
-import { getAvailability, getCartProducts } from "@/app/actions/cart";
+import { getCartProducts } from "@/app/actions/cart";
 import { DeliveryModeChoice } from "@/components/cart/delivery-mode-choice";
 import { PeriodFields } from "@/components/cart/period-fields";
 import { QuantityInput } from "@/components/cart/quantity-input";
+import { useAvailability } from "@/components/cart/use-availability";
 import { cartActions, useCart } from "@/components/cart/use-cart";
 import {
   AlertDialog,
@@ -21,26 +22,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { availabilityError, freeUnits } from "@/lib/availability";
 import { durationDiscountLabel, formatEuros } from "@/lib/pricing";
-
-/** Free units per product for the selected period, keyed by period + product ids. */
-function useAvailability(ids: string[], start: string | null, end: string | null, valid: boolean) {
-  const key = valid ? `${start}_${end}_${ids.join(",")}` : null;
-  const [result, setResult] = useState<{ key: string; map: Record<string, number> } | null>(null);
-  useEffect(() => {
-    if (!key || ids.length === 0) return;
-    let cancelled = false;
-    getAvailability(ids, start!, end!).then((map) => {
-      if (!cancelled) setResult({ key, map });
-    });
-    return () => {
-      cancelled = true;
-    };
-    // `key` already encodes ids, start and end.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-  return result && result.key === key ? result.map : null;
-}
 
 export function CartView() {
   const cart = useCart();
@@ -71,14 +54,17 @@ export function CartView() {
     );
   }
 
-  const shortages = availability ? cart.items.filter((i) => (availability[i.productId] ?? 0) < i.quantity) : [];
+  const shortages = cart.items.filter((i) => {
+    const free = freeUnits(availability, i.productId);
+    return free !== null && free < i.quantity;
+  });
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_22rem] lg:gap-8">
       <section aria-label="Articles" className="rounded-2xl border border-[#e9e4da] bg-[#fffefa] px-5 shadow-[0_6px_24px_rgba(27,24,18,0.035)] sm:px-7">
         <ul className="divide-y">
           {cart.items.map((item) => {
-            const free = availability?.[item.productId];
+            const free = freeUnits(availability, item.productId);
             return (
               <li key={item.productId} className="grid grid-cols-[5rem_1fr] gap-4 py-6 sm:grid-cols-[7rem_1fr_auto]">
                 <div className="relative aspect-square overflow-hidden rounded-xl border border-[#e9e4da] bg-[#f1eee8]">
@@ -93,7 +79,10 @@ export function CartView() {
                     <Link href={`/produits/${item.slug}`} className="hover:text-brass">{item.name}</Link>
                   </h2>
                   <p className="text-sm"><span className="text-brass-deep font-semibold">{formatEuros(item.dailyPriceCents)}</span><span className="text-muted-foreground"> TTC / jour</span></p>
-                  {free !== undefined && free < item.quantity && (
+                  {free === null && availability && !availability.loading && availability.ok && (
+                    <p className="text-muted-foreground text-sm">Disponibilité à confirmer par notre équipe.</p>
+                  )}
+                  {free !== null && free < item.quantity && (
                     <p className="text-destructive text-sm">
                       {free === 0 ? "Indisponible sur vos dates." : `Seulement ${free} disponible${free > 1 ? "s" : ""} sur vos dates.`}
                     </p>
@@ -184,6 +173,10 @@ export function CartView() {
         <p className="text-muted-foreground text-xs">
           {cart.deliveryMode === "pickup" ? "Retrait et retour au dépôt de Mantes-la-Ville." : "Hors frais de livraison."} Le montant définitif figure sur le devis que nous vous adressons.
         </p>
+        {availability?.loading && <p className="text-muted-foreground text-sm" role="status">Vérification de la disponibilité…</p>}
+        {availabilityError(availability) && (
+          <p className="text-muted-foreground text-sm" role="status">{availabilityError(availability)}</p>
+        )}
         {shortages.length > 0 && (
           <p className="text-destructive text-sm" role="alert">
             Certaines quantités dépassent la disponibilité sur vos dates. Vous pouvez tout de même envoyer la demande : nous vous proposerons une alternative.
