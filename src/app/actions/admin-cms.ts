@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { floatingContactSchema, footerMenuSchema, mainMenuSchema } from "@/lib/cms/menu";
 import { contentSchema, HOME_SLUG, RESERVED_SLUGS } from "@/lib/cms/schema";
+import { pagesUsingMedia } from "@/lib/cms/media-usage";
 import { fail, invalid, type ActionResult } from "@/lib/errors";
 import { slugify } from "@/lib/slug";
 import { createClient } from "@/lib/supabase/server";
@@ -228,11 +229,19 @@ export async function deleteMedia(id: string): Promise<ActionResult> {
   if (!uuid.safeParse(id).success) return bad("Média");
   const { data: media } = await db.from("media").select("storage_path").eq("id", id).single();
   if (!media) return { ok: false, error: "Média introuvable." };
-  // Pages keep a copy of the media URL: refuse to break a draft, a live page or its history.
+  // Pages keep a copy of the media URL: refuse to break a draft, the live version or a scheduled one.
   // shortcut: scans every page and version in memory, fine for hundreds of rows; move to SQL if versions reach tens of thousands.
-  const [{ data: pages }, { data: versions }] = await Promise.all([db.from("pages").select("draft"), db.from("page_versions").select("content")]);
-  const used = [...(pages ?? []).map((p) => p.draft), ...(versions ?? []).map((v) => v.content)].some((c) => JSON.stringify(c).includes(media.storage_path));
-  if (used) return { ok: false, error: "Ce média est utilisé par une page ou un article (ou leur historique) : retirez-le d'abord." };
+  const [{ data: pages, error: pagesError }, { data: versions, error: versionsError }] = await Promise.all([
+    db.from("pages").select("id, draft"),
+    db.from("page_versions").select("page_id, content, publish_at"),
+  ]);
+  const readError = pagesError ?? versionsError;
+  if (readError) return fail(readError);
+  const usedBy = pagesUsingMedia(media.storage_path, pages ?? [], versions ?? []);
+  if (usedBy.size) {
+    const titles = (pages ?? []).filter((p) => usedBy.has(p.id)).map((p) => `« ${(p.draft as { title?: string } | null)?.title || "Sans titre"} »`);
+    return { ok: false, error: `Ce média est encore utilisé par ${titles.join(", ")} (brouillon, version en ligne ou programmée) : retirez-le, publiez, puis supprimez-le.` };
+  }
   const { error } = await db.from("media").delete().eq("id", id);
   if (error) return fail(error);
   await db.storage.from("catalog").remove([media.storage_path]);
