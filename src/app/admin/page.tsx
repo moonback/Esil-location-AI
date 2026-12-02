@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { format, startOfMonth, subMonths } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -10,6 +11,7 @@ import { StatCard } from "@/components/site/stat-card";
 import { frDate } from "@/lib/email/templates";
 import { formatEuros } from "@/lib/pricing";
 import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
 
 const count = (r: { count: number | null }) => r.count ?? 0;
 
@@ -48,20 +50,37 @@ export default async function AdminDashboard() {
     value: rows.filter((r) => (g.statuses as readonly string[]).includes(r.status)).length,
   }));
 
+  const toHandle = [
+    { href: "/admin/demandes?statut=pending", icon: <Hourglass />, label: "Demandes en attente", value: count(pending) },
+    { href: "/admin/devis?statut=sent", icon: <FileText />, label: "Devis en attente de réponse", value: count(quotesSent) },
+    { href: "/admin/locations?statut=confirmed", icon: <CalendarCheck />, label: "Locations à préparer", value: count(confirmed) },
+  ];
+  const overview = [
+    { href: "/admin/locations?statut=delivered", icon: <CalendarClock />, label: "Locations en cours", value: count(ongoing) },
+    { href: "/admin/demandes", icon: <ListChecks />, label: "Demandes reçues", value: count(requests) },
+    { href: "/admin/produits", icon: <Package />, label: "Produits", value: count(products) },
+    { href: "/admin/categories", icon: <FolderTree />, label: "Catégories", value: count(categories) },
+  ];
+
   return (
     <>
-      <AdminHeader title="Tableau de bord" description="Vue d'ensemble de l'activité." />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={<Package className="size-6" />} label="Produits" value={count(products)} />
-        <StatCard icon={<FolderTree className="size-6" />} label="Catégories" value={count(categories)} />
-        <StatCard icon={<ListChecks className="size-6" />} label="Demandes reçues" value={count(requests)} />
-        <StatCard icon={<Hourglass className="size-6" />} label="Demandes en attente" value={count(pending)} />
-        <StatCard icon={<FileText className="size-6" />} label="Devis envoyés (en attente de réponse)" value={count(quotesSent)} />
-        <StatCard icon={<CalendarCheck className="size-6" />} label="Locations confirmées" value={count(confirmed)} />
-        <StatCard icon={<CalendarClock className="size-6" />} label="Locations en cours" value={count(ongoing)} />
+      <AdminHeader
+        title="Tableau de bord"
+        description={`Vue d'ensemble de l'activité · ${format(new Date(), "EEEE d MMMM yyyy", { locale: fr })}`}
+        actions={<Button asChild size="sm"><Link href="/admin/demandes">Voir les demandes</Link></Button>}
+      />
+
+      <SectionTitle>À traiter</SectionTitle>
+      <div className="grid gap-4 sm:grid-cols-3">
+        {toHandle.map((s) => <StatLink key={s.href} {...s} />)}
       </div>
 
-      <div className="mt-7 grid gap-5 xl:grid-cols-[1.4fr_1fr]">
+      <SectionTitle className="mt-8">Activité et catalogue</SectionTitle>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {overview.map((s) => <StatLink key={s.href} {...s} />)}
+      </div>
+
+      <div className="mt-8 grid gap-5 xl:grid-cols-[1.4fr_1fr]">
         <Panel title="Évolution des demandes (6 derniers mois)">
           <LineChart points={points} caption="Nombre de demandes de devis par mois sur les six derniers mois" />
         </Panel>
@@ -70,7 +89,7 @@ export default async function AdminDashboard() {
         </Panel>
       </div>
 
-      <Panel title="Dernières demandes" className="mt-7" actions={<Button asChild size="sm"><Link href="/admin/demandes">Voir toutes les demandes</Link></Button>}>
+      <Panel title="Dernières demandes" className="mt-5" actions={<Button asChild size="sm" variant="outline"><Link href="/admin/demandes">Voir tout</Link></Button>}>
         <DataTable head={["Numéro", "Client", "Date", "Estimation", "Statut"]} empty={recent.data?.length ? undefined : "Aucune demande pour le moment."}>
           {(recent.data ?? []).map((r) => (
             <tr key={r.id}>
@@ -84,5 +103,17 @@ export default async function AdminDashboard() {
         </DataTable>
       </Panel>
     </>
+  );
+}
+
+function SectionTitle({ children, className }: { children: ReactNode; className?: string }) {
+  return <h2 className={cn("mb-3 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-[#9a8968]", className)}>{children}</h2>;
+}
+
+function StatLink({ href, ...stat }: { href: string; icon: ReactNode; label: string; value: number }) {
+  return (
+    <Link href={href} className="block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-[#c7a45b] focus-visible:ring-offset-2">
+      <StatCard {...stat} />
+    </Link>
   );
 }
