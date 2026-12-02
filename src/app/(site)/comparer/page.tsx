@@ -50,7 +50,7 @@ export default async function ComparePage({ searchParams }: PageProps<"/comparer
               </thead>
               <tbody className="[&_td]:p-4 [&_th]:p-4 [&_tr]:border-b [&_tr:last-child]:border-0">
                 <tr>
-                  <th scope="row" className="text-muted-foreground text-left font-medium">Prix / jour</th>
+                  <th scope="row" className="text-muted-foreground text-left font-medium">Prix TTC / jour</th>
                   {products.map((p) => <td key={p.id} className="text-brass-deep font-semibold">{formatEuros(p.daily_price_cents)}</td>)}
                 </tr>
                 <tr>

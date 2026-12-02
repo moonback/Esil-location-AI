@@ -73,7 +73,7 @@ export function MegaMenu({ items }: { items: NavItem[] }) {
                         <Link key={p.id} href={p.href} onClick={() => setOpen(null)} className="group block overflow-hidden rounded-lg border bg-white">
                           <span className="bg-linen relative block aspect-[4/3]">{p.imageUrl && <Image src={p.imageUrl} alt="" fill sizes="200px" className="object-cover" />}</span>
                           <span className="block px-3 pt-2 text-sm font-medium group-hover:underline">{p.name}</span>
-                          <span className="text-muted-foreground block px-3 pb-2 text-xs">{formatEuros(p.dailyPriceCents)} / jour</span>
+                          <span className="text-muted-foreground block px-3 pb-2 text-xs">{formatEuros(p.dailyPriceCents)} TTC / jour</span>
                         </Link>
                       ))}
                       {item.promo && (

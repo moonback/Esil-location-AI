@@ -120,7 +120,7 @@ export function ProductBundleBuilder({ product, products }: { product: CatalogPr
                 <label htmlFor={`bundle-${item.id}`} className="block cursor-pointer text-sm font-semibold leading-snug">{item.name}</label>
                 {isMainProduct && <span className="text-muted-foreground block text-[11px]">Produit principal</span>}
                 <span className="text-brass-deep mt-1 block text-sm font-semibold">
-                  {item.daily_price_cents > 0 ? `${formatEuros(item.daily_price_cents)} / jour` : "Sur devis"}
+                  {item.daily_price_cents > 0 ? `${formatEuros(item.daily_price_cents)} TTC / jour` : "Sur devis"}
                 </span>
                 <span className="text-muted-foreground mt-1 block text-xs">
                   {cart.days && currentAvailability
@@ -155,7 +155,7 @@ export function ProductBundleBuilder({ product, products }: { product: CatalogPr
                   : formatEuros(estimate ?? dailyTotal)}
               {pricedProducts.length > 0 && (
                 <span className="text-muted-foreground ml-1 text-xs font-normal">
-                  {cart.days ? "estimés pour la période" : "/ jour au tarif catalogue"}
+                  {cart.days ? "TTC estimés pour la période" : "TTC / jour au tarif catalogue"}
                 </span>
               )}
             </p>

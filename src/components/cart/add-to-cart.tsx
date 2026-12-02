@@ -102,7 +102,7 @@ export function AddToCart({ product }: Props) {
               </div>
             )}
             <div className="flex justify-between gap-3 border-t pt-2 font-semibold">
-              <dt>Total estimé</dt>
+              <dt>Total estimé TTC</dt>
               <dd className="whitespace-nowrap">{formatEuros(estimate)}</dd>
             </div>
           </dl>

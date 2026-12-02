@@ -210,8 +210,8 @@ export async function renderQuotePdf(data: QuotePdfData): Promise<Uint8Array> {
     text("Désignation", M, 9, bold);
     textRight("Qté", cols.qty, 9, bold);
     textRight(discounted ? "Jours (fact.)" : "Jours", cols.days, 9, bold);
-    textRight("P.U. / jour", cols.unit, 9, bold);
-    textRight("Total HT", cols.total, 9, bold);
+    textRight("P.U. TTC / jour", cols.unit, 9, bold);
+    textRight("Total TTC", cols.total, 9, bold);
     y -= 8;
     rule(INK, 0.8);
     y -= 16;
@@ -249,7 +249,7 @@ export async function renderQuotePdf(data: QuotePdfData): Promise<Uint8Array> {
   y -= 2;
   page.drawLine({ start: { x: cols.days, y: y + 9 }, end: { x: cols.total, y: y + 9 }, thickness: 0.8, color: INK });
   y -= 6;
-  textRight("Total", cols.unit, 12, bold);
+  textRight("Total TTC", cols.unit, 12, bold);
   textRight(money(q.total_cents), cols.total, 12, bold);
   y -= 30;
 

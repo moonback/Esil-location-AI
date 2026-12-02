@@ -48,8 +48,8 @@ export default async function PublicQuotePage({ params }: { params: Promise<{ to
               <th className="py-2 font-medium">Désignation</th>
               <th className="py-2 text-right font-medium">Qté</th>
               <th className="py-2 text-right font-medium">Jours</th>
-              <th className="py-2 text-right font-medium">P.U. / jour</th>
-              <th className="py-2 text-right font-medium">Total</th>
+              <th className="py-2 text-right font-medium">P.U. TTC / jour</th>
+              <th className="py-2 text-right font-medium">Total TTC</th>
             </tr>
           </thead>
           <tbody>
@@ -76,7 +76,7 @@ export default async function PublicQuotePage({ params }: { params: Promise<{ to
         {quote.delivery_fee_cents > 0 && <div className="flex justify-between"><dt>Livraison</dt><dd>{formatEuros(quote.delivery_fee_cents)}</dd></div>}
         {quote.extra_fees_cents > 0 && <div className="flex justify-between"><dt>{quote.extra_fees_label || "Frais supplémentaires"}</dt><dd>{formatEuros(quote.extra_fees_cents)}</dd></div>}
         {quote.discount_cents > 0 && <div className="flex justify-between"><dt>Remise</dt><dd>− {formatEuros(quote.discount_cents)}</dd></div>}
-        <div className="flex justify-between border-t pt-2 text-base font-medium"><dt>Total</dt><dd>{formatEuros(quote.total_cents)}</dd></div>
+        <div className="flex justify-between border-t pt-2 text-base font-medium"><dt>Total TTC</dt><dd>{formatEuros(quote.total_cents)}</dd></div>
       </dl>
 
       {quote.notes && <p className="text-muted-foreground mt-8 text-sm whitespace-pre-line">{quote.notes}</p>}

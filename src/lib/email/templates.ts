@@ -117,9 +117,9 @@ export function logisticsDetails(r: {
 const period = (start: string, end: string) => `du ${frDate(start)} au ${frDate(end)}`;
 
 export function requestConfirmationEmail(brand: Brand, r: RequestSummary, texts?: EmailTexts) {
-  const vars = { prenom: r.first_name, nom: r.last_name, numero: r.request_number, evenement: r.event_type, periode: period(r.start_date, r.end_date), montant: formatEuros(r.estimated_total_cents) };
+  const vars = { prenom: r.first_name, nom: r.last_name, numero: r.request_number, evenement: r.event_type, periode: period(r.start_date, r.end_date), montant: `${formatEuros(r.estimated_total_cents)} TTC` };
   const middle =
-    linesTable(brand, r.items.map((i) => ({ label: i.product_name, quantity: i.quantity, amountCents: i.line_total_cents })), "Montant estimatif", r.estimated_total_cents) +
+    linesTable(brand, r.items.map((i) => ({ label: i.product_name, quantity: i.quantity, amountCents: i.line_total_cents })), "Montant estimatif TTC", r.estimated_total_cents) +
     button(brand, `${brand.siteUrl}/compte/demandes`, "Suivre mes demandes");
   return custom(brand, "request_confirmation", texts, vars, middle);
 }
@@ -129,7 +129,7 @@ export function adminNewRequestEmail(brand: Brand, r: RequestSummary, adminUrl: 
   const body = [
     p(`<strong>${escapeHtml(r.first_name)} ${escapeHtml(r.last_name)}</strong> — ${escapeHtml(r.email)} — ${escapeHtml(r.phone)}`),
     p(`${escapeHtml(r.event_type)}, ${escapeHtml(period(r.start_date, r.end_date))}<br>Adresse : ${escapeHtml(r.event_address)}${r.delivery_mode === "pickup" ? `<br>${DEPOT_PICKUP}` : r.delivery_address ? `<br>Livraison : ${escapeHtml(r.delivery_address)}` : ""}`),
-    linesTable(brand, r.items.map((i) => ({ label: i.product_name, quantity: i.quantity, amountCents: i.line_total_cents })), "Estimation", r.estimated_total_cents),
+    linesTable(brand, r.items.map((i) => ({ label: i.product_name, quantity: i.quantity, amountCents: i.line_total_cents })), "Estimation TTC", r.estimated_total_cents),
     logisticsDetails(r).length ? p(`Logistique : ${escapeHtml(logisticsDetails(r).join(" · "))}`) : "",
     r.comment ? p(`Commentaire : ${escapeHtml(r.comment)}`) : "",
     button(brand, adminUrl, "Ouvrir la demande"),
@@ -147,7 +147,7 @@ export type QuoteSummary = {
   end_date: string;
 };
 
-const quoteVars = (q: QuoteSummary) => ({ prenom: q.first_name, nom: q.last_name, numero: q.quote_number, periode: period(q.start_date, q.end_date), montant: formatEuros(q.total_cents), validite: frDate(q.valid_until) });
+const quoteVars = (q: QuoteSummary) => ({ prenom: q.first_name, nom: q.last_name, numero: q.quote_number, periode: period(q.start_date, q.end_date), montant: `${formatEuros(q.total_cents)} TTC`, validite: frDate(q.valid_until) });
 
 export function quoteSentEmail(brand: Brand, q: QuoteSummary, link: string, texts?: EmailTexts) {
   return custom(brand, "quote_sent", texts, quoteVars(q), button(brand, link, "Consulter et répondre au devis"));

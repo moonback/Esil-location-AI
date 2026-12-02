@@ -30,7 +30,7 @@ export default async function MyRequestsPage() {
                 <th className="whitespace-nowrap px-3 py-3.5 text-[0.65rem] font-semibold uppercase tracking-[0.1em]">Numéro</th>
                 <th className="py-2 font-medium">Événement</th>
                 <th className="py-2 font-medium">Période</th>
-                <th className="py-2 text-right font-medium">Estimation</th>
+                <th className="py-2 text-right font-medium">Estimation TTC</th>
                 <th className="py-2 text-right font-medium">Statut</th>
               </tr>
             </thead>

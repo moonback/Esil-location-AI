@@ -48,7 +48,7 @@ export default async function MyRequestPage({ params }: { params: Promise<{ id: 
               <tr key={i.id} className="border-b"><td className="py-2">{i.product_name}</td><td className="py-2 text-right">{i.quantity}</td><td className="py-2 text-right">{formatEuros(i.line_total_cents ?? 0)}</td></tr>
             ))}
           </tbody>
-          <tfoot><tr><th colSpan={2} className="py-3 text-left">Total estimatif</th><td className="py-3 text-right font-medium">{formatEuros(r.estimated_total_cents)}</td></tr></tfoot>
+          <tfoot><tr><th colSpan={2} className="py-3 text-left">Total estimatif TTC</th><td className="py-3 text-right font-medium">{formatEuros(r.estimated_total_cents)}</td></tr></tfoot>
         </table>
       </section>
 

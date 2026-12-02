@@ -32,7 +32,7 @@ export async function GET(request: Request) {
       kind: "product" as const,
       label: p.name,
       href: `/produits/${p.slug}`,
-      detail: `${(p.daily_price_cents / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" })} / jour`,
+      detail: `${(p.daily_price_cents / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" })} TTC / jour`,
       imageUrl: [...p.product_images].sort((a, b) => a.sort_order - b.sort_order)[0]?.url ?? null,
     })),
     ...(pages.data ?? []).map((p) => ({ kind: "page" as const, label: String(p.title ?? p.slug), href: p.kind === "post" ? `/blog/${p.slug}` : `/${p.slug}`, detail: p.kind === "post" ? "Article" : "Page" })),

@@ -33,7 +33,7 @@ export default async function MyQuotesPage() {
                 <th className="py-3 font-medium">Date</th>
                 <th className="py-3 font-medium">Valable jusqu&apos;au</th>
                 <th className="py-3 font-medium">Statut</th>
-                <th className="py-3 text-right font-medium">Total</th>
+                <th className="py-3 text-right font-medium">Total TTC</th>
                 <th className="py-3 text-right font-medium">Actions</th>
               </tr>
             </thead>

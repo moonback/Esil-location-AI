@@ -92,7 +92,7 @@ export function CartView() {
                   <h2 className="text-lg leading-snug">
                     <Link href={`/produits/${item.slug}`} className="hover:text-brass">{item.name}</Link>
                   </h2>
-                  <p className="text-sm"><span className="text-brass-deep font-semibold">{formatEuros(item.dailyPriceCents)}</span><span className="text-muted-foreground"> / jour</span></p>
+                  <p className="text-sm"><span className="text-brass-deep font-semibold">{formatEuros(item.dailyPriceCents)}</span><span className="text-muted-foreground"> TTC / jour</span></p>
                   {free !== undefined && free < item.quantity && (
                     <p className="text-destructive text-sm">
                       {free === 0 ? "Indisponible sur vos dates." : `Seulement ${free} disponible${free > 1 ? "s" : ""} sur vos dates.`}
@@ -110,7 +110,7 @@ export function CartView() {
                   />
                   <p className="text-sm font-medium">
                     {formatEuros(cart.itemTotalCents(item))}
-                    <span className="text-muted-foreground font-normal">{cart.days ? "" : " / jour"}</span>
+                    <span className="text-muted-foreground font-normal">{cart.days ? " TTC" : " TTC / jour"}</span>
                   </p>
                   <Button variant="ghost" size="sm" onClick={() => cartActions.remove(item.productId)} aria-label={`Retirer ${item.name}`}>
                     <Trash2 /> Retirer
@@ -147,7 +147,7 @@ export function CartView() {
             <dd>{cart.count}</dd>
           </div>
           <div className="flex justify-between">
-            <dt>Total par jour</dt>
+            <dt>Total TTC par jour</dt>
             <dd>{formatEuros(cart.dailyTotalCents)}</dd>
           </div>
           {discount && (
@@ -177,7 +177,7 @@ export function CartView() {
             </div>
           )}
           <div className="flex justify-between border-t pt-2 text-base font-semibold">
-            <dt>Total estimé</dt>
+            <dt>Total estimé TTC</dt>
             <dd>{cart.estimateCents !== null ? formatEuros(cart.estimateCents) : "—"}</dd>
           </div>
         </dl>

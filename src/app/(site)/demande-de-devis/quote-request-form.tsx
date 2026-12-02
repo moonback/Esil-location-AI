@@ -123,7 +123,7 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
               {cart.items.map((i) => (
                 <li key={i.productId} className="flex justify-between gap-4 py-3">
                   <span>{i.name} × {i.quantity}</span>
-                  <span className="text-muted-foreground">{formatEuros(i.dailyPriceCents)} / jour</span>
+                  <span className="text-muted-foreground">{formatEuros(i.dailyPriceCents)} TTC / jour</span>
                 </li>
               ))}
             </ul>
@@ -260,7 +260,7 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
                     <td className="pt-3 text-right whitespace-nowrap">− {formatEuros((cart.fullPriceCents ?? 0) - (cart.estimateCents ?? 0))}</td>
                   </tr>
                 )}
-                <tr><th colSpan={2} className="py-3 text-left">Montant estimatif</th><td className="py-3 text-right font-medium">{formatEuros(cart.estimateCents ?? 0)}</td></tr>
+                <tr><th colSpan={2} className="py-3 text-left">Montant estimatif TTC</th><td className="py-3 text-right font-medium">{formatEuros(cart.estimateCents ?? 0)}</td></tr>
               </tfoot>
             </table>
             <p className="text-muted-foreground">Estimation hors frais de livraison, recalculée à partir des tarifs en vigueur. Cette demande ne constitue pas une réservation.</p>

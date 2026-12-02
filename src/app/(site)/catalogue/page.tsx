@@ -107,7 +107,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Se
     <>
       <PageHero
         title={active ? active.name : "Catalogue de matériel événementiel"}
-        subtitle={active?.description ?? "Tarifs par jour de location, hors livraison. Le montant final figure sur votre devis."}
+        subtitle={active?.description ?? "Tarifs TTC par jour de location, hors livraison. Le montant final figure sur votre devis."}
         crumbs={[{ href: "/catalogue", label: "Catalogue" }, ...chain.map((c) => ({ href: categoryHref(c.slug), label: c.name }))]}
         image={active?.image_url ?? undefined}
       >
