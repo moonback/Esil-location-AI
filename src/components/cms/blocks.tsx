@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import { ArrowRight, CalendarDays, Check, Headset, MapPin, MessagesSquare, PackageCheck, Quote, ShieldCheck, Sparkles, Star, Truck } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, Clock, Headset, MapPin, MessagesSquare, Navigation, PackageCheck, Quote, ShieldCheck, Sparkles, Star, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CategoryIcon } from "@/components/product/category-icon";
 import { ProductCard } from "@/components/product/product-card";
@@ -16,7 +16,7 @@ import { InViewSection } from "@/components/cms/in-view-section";
 import { BeforeAfterCompare } from "@/components/cms/before-after-compare";
 import { DeliveryMap } from "@/components/cms/delivery-map";
 import { kmToUnits, project } from "@/lib/cms/france-map";
-import { geocodeTown } from "@/lib/data/geo";
+import { geocodeAddress, geocodeTown } from "@/lib/data/geo";
 
 const ICONS = { check: Check, shield: ShieldCheck, messages: MessagesSquare, truck: Truck, headset: Headset, star: Star, calendar: CalendarDays, sparkles: Sparkles };
 
@@ -869,6 +869,78 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
         <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className={cn("mx-auto scroll-mt-20 px-4 py-16 sm:px-6", variant === "wide" ? "max-w-7xl" : "max-w-5xl")}>
           <SectionHead id={titleId} title={block.title} text={block.text} center={variant !== "wide"} />
           <figure className="cms-reveal">{player("aspect-video")}{caption}</figure>
+        </section>
+      );
+    }
+
+    case "pickup": {
+      const cards = block.variant === "cards";
+      const spot = !cards && block.show_map ? await geocodeAddress(block.address) : null;
+      const directions = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(block.address.replace(/\s+/g, " ").trim())}`;
+      const heading = (Icon: typeof Clock, label: string) => (
+        <div className="flex items-center gap-3"><span className="bg-linen text-brass-deep grid size-10 shrink-0 place-items-center rounded-xl"><Icon className="size-5" aria-hidden /></span><h3 className="text-xl">{label}</h3></div>
+      );
+      const address = (
+        <div>
+          {heading(MapPin, "Adresse de retrait")}
+          <address className="mt-4 text-base leading-7 font-medium whitespace-pre-line not-italic">{block.address}</address>
+          {block.access && <p className="text-muted-foreground mt-2 text-sm leading-6 whitespace-pre-line">{block.access}</p>}
+          <Button asChild variant="outline" size="sm" className="mt-5"><a href={directions} target="_blank" rel="noopener noreferrer">Itinéraire <Navigation aria-hidden /><span className="sr-only"> (ouvre Google Maps dans un nouvel onglet)</span></a></Button>
+        </div>
+      );
+      const hours = block.hours.length > 0 && (
+        <div>
+          {heading(Clock, "Horaires")}
+          <dl className="mt-4 divide-y divide-border text-sm">
+            {block.hours.map((h, i) => <div key={i} className="flex items-baseline justify-between gap-4 py-2.5"><dt className="font-medium">{h.days}</dt><dd className={cn("text-right tabular-nums", /ferm/i.test(h.time) ? "text-muted-foreground" : "text-foreground")}>{h.time}</dd></div>)}
+          </dl>
+        </div>
+      );
+      const steps = block.items.length > 0 && (
+        <div className={cn(!cards && "mt-12")}>
+          {cards ? heading(Check, "Comment ça marche") : <h3 className="cms-reveal mb-6 text-2xl tracking-[-0.02em]">Comment ça marche</h3>}
+          <ol className={cn("cms-stagger", cards ? "mt-4 space-y-4" : "grid gap-4 sm:grid-cols-2 lg:grid-cols-4")}>
+            {block.items.map((item, i) => {
+              const Icon = ICONS[item.icon];
+              return cards ? (
+                <li key={i} className="flex gap-3"><span className="bg-ink text-brass grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold" aria-hidden>{i + 1}</span><div><p className="text-sm font-semibold">{item.title}</p>{item.text && <p className="text-muted-foreground text-sm leading-6">{item.text}</p>}</div></li>
+              ) : (
+                <li key={i} className="surface-panel cms-lift cms-reveal relative h-full p-6">
+                  <div className="flex items-center justify-between"><span className="text-brass-deep text-xs font-semibold tracking-[0.2em]">ÉTAPE {String(i + 1).padStart(2, "0")}</span><span className="bg-ink text-brass grid size-9 place-items-center rounded-lg"><Icon className="size-4" aria-hidden /></span></div>
+                  <h4 className="mt-4 font-sans text-base font-semibold">{item.title}</h4>
+                  {item.text && <p className="text-muted-foreground mt-1.5 text-sm leading-6">{item.text}</p>}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      );
+      const cta = block.cta_label && block.cta_href && <div className="mt-10 text-center"><Button asChild size="lg"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button></div>;
+      return (
+        <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="bg-linen scroll-mt-20 py-16 sm:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <SectionHead id={titleId} title={block.title} text={block.text} />
+            {cards ? (
+              <div className="cms-stagger grid gap-5 lg:grid-cols-3">
+                <div className="surface-panel cms-reveal p-6 sm:p-7">{address}</div>
+                {hours && <div className="surface-panel cms-reveal p-6 sm:p-7">{hours}</div>}
+                {steps && <div className="surface-panel cms-reveal p-6 sm:p-7">{steps}</div>}
+              </div>
+            ) : (
+              <>
+                <div className={cn("cms-reveal grid items-stretch gap-5", spot && "lg:grid-cols-[1.05fr_0.95fr]")}>
+                  {spot && (
+                    <div className="surface-panel relative aspect-[4/3] overflow-hidden lg:aspect-auto lg:min-h-96">
+                      <DeliveryMap points={[{ label: spot.city || "Notre dépôt", hub: true, ...project(spot.lon, spot.lat) }]} radius={0} zoom="auto" />
+                    </div>
+                  )}
+                  <div className={cn("surface-panel grid gap-8 p-6 sm:p-8", !spot && hours && "sm:grid-cols-2")}>{address}{hours}</div>
+                </div>
+                {steps}
+              </>
+            )}
+            {cta}
+          </div>
         </section>
       );
     }

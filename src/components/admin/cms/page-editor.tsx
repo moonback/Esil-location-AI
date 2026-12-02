@@ -7,7 +7,7 @@ import { useEffect, useState, useTransition } from "react";
 import {
   ArrowDown, ArrowUp, BadgeCheck, CalendarDays, Check, Clapperboard, ChevronDown, ChevronsDownUp, ChevronsUpDown, Copy, Eye, EyeOff, GalleryHorizontal, GripVertical,
   Headset, Image as ImageIcon, LayoutGrid, ListOrdered, MapPin, Megaphone, MessageCircleQuestion, MessagesSquare, PackageCheck, PanelTop, Plus, Quote,
-  Search, Send, ShieldCheck, ShoppingBag, Sparkles, SplitSquareHorizontal, Star, Tags, Trash2, SquarePlay, Truck, Type, Wand2, X, type LucideIcon,
+  Search, Send, ShieldCheck, ShoppingBag, Sparkles, SplitSquareHorizontal, Star, Tags, Trash2, SquarePlay, Store, Truck, Type, Wand2, X, type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { publishPage, savePageDraft } from "@/app/actions/admin-cms";
@@ -23,7 +23,7 @@ import { MediaPicker, type MediaItem } from "./media-picker";
 import { VideoPicker, type VideoItem } from "./video-picker";
 
 type Loose = Record<string, unknown>;
-type Kind = "text" | "textarea" | "richtext" | "href" | "number" | "select" | "image" | "optionalImage" | "optionalVideo" | "images" | "slides" | "items" | "products" | "category" | "theme" | "deliveryAreas" | "packages";
+type Kind = "text" | "textarea" | "richtext" | "href" | "number" | "select" | "image" | "optionalImage" | "optionalVideo" | "images" | "slides" | "items" | "products" | "category" | "theme" | "deliveryAreas" | "packages" | "hours";
 type FieldDef = { key: string; label: string; kind: Kind; options?: [string, string][]; hint?: string; when?: (b: Loose) => boolean };
 
 export type EditorOptions = {
@@ -205,6 +205,17 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "speed", label: "Vitesse de défilement", kind: "select", options: [["slow", "Lente"], ["normal", "Normale"], ["fast", "Rapide"]], when: (b) => typeof b.words === "string" && b.words.trim() !== "" },
     ...link("cta", "bouton"),
   ],
+  pickup: [
+    { key: "variant", label: "Présentation", kind: "select", options: [["split", "Infos + carte côte à côte"], ["cards", "Trois cartes (adresse, horaires, étapes)"]] },
+    { key: "title", label: "Titre", kind: "text" },
+    { key: "text", label: "Introduction", kind: "textarea" },
+    { key: "address", label: "Adresse de retrait", kind: "textarea", hint: "Adresse complète (ex. 12 rue de la Paroisse, 78000 Versailles) : elle est placée sur la carte et sert au lien « Itinéraire »." },
+    { key: "access", label: "Informations d’accès", kind: "textarea", hint: "Facultatif : parking, quai de chargement, code d’accès…" },
+    { key: "show_map", label: "Carte", kind: "select", options: [["true", "Afficher la carte"], ["false", "Masquer la carte"]], when: (b) => b.variant !== "cards" },
+    { key: "hours", label: "Horaires de retrait", kind: "hours" },
+    { key: "items", label: "Comment ça marche (étapes)", kind: "items" },
+    ...link("cta", "bouton"),
+  ],
   youtube: [
     { key: "title", label: "Titre", kind: "text" },
     { key: "text", label: "Introduction", kind: "textarea" },
@@ -240,6 +251,7 @@ const BLOCK_META: Record<BlockType, { icon: LucideIcon; hint: string }> = {
   packages: { icon: PackageCheck, hint: "Formules avec produits inclus et prix indicatif." },
   advantages: { icon: BadgeCheck, hint: "Vos points forts en cartes à icônes." },
   animated: { icon: Clapperboard, hint: "Section pleine largeur entièrement animée : fond vivant, titre doré et mots défilants." },
+  pickup: { icon: Store, hint: "Adresse du dépôt, horaires de retrait, carte et étapes « comment ça marche »." },
   youtube: { icon: SquarePlay, hint: "Une vidéo YouTube intégrée : centrée, large, avec texte, cinéma, encadrée ou verticale." },
 };
 
@@ -363,7 +375,7 @@ function BlockFields({ block, onChange, errors, opts }: { block: Loose; onChange
       {[...FIELDS[block.type as BlockType], ANCHOR].filter((f) => !f.when || f.when(block)).map((f) => {
         const value = block[f.key];
         const err = errors(f.key);
-        const wide = ["textarea", "richtext", "image", "optionalImage", "optionalVideo", "images", "slides", "items", "products", "deliveryAreas", "packages"].includes(f.kind) ? "md:col-span-2" : undefined;
+        const wide = ["textarea", "richtext", "image", "optionalImage", "optionalVideo", "images", "slides", "items", "products", "deliveryAreas", "packages", "hours"].includes(f.kind) ? "md:col-span-2" : undefined;
         switch (f.kind) {
           case "image":
           case "optionalImage":
@@ -490,6 +502,24 @@ function BlockFields({ block, onChange, errors, opts }: { block: Loose; onChange
                   </div>
                 ))}
                 <Button type="button" variant="outline" size="sm" onClick={() => set(f.key, [...areas, { city: "", department: "" }])}><Plus /> Ajouter une zone</Button>
+                {err && <p className="text-destructive text-sm">{err}</p>}
+              </fieldset>
+            );
+          }
+          case "hours": {
+            const hours = (value as { days: string; time: string }[]) ?? [];
+            const updateHour = (i: number, patch: object) => set(f.key, hours.map((h, j) => (j === i ? { ...h, ...patch } : h)));
+            return (
+              <fieldset key={f.key} className={wide ? wide + " space-y-2" : "space-y-2"}>
+                <legend className="text-sm font-medium">{f.label}</legend>
+                {hours.map((h, i) => (
+                  <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                    <Input aria-label={"Jours, ligne " + (i + 1)} placeholder="Jours (ex. Lundi – Vendredi)" value={h.days} onChange={(e) => updateHour(i, { days: e.target.value })} aria-invalid={!!errors(`${f.key}.${i}.days`)} />
+                    <Input aria-label={"Horaires, ligne " + (i + 1)} placeholder="Horaires (ex. 9h00 – 18h00 ou Fermé)" value={h.time} onChange={(e) => updateHour(i, { time: e.target.value })} />
+                    <RowActions index={i} count={hours.length} label={`la ligne ${i + 1}`} onMove={(to) => set(f.key, moveItem(hours, i, to))} onRemove={() => set(f.key, hours.filter((_, j) => j !== i))} />
+                  </div>
+                ))}
+                <Button type="button" variant="outline" size="sm" disabled={hours.length >= 10} onClick={() => set(f.key, [...hours, { days: "", time: "" }])}><Plus /> Ajouter une ligne</Button>
                 {err && <p className="text-destructive text-sm">{err}</p>}
               </fieldset>
             );

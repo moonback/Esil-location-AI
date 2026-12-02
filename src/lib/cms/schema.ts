@@ -203,6 +203,22 @@ export const blockSchema = z.discriminatedUnion("type", [
     // Side of the video in the "split" and "short" layouts (text on the other side).
     side: z.enum(["left", "right"]).default("left"),
   }),
+  z.object({
+    ...base,
+    type: z.literal("pickup"),
+    variant: z.enum(["split", "cards"]).default("split"),
+    title: str(160),
+    text: str(500),
+    address: z.string().trim().min(1, "L’adresse de retrait est requise.").max(300),
+    // Parking, loading bay, door code…: shown under the address.
+    access: str(500),
+    show_map: z.union([z.boolean(), z.enum(["true", "false"]).transform((v) => v === "true")]).default(true),
+    hours: z.array(z.object({ days: z.string().trim().min(1, "Jours requis.").max(60), time: str(80) })).max(10).default([]),
+    // "Comment ça marche": steps of a pickup.
+    items: z.array(z.object({ title: z.string().trim().min(1, "Titre requis.").max(100), text: str(300), icon: z.enum(FEATURE_ICONS).default("check") })).max(8).default([]),
+    cta_label: str(60),
+    cta_href: href,
+  }),
 ]);
 export type Block = z.infer<typeof blockSchema>;
 export type BlockType = Block["type"];
@@ -259,6 +275,7 @@ export const BLOCK_LABELS: Record<BlockType, string> = {
   advantages: "Nos avantages",
   animated: "Bloc pleine page animé",
   youtube: "Vidéo YouTube",
+  pickup: "Retrait du matériel",
 };
 
 /** Block types the AI generator may write: text-only, so nothing depends on images or catalogue ids it cannot know. */
@@ -289,6 +306,7 @@ export function emptyBlock(type: BlockType): Block {
     packages: { title: "Nos formules événementielles", text: "Des sélections de matériel pensées pour votre événement.", packages: [{ name: "Formule Mariage", description: "Une sélection de matériel pour votre réception.", product_ids: [], indicative_price: "" }, { name: "Formule Anniversaire", description: "Le nécessaire pour organiser votre événement.", product_ids: [], indicative_price: "" }, { name: "Formule Séminaire", description: "Une sélection adaptée à vos rencontres professionnelles.", product_ids: [], indicative_price: "" }], cta_label: "Demander un devis", cta_href: "/demande-de-devis" },
     animated: { eyebrow: "ESIL-LOCATION", title: "Votre événement, *en grand*", text: "Du matériel soigné, livré et installé pour des moments qui marquent.", height: "screen", words: "Mariages\nSéminaires\nAnniversaires\nGalas\nSoirées privées", cta_label: "Demander un devis", cta_href: "/demande-de-devis" },
     youtube: { url: "" },
+    pickup: { title: "Retrait du matériel", text: "Vous préférez venir chercher votre matériel ? Retrouvez ici notre adresse, nos horaires et le déroulement d’un retrait.", address: "", hours: [{ days: "Lundi – Vendredi", time: "9h00 – 18h00" }, { days: "Samedi", time: "9h00 – 12h00" }], items: [{ title: "Réservez", text: "Validez votre devis et choisissez le retrait au dépôt.", icon: "calendar" }, { title: "Recevez la confirmation", text: "Nous vous confirmons le jour et le créneau de retrait.", icon: "messages" }, { title: "Retirez votre matériel", text: "Présentez-vous au dépôt : le matériel est prêt et vérifié avec vous.", icon: "truck" }, { title: "Restituez-le", text: "Rapportez le matériel au dépôt à la date prévue.", icon: "check" }], cta_label: "Demander un devis", cta_href: "/demande-de-devis" },
     advantages: { title: "Pourquoi choisir ESIL-LOCATION ?", items: [{ title: "Matériel de qualité", text: "Du matériel sélectionné pour vos événements.", icon: "shield" }, { title: "Large choix de références", text: "Composez votre sélection parmi les références du catalogue.", icon: "star" }, { title: "Accompagnement personnalisé", text: "Notre équipe vous accompagne dans la préparation de votre projet.", icon: "headset" }, { title: "Livraison possible", text: "Les modalités sont définies selon votre adresse et votre devis.", icon: "truck" }] },
   };
   const parsed = blockSchema.safeParse({ id, type, ...seed[type] });

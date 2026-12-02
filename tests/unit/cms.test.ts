@@ -31,6 +31,21 @@ describe("delivery map", () => {
   });
 });
 
+describe("pickup block", () => {
+  it("needs an address, then keeps the seeded hours and steps", () => {
+    expect(blockSchema.safeParse(emptyBlock("pickup")).success).toBe(false);
+    const block = blockSchema.parse({ ...emptyBlock("pickup"), address: "12 rue de la Paroisse\n78000 Versailles" });
+    expect(block).toMatchObject({ type: "pickup", variant: "split", show_map: true });
+    if (block.type !== "pickup") throw new Error("pickup expected");
+    expect(block.hours.length).toBeGreaterThan(0);
+    expect(block.items.length).toBeGreaterThan(0);
+  });
+
+  it("reads the map switch sent by the editor as text", () => {
+    expect(blockSchema.parse({ id: "p1", type: "pickup", address: "Versailles", show_map: "false" })).toMatchObject({ show_map: false, hours: [], items: [] });
+  });
+});
+
 describe("youtube block", () => {
   it("reads the video id from the usual YouTube links", () => {
     for (const url of ["https://www.youtube.com/watch?v=dQw4w9WgXcQ", "https://youtube.com/watch?feature=share&v=dQw4w9WgXcQ&t=42", "https://youtu.be/dQw4w9WgXcQ?si=abc", "https://m.youtube.com/shorts/dQw4w9WgXcQ", "https://www.youtube.com/embed/dQw4w9WgXcQ"]) expect(youtubeId(url), url).toBe("dQw4w9WgXcQ");
