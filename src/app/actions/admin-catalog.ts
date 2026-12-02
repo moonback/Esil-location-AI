@@ -9,6 +9,8 @@ import { REQUIRED_HEADERS, categoryName, mapRow, parseCsv } from "@/lib/products
 import { sniffImageType, validateImage } from "@/lib/uploads";
 import { sanitizeProductHtml } from "@/lib/sanitize-html";
 import { categorySchema, productSchema, splitKeywords } from "@/lib/validation";
+import { categoryTree } from "@/lib/categories";
+import { adjustPrice, bulkIdsSchema, categoryBulkSchema, fitsUnder, isInsideSelection, productBulkSchema } from "@/lib/products/bulk";
 
 const MAX_IMAGE = 5 * 1024 * 1024;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"] as const;
@@ -178,6 +180,153 @@ export async function deleteProductImage(imageId: string): Promise<ActionResult>
   if (image.storage_path) await db.storage.from("catalog").remove([image.storage_path]);
   refreshCatalog();
   return { ok: true, data: undefined, message: "Image supprimée" };
+}
+
+// ------------------------------------------------------------------ bulk edits
+const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
+
+export async function bulkUpdateProducts(ids: unknown, change: unknown): Promise<ActionResult> {
+  const db = await adminDb();
+  const parsedIds = bulkIdsSchema.safeParse(ids);
+  if (!parsedIds.success) return { ok: false, error: parsedIds.error.issues[0]?.message ?? "Sélection invalide." };
+  const parsed = productBulkSchema.safeParse(change);
+  if (!parsed.success) return { ok: false, error: "Modification invalide." };
+  const c = parsed.data;
+  const list = parsedIds.data;
+
+  if (c.kind === "price") {
+    const { data: rows, error } = await db.from("products").select("id, daily_price_cents").in("id", list);
+    if (error) return fail(error);
+    let updated = 0;
+    for (const row of rows) {
+      const price = adjustPrice(row.daily_price_cents, c);
+      if (price === row.daily_price_cents) continue;
+      const { error: e } = await db.from("products").update({ daily_price_cents: price }).eq("id", row.id);
+      if (e) return { ok: false, error: `${plural(updated, "prix modifié", "prix modifiés")} avant l'erreur : ${toUserMessage(e)}` };
+      updated++;
+    }
+    refreshCatalog();
+    return { ok: true, data: undefined, message: `${plural(updated, "prix modifié", "prix modifiés")} sur ${rows.length}` };
+  }
+
+  const values = c.kind === "category" ? { category_id: c.categoryId } : c.kind === "active" ? { is_active: c.value } : { is_featured: c.value };
+  const { data, error } = await db.from("products").update(values).in("id", list).select("id");
+  if (error) return fail(error);
+  refreshCatalog();
+  return { ok: true, data: undefined, message: plural(data.length, "produit modifié", "produits modifiés") };
+}
+
+/** Deletes the selected products (photos included); products already rented are kept and deactivated, as in deleteCatalog. */
+export async function bulkDeleteProducts(ids: unknown): Promise<ActionResult> {
+  const db = await adminDb();
+  const parsedIds = bulkIdsSchema.safeParse(ids);
+  if (!parsedIds.success) return { ok: false, error: parsedIds.error.issues[0]?.message ?? "Sélection invalide." };
+  const list = parsedIds.data;
+  const [rented, images] = await Promise.all([
+    db.from("rental_items").select("product_id").in("product_id", list),
+    db.from("product_images").select("product_id, storage_path").in("product_id", list),
+  ]);
+  if (rented.error) return fail(rented.error);
+  if (images.error) return fail(images.error);
+  const kept = new Set(rented.data.map((r) => r.product_id));
+  const toDelete = list.filter((id) => !kept.has(id));
+
+  let deleted = 0;
+  if (toDelete.length) {
+    const { data, error } = await db.from("products").delete().in("id", toDelete).select("id");
+    if (error) return fail(error);
+    deleted = data.length;
+    const done = new Set(data.map((p) => p.id));
+    const paths = images.data.filter((i) => done.has(i.product_id) && i.storage_path).map((i) => i.storage_path as string);
+    for (let i = 0; i < paths.length; i += 100) await db.storage.from("catalog").remove(paths.slice(i, i + 100));
+  }
+  if (kept.size) {
+    const { error } = await db.from("products").update({ is_active: false }).in("id", [...kept]);
+    if (error) return fail(error);
+  }
+  refreshCatalog();
+  const keptMsg = kept.size ? ` ${plural(kept.size, "produit déjà loué conservé et désactivé", "produits déjà loués conservés et désactivés")}.` : "";
+  return { ok: true, data: undefined, message: `${plural(deleted, "produit supprimé", "produits supprimés")}.${keptMsg}` };
+}
+
+export async function bulkUpdateCategories(ids: unknown, change: unknown): Promise<ActionResult> {
+  const db = await adminDb();
+  const parsedIds = bulkIdsSchema.safeParse(ids);
+  if (!parsedIds.success) return { ok: false, error: parsedIds.error.issues[0]?.message ?? "Sélection invalide." };
+  const parsed = categoryBulkSchema.safeParse(change);
+  if (!parsed.success) return { ok: false, error: "Modification invalide." };
+  const c = parsed.data;
+  const list = parsedIds.data;
+
+  if (c.kind === "active") {
+    const { data, error } = await db.from("categories").update({ is_active: c.value }).in("id", list).select("id");
+    if (error) return fail(error);
+    refreshCatalog();
+    return { ok: true, data: undefined, message: plural(data.length, "catégorie modifiée", "catégories modifiées") };
+  }
+
+  const { data: all, error } = await db.from("categories").select("id, name, slug, parent_id, sort_order");
+  if (error) return fail(error);
+  if (c.parentId && !all.some((x) => x.id === c.parentId)) return { ok: false, error: "Catégorie parente introuvable." };
+  if (c.parentId && isInsideSelection(all, list, c.parentId)) return { ok: false, error: "La catégorie parente ne peut pas faire partie de la sélection ni de ses sous-catégories." };
+  // Row by row so one category that cannot move (too deep) does not block the others.
+  let moved = 0;
+  const errors: string[] = [];
+  for (const id of list) {
+    const name = all.find((x) => x.id === id)?.name ?? "Catégorie";
+    if (!fitsUnder(all, id, c.parentId)) { errors.push(`${name} : ${toUserMessage({ message: "CATEGORY_TOO_DEEP" })}`); continue; }
+    const { error: e } = await db.from("categories").update({ parent_id: c.parentId }).eq("id", id);
+    if (e) errors.push(`${name} : ${toUserMessage(e)}`);
+    else moved++;
+  }
+  if (moved) refreshCatalog();
+  if (errors.length) return { ok: false, error: `${plural(moved, "catégorie déplacée", "catégories déplacées")}. ${errors.join(" ")}` };
+  return { ok: true, data: undefined, message: plural(moved, "catégorie déplacée", "catégories déplacées") };
+}
+
+/**
+ * Deletes the selected categories. One whose subtree holds an unselected category is kept. Products of the deleted
+ * categories are moved to `reassignTo` first; without a destination, the deletion is refused if they hold any.
+ */
+export async function bulkDeleteCategories(ids: unknown, reassignTo: unknown): Promise<ActionResult> {
+  const db = await adminDb();
+  const parsedIds = bulkIdsSchema.safeParse(ids);
+  if (!parsedIds.success) return { ok: false, error: parsedIds.error.issues[0]?.message ?? "Sélection invalide." };
+  const target = reassignTo === null || reassignTo === "" ? null : uuid.safeParse(reassignTo);
+  if (target && !target.success) return { ok: false, error: "Catégorie de destination invalide." };
+  const list = parsedIds.data;
+
+  const { data: all, error } = await db.from("categories").select("id, name, slug, parent_id, sort_order");
+  if (error) return fail(error);
+  if (target && !all.some((x) => x.id === target.data)) return { ok: false, error: "Catégorie de destination introuvable." };
+  if (target && isInsideSelection(all, list, target.data)) return { ok: false, error: "La catégorie de destination ne peut pas être supprimée en même temps." };
+
+  const tree = categoryTree(all);
+  const selected = new Set(list);
+  const deletable = list.filter((id) => tree.descendantIds(id).every((d) => selected.has(d)));
+  const kept = list.length - deletable.length;
+  if (!deletable.length) return { ok: false, error: "Chaque catégorie sélectionnée contient des sous-catégories non sélectionnées : sélectionnez-les aussi ou déplacez-les." };
+
+  const { count, error: countError } = await db.from("products").select("id", { count: "exact", head: true }).in("category_id", deletable);
+  if (countError) return fail(countError);
+  if (count && !target) return { ok: false, error: `${plural(count, "produit est rattaché", "produits sont rattachés")} à ces catégories : choisissez une catégorie de destination.` };
+  if (count && target) {
+    const { error: e } = await db.from("products").update({ category_id: target.data }).in("category_id", deletable);
+    if (e) return fail(e);
+  }
+
+  // Deepest first: parent_id is ON DELETE RESTRICT.
+  const level = (id: string) => tree.ancestors(id).length;
+  for (let depth = 3; depth >= 1; depth--) {
+    const batch = deletable.filter((id) => level(id) === depth);
+    if (!batch.length) continue;
+    const { error: e } = await db.from("categories").delete().in("id", batch);
+    if (e) return fail(e);
+  }
+  refreshCatalog();
+  const movedMsg = count ? ` ${plural(count, "produit déplacé", "produits déplacés")}.` : "";
+  const keptMsg = kept ? ` ${plural(kept, "catégorie conservée", "catégories conservées")} (sous-catégories non sélectionnées).` : "";
+  return { ok: true, data: undefined, message: `${plural(deletable.length, "catégorie supprimée", "catégories supprimées")}.${movedMsg}${keptMsg}` };
 }
 
 // ------------------------------------------------------------------ catalogue wipe

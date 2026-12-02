@@ -141,8 +141,8 @@ L'interface d'administration est protégée par le rôle `admin`. Elle comprend 
 | Module | Fonctions |
 | --- | --- |
 | Tableau de bord | Indicateurs et éléments nécessitant une action |
-| Produits | Création, modification, activation, désactivation, suppression, gestion des photos, tarif dégressif activable par produit, titre/description SEO, mot-clé principal et mots-clés de longue traîne |
-| Catégories | Hiérarchie, ordre, visibilité, descriptions et images |
+| Produits | Création, modification, activation, désactivation, suppression, gestion des photos, tarif dégressif activable par produit, titre/description SEO, mot-clé principal et mots-clés de longue traîne, [modification en masse](#modification-en-masse-du-catalogue) |
+| Catégories | Hiérarchie, ordre, visibilité, descriptions et images, [modification en masse](#modification-en-masse-du-catalogue) |
 | Demandes | Consultation (mode livraison ou retrait, heures souhaitées, accès au site, jours facturés), suivi des statuts et notes internes |
 | Devis | Création, édition, envoi, suivi des réponses et PDF |
 | Locations | Confirmation opérationnelle, préparation, livraison, retour et clôture |
@@ -159,6 +159,23 @@ L'interface d'administration est protégée par le rôle `admin`. Elle comprend 
 | Eric (assistant vocal) | Réglages du technicien vocal Gemini Live, test de connexion, budget et historique des sessions (voir [Eric](#-eric-technicien-vocal)) |
 
 Les fonctionnalités exactes proposées dans chaque écran sont celles implémentées dans les pages et Server Actions correspondantes.
+
+#### Modification en masse du catalogue
+
+Dans `/admin/produits` et `/admin/categories`, des cases à cocher permettent de sélectionner plusieurs lignes (« tout sélectionner » porte sur la page affichée). Une barre d'actions apparaît alors en bas de l'écran, y compris sur mobile.
+
+| Liste | Actions groupées |
+| --- | --- |
+| Produits | Changer la catégorie ; activer ou désactiver ; mettre en avant ou retirer de la mise en avant ; ajuster le prix journalier (variation en %, variation en € ou nouveau prix fixe, arrondi au centime et jamais négatif) ; supprimer après confirmation |
+| Catégories | Changer la catégorie parente ; afficher ou masquer ; supprimer après confirmation, en choisissant vers quelle catégorie déplacer les produits rattachés |
+
+Règles appliquées côté serveur :
+
+- Les Server Actions (`bulkUpdateProducts`, `bulkDeleteProducts`, `bulkUpdateCategories`, `bulkDeleteCategories` dans `src/app/actions/admin-catalog.ts`) vérifient le rôle `admin` et valident les entrées : identifiants UUID, 200 éléments au maximum par action. Schémas et calculs : `src/lib/products/bulk.ts`.
+- Un produit déjà loué n'est pas supprimé : il est désactivé, pour conserver l'historique des locations (même règle que « Tout supprimer »).
+- La suppression de catégories est refusée si des produits y sont rattachés et qu'aucune catégorie de destination n'est choisie. Une catégorie dont des sous-catégories ne sont pas sélectionnées est conservée.
+- Un déplacement de catégorie est refusé s'il dépasse trois niveaux ou place une catégorie sous l'une de ses propres sous-catégories.
+- Les produits n'ont pas de statut « brouillon » : la visibilité repose sur `is_active` (actif/inactif) et la mise en avant sur `is_featured`.
 
 ### CMS et personnalisation
 
@@ -1214,6 +1231,7 @@ Les suites couvrent notamment :
 - Import WooCommerce.
 - Audit SEO : limites de longueur, mots-clés et longue traîne, cannibalisation, images, empreinte des faits catalogue.
 - Eric : budget et quotas, durée facturée, déclaration des outils, guides du back-office.
+- Modification en masse du catalogue : ajustement des prix, validation des sélections, cycles et profondeur des catégories.
 
 Certaines suites lisent les variables Supabase : sans `.env.local` renseigné, `cms`, `navigation` et `quote-pdf` échouent au chargement.
 

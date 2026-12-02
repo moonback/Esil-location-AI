@@ -2,6 +2,7 @@ import Image from "next/image";
 import { ArrowDown, ArrowUp, ImageOff, Pencil, Plus, Trash2 } from "lucide-react";
 import { deleteCategory, moveCategory } from "@/app/actions/admin-catalog";
 import { ActionButton } from "@/components/admin/action-button";
+import { BulkSelectionProvider, CategoryBulkBar, RowCheckbox, SelectAllCheckbox } from "@/components/admin/bulk-actions";
 import { CatalogWipe } from "@/components/admin/wipe-button";
 import { CategoryDialog } from "@/components/admin/category-dialog";
 import { AdminHeader, DataTable, Panel } from "@/components/admin/ui";
@@ -54,9 +55,11 @@ export default async function AdminCategoriesPage() {
         }
       />
       <Panel>
-        <DataTable head={["Ordre", "Image", "Nom", "Slug", "Produits", "Statut", "Actions"]} empty={list.length ? undefined : "Aucune catégorie."}>
+        <BulkSelectionProvider key={list.map((c) => c.id).join()}>
+        <DataTable head={[<SelectAllCheckbox key="all" ids={list.map((c) => c.id)} label="Sélectionner toutes les catégories" />, "Ordre", "Image", "Nom", "Slug", "Produits", "Statut", "Actions"]} empty={list.length ? undefined : "Aucune catégorie."}>
           {list.map((c, i) => (
             <tr key={c.id}>
+              <td><RowCheckbox id={c.id} label={c.name} /></td>
               <td>
                 <div className="flex">
                   <ActionButton action={moveCategory.bind(null, c.id, "up")} size="icon-sm" variant="ghost" aria-label={`Monter ${c.name}`}><ArrowUp /></ActionButton>
@@ -97,6 +100,8 @@ export default async function AdminCategoriesPage() {
             </tr>
           ))}
         </DataTable>
+        <CategoryBulkBar parents={parents} categories={list.map((c) => ({ id: c.id, label: label(c.id) }))} />
+        </BulkSelectionProvider>
       </Panel>
     </>
   );

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ImageOff, Pencil, Plus, Trash2 } from "lucide-react";
 import { deleteProduct, setProductActive } from "@/app/actions/admin-catalog";
 import { ActionButton } from "@/components/admin/action-button";
+import { BulkSelectionProvider, ProductBulkBar, RowCheckbox, SelectAllCheckbox } from "@/components/admin/bulk-actions";
 import { CatalogWipe } from "@/components/admin/wipe-button";
 import { ProductCsvImport } from "@/components/admin/product-csv-import";
 import { AdminHeader, DataTable, Pagination, Panel, pageRange, queryHref, readPage, readString, searchTerm, ADMIN_PAGE_SIZE } from "@/components/admin/ui";
@@ -57,6 +58,7 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
       jobsByProduct.set(job.product_id, { last_error: job.last_error, attempts: job.attempts });
     }
   }
+  const categoryOptions = treeOptions(categories ?? []);
   const href = (p: number) => queryHref("/admin/produits", { q, categorie: category, statut: status, page: p });
 
   return (
@@ -76,9 +78,9 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
           <label htmlFor="p-q" className="sr-only">Rechercher</label>
           <input id="p-q" name="q" defaultValue={q} placeholder="Rechercher un produit…" className="border-input h-11 min-w-56 flex-1 rounded-lg border bg-[#fffefa] px-3 text-sm shadow-sm transition-shadow focus-visible:ring-2 focus-visible:ring-[#c7a45b]/30" />
           <label htmlFor="p-cat" className="sr-only">Catégorie</label>
-          <select id="p-cat" name="categorie" defaultValue={category ?? ""} className="border-input h-11 rounded-lg border bg-[#fffefa] px-3 text-sm shadow-sm">
+          <select id="p-cat" name="categorie" defaultValue={category ?? ""} className="border-input h-11 max-w-full rounded-lg border bg-[#fffefa] px-3 text-sm shadow-sm">
             <option value="">Toutes catégories</option>
-            {treeOptions(categories ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            {categoryOptions.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
           <label htmlFor="p-st" className="sr-only">Statut</label>
           <select id="p-st" name="statut" defaultValue={status ?? ""} className="border-input h-9 rounded-md border bg-white px-2 text-sm">
@@ -88,7 +90,8 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
           </select>
           <Button type="submit" variant="dark">Filtrer</Button>
         </form>
-        <DataTable head={["Image", "Nom", "Catégorie", "Prix / jour", "Stock", "Statut", "Indexation", "Vectorisation", "Actions"]} empty={products?.length ? undefined : "Aucun produit ne correspond."}>
+        <BulkSelectionProvider key={productIds.join()}>
+        <DataTable head={[<SelectAllCheckbox key="all" ids={productIds} label="Sélectionner tous les produits de la page" />, "Image", "Nom", "Catégorie", "Prix / jour", "Stock", "Statut", "Indexation", "Vectorisation", "Actions"]} empty={products?.length ? undefined : "Aucun produit ne correspond."}>
           {(products ?? []).map((p) => {
             const embedding = embeddingsByProduct.get(p.id);
             const job = jobsByProduct.get(p.id);
@@ -104,6 +107,7 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
             const vectorKind = !vectorStatusAvailable ? "neutral" : job?.last_error ? "danger" : job ? "warning" : embedding ? "success" : "neutral";
             return (
             <tr key={p.id}>
+              <td><RowCheckbox id={p.id} label={p.name} /></td>
               <td>
                 <div className="relative size-14 overflow-hidden rounded-xl border border-[#e9e4da] bg-[#f1eee8]">
                   {p.product_images[0] ? <Image src={p.product_images[0].url} alt="" fill sizes="48px" className="object-cover" /> : <ImageOff className="text-sand absolute inset-0 m-auto size-4" />}
@@ -152,6 +156,8 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
             );
           })}
         </DataTable>
+        <ProductBulkBar categories={categoryOptions} />
+        </BulkSelectionProvider>
         <Pagination page={page} pageCount={Math.ceil((count ?? 0) / ADMIN_PAGE_SIZE)} href={href} />
       </Panel>
     </>
