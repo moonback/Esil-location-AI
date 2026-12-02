@@ -169,6 +169,20 @@ export const blockSchema = z.discriminatedUnion("type", [
       icon: z.enum(FEATURE_ICONS).default("check"),
     })).min(1, "Ajoutez au moins un avantage.").max(12),
   }),
+  z.object({
+    ...base,
+    type: z.literal("animated"),
+    eyebrow: str(80),
+    title: z.string().trim().min(1, "Le titre est requis.").max(160),
+    text: str(400),
+    image: imageSchema.nullable().default(null),
+    height: z.enum(["screen", "large"]).default("screen"),
+    // One word or short phrase per line, shown in the scrolling band.
+    words: str(600),
+    speed: z.enum(["slow", "normal", "fast"]).default("normal"),
+    cta_label: str(60),
+    cta_href: href,
+  }),
 ]);
 export type Block = z.infer<typeof blockSchema>;
 export type BlockType = Block["type"];
@@ -223,6 +237,7 @@ export const BLOCK_LABELS: Record<BlockType, string> = {
   delivery: "Zone de livraison",
   packages: "Formules événementielles",
   advantages: "Nos avantages",
+  animated: "Bloc pleine page animé",
 };
 
 /** Block types the AI generator may write: text-only, so nothing depends on images or catalogue ids it cannot know. */
@@ -251,6 +266,7 @@ export function emptyBlock(type: BlockType): Block {
     services: { title: "Les petits plus qui facilitent votre événement", text: "Complétez votre location avec des services adaptés à votre organisation.", items: [{ title: "Livraison et reprise", text: "Organisez l’acheminement et la récupération du matériel.", icon: "truck" }, { title: "Conseil personnalisé", text: "Bénéficiez de l’accompagnement de notre équipe.", icon: "headset" }, { title: "Installation", text: "Étudions ensemble vos besoins de mise en place.", icon: "sparkles" }], cta_label: "Parler de mon projet", cta_href: "/contact" },
     delivery: { title: "Notre zone de livraison", text: "Nous livrons votre matériel événementiel dans les secteurs suivants.", areas: [{ city: "Votre ville", department: "" }], conditions: "Les frais et modalités sont précisés dans votre devis.", cta_label: "Demander un devis", cta_href: "/demande-de-devis" },
     packages: { title: "Nos formules événementielles", text: "Des sélections de matériel pensées pour votre événement.", packages: [{ name: "Formule Mariage", description: "Une sélection de matériel pour votre réception.", product_ids: [], indicative_price: "" }, { name: "Formule Anniversaire", description: "Le nécessaire pour organiser votre événement.", product_ids: [], indicative_price: "" }, { name: "Formule Séminaire", description: "Une sélection adaptée à vos rencontres professionnelles.", product_ids: [], indicative_price: "" }], cta_label: "Demander un devis", cta_href: "/demande-de-devis" },
+    animated: { eyebrow: "ESIL-LOCATION", title: "Votre événement, *en grand*", text: "Du matériel soigné, livré et installé pour des moments qui marquent.", height: "screen", words: "Mariages\nSéminaires\nAnniversaires\nGalas\nSoirées privées", cta_label: "Demander un devis", cta_href: "/demande-de-devis" },
     advantages: { title: "Pourquoi choisir ESIL-LOCATION ?", items: [{ title: "Matériel de qualité", text: "Du matériel sélectionné pour vos événements.", icon: "shield" }, { title: "Large choix de références", text: "Composez votre sélection parmi les références du catalogue.", icon: "star" }, { title: "Accompagnement personnalisé", text: "Notre équipe vous accompagne dans la préparation de votre projet.", icon: "headset" }, { title: "Livraison possible", text: "Les modalités sont définies selon votre adresse et votre devis.", icon: "truck" }] },
   };
   const parsed = blockSchema.safeParse({ id, type, ...seed[type] });

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import {
-  ArrowDown, ArrowUp, BadgeCheck, CalendarDays, Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, Copy, Eye, EyeOff, GalleryHorizontal, GripVertical,
+  ArrowDown, ArrowUp, BadgeCheck, CalendarDays, Check, Clapperboard, ChevronDown, ChevronsDownUp, ChevronsUpDown, Copy, Eye, EyeOff, GalleryHorizontal, GripVertical,
   Headset, Image as ImageIcon, LayoutGrid, ListOrdered, MapPin, Megaphone, MessageCircleQuestion, MessagesSquare, PackageCheck, PanelTop, Plus, Quote,
   Search, Send, ShieldCheck, ShoppingBag, Sparkles, SplitSquareHorizontal, Star, Tags, Trash2, Truck, Type, Wand2, X, type LucideIcon,
 } from "lucide-react";
@@ -177,6 +177,16 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "title", label: "Titre", kind: "text" },
     { key: "items", label: "Avantages", kind: "items" },
   ],
+  animated: [
+    { key: "eyebrow", label: "Surtitre", kind: "text" },
+    { key: "title", label: "Titre", kind: "text", hint: "Entourez un mot d'astérisques (*mot*) pour l'afficher en doré animé." },
+    { key: "text", label: "Texte", kind: "textarea" },
+    { key: "image", label: "Image de fond (facultative)", kind: "optionalImage", hint: "Sans image, un fond sombre aux reflets dorés animés s'affiche." },
+    { key: "height", label: "Hauteur", kind: "select", options: [["screen", "Plein écran"], ["large", "Grande section"]] },
+    { key: "words", label: "Mots défilants", kind: "textarea", hint: "Un mot ou une courte expression par ligne. Laissez vide pour masquer le bandeau." },
+    { key: "speed", label: "Vitesse de défilement", kind: "select", options: [["slow", "Lente"], ["normal", "Normale"], ["fast", "Rapide"]], when: (b) => typeof b.words === "string" && b.words.trim() !== "" },
+    ...link("cta", "bouton"),
+  ],
 };
 const ANCHOR: FieldDef = { key: "anchor", label: "Ancre", kind: "text", hint: "Facultatif : permet un lien direct vers ce bloc, ex. /#a-propos." };
 const selectCls = "border-input h-9 w-full rounded-md border bg-white px-2 text-sm";
@@ -203,6 +213,7 @@ const BLOCK_META: Record<BlockType, { icon: LucideIcon; hint: string }> = {
   delivery: { icon: MapPin, hint: "Carte et liste des zones desservies." },
   packages: { icon: PackageCheck, hint: "Formules avec produits inclus et prix indicatif." },
   advantages: { icon: BadgeCheck, hint: "Vos points forts en cartes à icônes." },
+  animated: { icon: Clapperboard, hint: "Section pleine largeur entièrement animée : fond vivant, titre doré et mots défilants." },
 };
 
 // Mirrors the ICONS map of components/cms/blocks.tsx (a server file, not importable here).

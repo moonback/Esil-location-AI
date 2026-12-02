@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { ArrowRight, CalendarDays, Check, Headset, MapPin, MessagesSquare, PackageCheck, Quote, ShieldCheck, Sparkles, Star, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CategoryIcon } from "@/components/product/category-icon";
@@ -12,6 +12,7 @@ import { getFaq, getTestimonials } from "@/lib/data/cms";
 import { cn } from "@/lib/utils";
 import { CmsSlider } from "@/components/cms/slider";
 import { HeroMedia } from "@/components/cms/hero-media";
+import { InViewSection } from "@/components/cms/in-view-section";
 
 const ICONS = { check: Check, shield: ShieldCheck, messages: MessagesSquare, truck: Truck, headset: Headset, star: Star, calendar: CalendarDays, sparkles: Sparkles };
 
@@ -40,6 +41,19 @@ function Picture({ image, sizes, priority, className }: { image: CmsImage; sizes
 /** "*mot*" in a hero title is shown in the brand gold. */
 function Highlight({ text }: { text: string }) {
   return text.split(/\*([^*]+)\*/).map((part, i) => (i % 2 ? <span key={i} className="text-brass">{part}</span> : part));
+}
+
+/** Title split into words for a staggered entrance and a floating wave; "*mot*" words stay gold. */
+function AnimatedTitle({ text }: { text: string }) {
+  const tokens = text.split(/\*([^*]+)\*/).flatMap((part, p) => part.split(/(\s+)/).filter(Boolean).map((w) => ({ w, gold: p % 2 === 1 })));
+  let n = 0;
+  return tokens.map(({ w, gold }, k) =>
+    /^\s+$/.test(w) ? " " : (
+      <span key={k} className="cms-anim__word" style={{ "--i": n++ } as CSSProperties}>
+        <span className={cn("cms-anim__float", gold && "text-brass")}>{w}</span>
+      </span>
+    ),
+  );
 }
 
 /** Small gold label with a leading rule, shared by the hero and the section headings. */
@@ -463,6 +477,43 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
         </section>
       );
 
+    case "animated": {
+      const words = block.words.split("\n").map((w) => w.trim()).filter(Boolean);
+      // Repeat short lists so one copy of the band is wider than the screen and the loop has no gap.
+      const band = words.length ? Array.from({ length: Math.ceil(12 / words.length) }, () => words).flat() : [];
+      const Heading = first ? "h1" : "h2";
+      // Text, button and band enter once the title's words have landed (70 ms per word, capped).
+      const after = Math.min(1400, 250 + block.title.replace(/\*/g, "").split(/\s+/).filter(Boolean).length * 70);
+      const delay = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
+      return (
+        <InViewSection id={anchor} aria-labelledby={titleId} className={cn("cms-anim bg-ink text-paper relative isolate flex scroll-mt-20 flex-col overflow-hidden", block.height === "screen" ? "min-h-[100svh]" : "min-h-[34rem] sm:min-h-[40rem]")}>
+          {block.image && <div className="cms-anim__media absolute inset-0 -z-20"><Picture image={block.image} sizes="100vw" priority={first} /></div>}
+          <div className={cn("absolute inset-0 -z-10", block.image ? "cms-anim__shade" : "cms-cta")} aria-hidden />
+          <div className="cms-anim__aurora" aria-hidden><span /><span /><span /></div>
+          <div className="cms-anim__grid" aria-hidden />
+          <div className="cms-anim__content mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center px-4 py-20 text-center sm:px-6 sm:py-28">
+            {block.eyebrow && <p className="cms-anim__in cms-anim__eyebrow text-brass mb-5 flex items-center gap-3 text-xs font-semibold tracking-[0.2em] uppercase" style={delay(0)}><span className="bg-brass h-px w-8" aria-hidden />{block.eyebrow}<span className="bg-brass h-px w-8" aria-hidden /></p>}
+            <Heading id={titleId} className="cms-anim__title text-[2.6rem] leading-[1.08] tracking-[-0.04em] text-balance sm:text-7xl lg:text-8xl"><AnimatedTitle text={block.title} /></Heading>
+            {block.text && <p className="cms-anim__in text-paper/75 mt-6 max-w-2xl text-base leading-8 text-pretty sm:text-lg" style={delay(after)}><span className="cms-anim__float inline-block" style={{ "--i": 3 } as CSSProperties}>{block.text}</span></p>}
+            {block.cta_label && block.cta_href && <div className="cms-anim__in mt-10" style={delay(after + 150)}><Button asChild size="lg"><Link className="cms-hero__button cms-anim__cta" href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button></div>}
+          </div>
+          {band.length > 0 && (
+            <div className="cms-anim__in cms-anim__marquee border-t border-white/10 bg-black/20 py-4 backdrop-blur-sm" style={delay(after + 300)}>
+              <p className="sr-only">{words.join(", ")}</p>
+              {/* Seconds for one full loop: the admin picks slow, normal or fast. */}
+              <div className="cms-anim__track" style={{ animationDuration: { slow: "70s", normal: "45s", fast: "22s" }[block.speed] }} aria-hidden>
+                {[0, 1].map((copy) => (
+                  <ul key={copy} className="flex shrink-0 items-center">
+                    {band.map((w, i) => <li key={i} className="flex items-center gap-8 pr-8 font-serif text-2xl whitespace-nowrap sm:text-4xl">{w}<Sparkles className="text-brass size-4 shrink-0" /></li>)}
+                  </ul>
+                ))}
+              </div>
+            </div>
+          )}
+        </InViewSection>
+      );
+    }
+
     case "testimonials": {
       const items = await getTestimonials(block.limit);
       if (!items.length) return null;
@@ -511,7 +562,8 @@ export function FaqList({ items }: { items: { id: string; question: string; answ
 /** Renders a page's blocks, adding an h1 from `title` when the page does not open with a hero. */
 export function Blocks({ blocks, title, home = false }: { blocks: Block[]; title?: string; home?: boolean }) {
   const visible = blocks.filter((b) => !b.hidden);
-  const needsTitle = !!title && visible[0]?.type !== "hero";
+  // Hero and animated blocks render their own h1 when they open the page.
+  const needsTitle = !!title && visible[0]?.type !== "hero" && visible[0]?.type !== "animated";
   return (
     <div className={home ? "cms-home" : undefined}>
       {needsTitle && <h1 className="mx-auto max-w-7xl px-4 pt-12 text-4xl sm:px-6 sm:text-5xl">{title}</h1>}
