@@ -3,9 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
-import { fail, invalid, type ActionResult } from "@/lib/errors";
+import { fail, invalid, toUserMessage, type ActionResult } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
-import { validateImage } from "@/lib/uploads";
+import { REQUIRED_HEADERS, categoryName, mapRow, parseCsv } from "@/lib/products/csv-import";
+import { sniffImageType, validateImage } from "@/lib/uploads";
 import { sanitizeProductHtml } from "@/lib/sanitize-html";
 import { categorySchema, productSchema, splitKeywords } from "@/lib/validation";
 
@@ -177,6 +178,200 @@ export async function deleteProductImage(imageId: string): Promise<ActionResult>
   if (image.storage_path) await db.storage.from("catalog").remove([image.storage_path]);
   refreshCatalog();
   return { ok: true, data: undefined, message: "Image supprimée" };
+}
+
+// ------------------------------------------------------------------ catalogue wipe
+const WIPE_CONFIRMATION = "SUPPRIMER"; // also typed in src/components/admin/catalog-wipe.tsx ("use server" files export only functions)
+
+/**
+ * Deletes every product (photos included) and every category. Products already rented are kept and deactivated:
+ * rental_items references them ON DELETE RESTRICT, so the rental history stays intact; their categories are kept too.
+ */
+export async function deleteCatalog(confirmation: string): Promise<ActionResult<{ products: number; categories: number; kept: number }>> {
+  const db = await adminDb();
+  if (confirmation !== WIPE_CONFIRMATION) return { ok: false, error: `Tapez ${WIPE_CONFIRMATION} pour confirmer.` };
+  const [rented, images] = await Promise.all([db.from("rental_items").select("product_id"), db.from("product_images").select("product_id, storage_path")]);
+  if (rented.error) return fail(rented.error);
+  if (images.error) return fail(images.error);
+  const keptIds = [...new Set(rented.data.map((r) => r.product_id))];
+
+  let query = db.from("products").delete();
+  query = keptIds.length ? query.not("id", "in", `(${keptIds.join(",")})`) : query.not("id", "is", null);
+  const { data: deleted, error } = await query.select("id");
+  if (error) return fail(error);
+  if (keptIds.length) {
+    const { error: e } = await db.from("products").update({ is_active: false }).in("id", keptIds);
+    if (e) return fail(e);
+  }
+  const deletedIds = new Set(deleted.map((p) => p.id));
+  const paths = images.data.filter((i) => deletedIds.has(i.product_id) && i.storage_path).map((i) => i.storage_path as string);
+  for (let i = 0; i < paths.length; i += 100) await db.storage.from("catalog").remove(paths.slice(i, i + 100));
+
+  // Categories go leaves first (parent_id is ON DELETE RESTRICT); those still holding kept products or children stay.
+  let categories = 0;
+  for (let pass = 0; pass < 4; pass++) {
+    const [all, used] = await Promise.all([db.from("categories").select("id, parent_id"), db.from("products").select("category_id")]);
+    if (all.error) return fail(all.error);
+    if (used.error) return fail(used.error);
+    const busy = new Set([...all.data.map((c) => c.parent_id), ...used.data.map((p) => p.category_id)]);
+    const leaves = all.data.filter((c) => !busy.has(c.id)).map((c) => c.id);
+    if (!leaves.length) break;
+    const { error: e } = await db.from("categories").delete().in("id", leaves);
+    if (e) return fail(e);
+    categories += leaves.length;
+  }
+
+  refreshCatalog();
+  const kept = keptIds.length ? ` ${keptIds.length} produit(s) déjà loué(s) conservé(s) et désactivé(s).` : "";
+  return { ok: true, data: { products: deleted.length, categories, kept: keptIds.length }, message: `${deleted.length} produit(s) et ${categories} catégorie(s) supprimé(s).${kept}` };
+}
+
+// ------------------------------------------------------------------ CSV import
+export type CsvImportReport = { created: number; updated: number; categoriesCreated: number; imagesAdded: number; errors: string[] };
+
+const MAX_CSV = 5 * 1024 * 1024;
+const MAX_ROWS = 2000;
+const IMAGE_BUDGET_MS = 240_000; // stays under the page's maxDuration (300 s)
+const csvProductSchema = productSchema.omit({ short_description: true, is_featured: true, degressive_pricing: true });
+
+/** Downloads a product photo from the old site. shortcut: hostnames are not resolved, so a public name pointing at a private IP is not blocked; admin-only input. */
+async function downloadImage(src: string) {
+  const url = new URL(src);
+  if (url.protocol !== "https:" || url.hostname === "localhost" || /^[\d.]+$|:/.test(url.hostname)) throw new Error("adresse refusée");
+  const res = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(30_000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (Number(res.headers.get("content-length") ?? 0) > MAX_IMAGE) throw new Error("plus de 5 Mo");
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  if (bytes.length > MAX_IMAGE) throw new Error("plus de 5 Mo");
+  const type = sniffImageType(bytes);
+  if (!type) throw new Error("format non pris en charge");
+  return { bytes, type, ext: type.split("/")[1] === "jpeg" ? "jpg" : type.split("/")[1] };
+}
+
+/**
+ * Imports the product CSV export: products are matched on their CSV ID (external_ref "csv:<ID>") then on slug,
+ * missing categories are created from their slugs, and photos are copied only to products that have none.
+ */
+export async function importProductsCsv(formData: FormData): Promise<ActionResult<CsvImportReport>> {
+  const db = await adminDb();
+  const file = formData.get("file");
+  const withImages = formData.get("images") === "on";
+  if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Choisissez un fichier CSV." };
+  if (file.size > MAX_CSV) return { ok: false, error: "Le fichier dépasse 5 Mo." };
+  const rows = parseCsv(await file.text());
+  if (!rows.length) return { ok: false, error: "Le fichier ne contient aucun produit." };
+  const missing = REQUIRED_HEADERS.filter((h) => !(h in rows[0]));
+  if (missing.length) return { ok: false, error: `Colonnes manquantes : ${missing.join(", ")}. Utilisez le format de l'export produits.` };
+  if (rows.length > MAX_ROWS) return { ok: false, error: `${MAX_ROWS} produits maximum par fichier.` };
+
+  const [categoriesRes, productsRes] = await Promise.all([
+    db.from("categories").select("id, slug, sort_order"),
+    db.from("products").select("id, slug, external_ref, stock_quantity, product_images(count)"),
+  ]);
+  if (categoriesRes.error) return fail(categoriesRes.error);
+  if (productsRes.error) return fail(productsRes.error);
+  const categoryBySlug = new Map(categoriesRes.data.map((c) => [c.slug, c.id]));
+  let nextOrder = Math.max(0, ...categoriesRes.data.map((c) => c.sort_order)) + 10;
+  const products = productsRes.data;
+  const report: CsvImportReport = { created: 0, updated: 0, categoriesCreated: 0, imagesAdded: 0, errors: [] };
+  const imageJobs: { productId: string; name: string; urls: string[] }[] = [];
+
+  for (const [index, row] of rows.entries()) {
+    const p = mapRow(row, index);
+    const label = `Ligne ${p.line}${p.name ? ` (${p.name})` : ""}`;
+    if (!p.categorySlugs.length) { report.errors.push(`${label} : catégorie manquante.`); continue; }
+    if (p.daily_price_cents === null) { report.errors.push(`${label} : prix TTC invalide.`); continue; }
+
+    // Category path given as slugs (three levels max): existing slugs are reused, missing levels are created under their parent.
+    let categoryId: string | null = null;
+    for (const slug of p.categorySlugs.slice(0, 3)) {
+      let id: string | undefined = categoryBySlug.get(slug);
+      if (!id) {
+        const { data, error }: { data: { id: string } | null; error: { message: string; code?: string } | null } = await db
+          .from("categories").insert({ name: categoryName(slug), slug, parent_id: categoryId, sort_order: nextOrder }).select("id").single();
+        if (error || !data) { report.errors.push(`${label} : catégorie « ${slug} » — ${toUserMessage(error)}`); categoryId = null; break; }
+        id = data.id;
+        nextOrder += 10;
+        categoryBySlug.set(slug, id);
+        report.categoriesCreated++;
+      }
+      categoryId = id;
+    }
+    if (!categoryId) continue;
+
+    const current = (p.externalRef && products.find((x) => x.external_ref === p.externalRef)) || products.find((x) => x.slug === p.slug);
+    const slugTaken = products.some((x) => x.slug === p.slug && x.id !== current?.id);
+    const parsed = csvProductSchema.safeParse({
+      category_id: categoryId,
+      name: p.name,
+      slug: current && slugTaken ? current.slug : p.slug,
+      description: p.description,
+      seo_title: p.seo_title,
+      seo_description: p.seo_description,
+      seo_focus_keyword: "",
+      seo_keywords: p.seo_keywords,
+      features: p.features,
+      daily_price_cents: p.daily_price_cents,
+      // A zero stock in the file means "not tracked": keep the current quantity, one unit for a new product.
+      stock_quantity: p.stock ?? current?.stock_quantity ?? 1,
+      is_active: p.is_active,
+    });
+    if (!parsed.success) { report.errors.push(`${label} : ${parsed.error.issues[0]?.message ?? "données invalides"}`); continue; }
+    const v = parsed.data;
+    const description = sanitizeProductHtml(v.description) || null;
+    if (description && description.length > 5000) { report.errors.push(`${label} : description trop longue (5 000 caractères maximum).`); continue; }
+    const values = { ...v, description, seo_title: v.seo_title || null, seo_description: v.seo_description || null, seo_focus_keyword: null, seo_keywords: splitKeywords(v.seo_keywords) };
+
+    let productId: string;
+    if (current) {
+      // A product matched by slug keeps its external_ref (e.g. "woo:178") so the WooCommerce import still finds it.
+      const { error } = await db.from("products").update(current.external_ref ? values : { ...values, external_ref: p.externalRef }).eq("id", current.id);
+      if (error) { report.errors.push(`${label} : ${toUserMessage(error)}`); continue; }
+      productId = current.id;
+      current.slug = values.slug;
+      report.updated++;
+    } else {
+      const { data, error } = await db.from("products").insert({ ...values, external_ref: p.externalRef }).select("id").single();
+      if (error) { report.errors.push(`${label} : ${toUserMessage(error)}`); continue; }
+      productId = data.id;
+      products.push({ id: productId, slug: values.slug, external_ref: p.externalRef, stock_quantity: values.stock_quantity, product_images: [{ count: 0 }] });
+      report.created++;
+    }
+    const hasImages = (current?.product_images?.[0]?.count ?? 0) > 0;
+    if (withImages && p.images.length && !hasImages) imageJobs.push({ productId, name: p.name, urls: p.images.slice(0, 10) });
+  }
+
+  // Photos: a few products at a time, within a time budget so a large file returns a report instead of timing out.
+  const started = Date.now();
+  let skipped = 0;
+  const worker = async () => {
+    for (let job = imageJobs.shift(); job; job = imageJobs.shift()) {
+      if (Date.now() - started > IMAGE_BUDGET_MS) { skipped++; continue; }
+      for (const [order, src] of job.urls.entries()) {
+        try {
+          const image = await downloadImage(src);
+          const path = `products/${job.productId}/${crypto.randomUUID()}.${image.ext}`;
+          const { error: upErr } = await db.storage.from("catalog").upload(path, image.bytes, { contentType: image.type });
+          if (upErr) throw new Error(upErr.message);
+          const url = db.storage.from("catalog").getPublicUrl(path).data.publicUrl;
+          const { error } = await db.from("product_images").insert({ product_id: job.productId, url, storage_path: path, alt: job.name.slice(0, 200), sort_order: order });
+          if (error) {
+            await db.storage.from("catalog").remove([path]);
+            throw new Error(error.message);
+          }
+          report.imagesAdded++;
+        } catch (e) {
+          report.errors.push(`${job.name} — image ${src} : ${e instanceof Error ? e.message : String(e)}`);
+        }
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, worker));
+  if (skipped) report.errors.push(`${skipped} produit(s) sans images faute de temps : relancez l'import du même fichier pour les compléter.`);
+
+  refreshCatalog();
+  const message = `${report.created} créé(s), ${report.updated} mis à jour, ${report.categoriesCreated} catégorie(s) créée(s), ${report.imagesAdded} image(s) ajoutée(s)`;
+  return { ok: true, data: report, message };
 }
 
 export async function moveProductImage(imageId: string, direction: "up" | "down"): Promise<ActionResult> {

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { ImageOff, Pencil, Plus, Trash2 } from "lucide-react";
 import { deleteProduct, setProductActive } from "@/app/actions/admin-catalog";
 import { ActionButton } from "@/components/admin/action-button";
+import { CatalogWipe } from "@/components/admin/catalog-wipe";
+import { ProductCsvImport } from "@/components/admin/product-csv-import";
 import { AdminHeader, DataTable, Pagination, Panel, pageRange, queryHref, readPage, readString, searchTerm, ADMIN_PAGE_SIZE } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { formatEuros } from "@/lib/pricing";
@@ -11,6 +13,8 @@ import { createClient } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const metadata = { title: "Produits" };
+// The CSV import (a Server Action posted from this page) copies photos and can take a few minutes.
+export const maxDuration = 300;
 
 export default async function AdminProductsPage({ searchParams }: PageProps<"/admin/produits">) {
   const params = await searchParams;
@@ -60,7 +64,7 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
       <AdminHeader
         title="Gestion des produits"
         description={`${count ?? 0} produit(s)`}
-        actions={<Button asChild><Link href="/admin/produits/nouveau"><Plus /> Ajouter un produit</Link></Button>}
+        actions={<><CatalogWipe /><ProductCsvImport /><Button asChild><Link href="/admin/produits/nouveau"><Plus /> Ajouter un produit</Link></Button></>}
       />
       <Panel>
         {!vectorStatusAvailable && (

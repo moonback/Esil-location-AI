@@ -2,6 +2,7 @@ import Image from "next/image";
 import { ArrowDown, ArrowUp, ImageOff, Pencil, Plus, Trash2 } from "lucide-react";
 import { deleteCategory, moveCategory } from "@/app/actions/admin-catalog";
 import { ActionButton } from "@/components/admin/action-button";
+import { CatalogWipe } from "@/components/admin/catalog-wipe";
 import { CategoryDialog } from "@/components/admin/category-dialog";
 import { AdminHeader, DataTable, Panel } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
@@ -41,12 +42,15 @@ export default async function AdminCategoriesPage() {
         title="Gestion des catégories"
         description="L'ordre défini ici est celui du site ; les flèches déplacent une catégorie parmi ses voisines de même niveau."
         actions={
+          <>
+          <CatalogWipe />
           <CategoryDialog
             id={null}
             parents={parents}
             defaults={defaults()}
             trigger={<Button><Plus /> Ajouter une catégorie</Button>}
           />
+          </>
         }
       />
       <Panel>
