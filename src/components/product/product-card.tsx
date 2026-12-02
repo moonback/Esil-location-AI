@@ -20,7 +20,7 @@ export function ProductCard({ product, priority = false }: { product: CatalogPro
             fill
             sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 100vw"
             priority={priority}
-            className="object-cover transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:scale-[1.03]"
+            className="object-contain transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:scale-[1.03]"
           />
         ) : (
           <div className="absolute inset-0 grid place-items-center">
