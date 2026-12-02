@@ -22,6 +22,7 @@ const SECTIONS = [
   { id: "eric-disponibilite", label: "Disponibilité", icon: Power },
   { id: "eric-voix", label: "Voix et modèle", icon: AudioLines },
   { id: "eric-personnalite", label: "Personnalité", icon: Sparkles },
+  { id: "eric-recherche", label: "Recherche internet", icon: Globe },
   { id: "eric-limites", label: "Limites et budget", icon: Gauge },
   { id: "eric-outils", label: "Outils autorisés", icon: Wrench },
 ] as const;
@@ -69,7 +70,13 @@ function UnitInput({ unit, ...props }: React.ComponentProps<typeof Input> & { un
   );
 }
 
-export function EricSettingsForm({ defaults }: { defaults: EricSettingsInput }) {
+export function EricSettingsForm({ defaults, searchModels, fallbackSearchModel, openRouterConfigured }: {
+  defaults: EricSettingsInput;
+  searchModels: { id: string; name: string }[];
+  /** Model used when search_model is empty (CMS, then SEO). */
+  fallbackSearchModel: string;
+  openRouterConfigured: boolean;
+}) {
   const router = useRouter();
   const [values, setValues] = useState(defaults);
   const [saved, setSaved] = useState(defaults);
@@ -150,6 +157,32 @@ export function EricSettingsForm({ defaults }: { defaults: EricSettingsInput }) 
           </div>
         </Card>
 
+        <Card id="eric-recherche" icon={Globe} title="Recherche internet et rédaction" hint={`Modèle OpenRouter utilisé quand ${name} cherche un matériel sur internet et rédige la fiche produit optimisée pour le référencement.`}>
+          <div className="space-y-4">
+            <Field label="Modèle IA" optional hint={searchModels.length ? `${searchModels.length} modèles OpenRouter : tapez pour filtrer (ex. gemini, gpt, claude). Vide = modèle par défaut.` : "Catalogue OpenRouter injoignable : saisissez l'identifiant exact (ex. google/gemini-4-neon)."}>
+              <Input list="eric-search-models" className="font-mono text-[0.85rem]" placeholder={fallbackSearchModel || "fournisseur/modele"} value={values.search_model} onChange={(e) => set("search_model", e.target.value.trim())} autoComplete="off" spellCheck={false} />
+            </Field>
+            <datalist id="eric-search-models">
+              {searchModels.map((model) => <option key={model.id} value={model.id}>{model.name}</option>)}
+            </datalist>
+            <div className="grid gap-2 text-xs leading-5 text-[#5f584c] sm:grid-cols-2">
+              <p className="rounded-xl bg-[#f6f2e9] px-4 py-3">
+                <span className="text-muted-foreground block">Modèle utilisé</span>
+                <code className="text-[0.8rem] font-medium text-[#25221d]">{values.search_model || fallbackSearchModel || "aucun"}</code>
+                {values.search_model ? null : <span className="block">Par défaut : modèle des pages (Paramètres), sinon celui du SEO.</span>}
+              </p>
+              <p className="rounded-xl bg-[#f6f2e9] px-4 py-3">
+                <span className="text-muted-foreground block">Clé OPENROUTER_API_KEY</span>
+                <span className={cn("font-medium", openRouterConfigured ? "text-emerald-700" : "text-amber-800")}>{openRouterConfigured ? "Configurée" : "Absente : recherche et rédaction indisponibles"}</span>
+              </p>
+            </div>
+            {values.search_model && searchModels.length && !searchModels.some((model) => model.id === values.search_model) ? (
+              <p className="text-xs text-amber-800" role="status">Ce modèle n&apos;est pas dans le catalogue OpenRouter actuel : vérifiez l&apos;identifiant.</p>
+            ) : null}
+            <p className="text-muted-foreground text-xs">Choisissez un modèle rapide : la recherche et la rédaction se font pendant l&apos;appel. Le coût est facturé par OpenRouter, en plus du budget Gemini.</p>
+          </div>
+        </Card>
+
         <Card id="eric-limites" icon={Gauge} title="Limites et budget" hint="Garde-fous de consommation. Le bouton est bloqué une fois le budget du mois atteint.">
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Durée maximale d'une session" hint="De 1 à 15 minutes."><UnitInput unit="min" type="number" min={1} max={15} value={values.max_session_minutes} onChange={number("max_session_minutes")} /></Field>
@@ -167,7 +200,7 @@ export function EricSettingsForm({ defaults }: { defaults: EricSettingsInput }) 
         <Card id="eric-outils" icon={Wrench} title="Outils autorisés" hint={`${values.allowed_tools.length} / ${Object.keys(ERIC_TOOLS).length} activés. Les opérations préparées par ${name} attendent toujours votre validation.`}>
           <p className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#e9e4da] px-4 py-3 text-xs leading-5 text-[#5f584c]">
             <Globe className="text-brass-deep mt-0.5 size-4 shrink-0" aria-hidden />
-            <span><strong className="text-[#25221d]">Accès à internet.</strong> Avec « Rechercher sur internet », {name} identifie un matériel, une marque ou un modèle qu&apos;il ne connaît pas (via OpenRouter, avec le modèle choisi dans Paramètres).</span>
+            <span><strong className="text-[#25221d]">Accès à internet.</strong> Avec « Rechercher sur internet », {name} identifie un matériel, une marque ou un modèle qu&apos;il ne connaît pas (modèle choisi dans <a href="#eric-recherche" className="underline underline-offset-2">Recherche internet</a>).</span>
           </p>
           <div className="grid gap-4 xl:grid-cols-2">
             {(Object.entries(ERIC_TOOL_GROUPS) as [keyof typeof ERIC_TOOL_GROUPS, (typeof ERIC_TOOL_GROUPS)[keyof typeof ERIC_TOOL_GROUPS]][]).map(([key, group]) => {

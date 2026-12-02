@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Json } from "@/types/database";
+import { sanitizeProductHtml } from "@/lib/sanitize-html";
 
 const record = (value: Json | null | undefined): Record<string, unknown> =>
   value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -41,8 +42,22 @@ export function EricProposalDetails({ actionType, summary, payload }: { actionTy
           <Row label="Adresse (slug)">{text(p.slug) ? <code className="text-xs">{text(p.slug)}</code> : null}</Row>
           <Row label="Visibilité">{p.is_active === false ? "Masqué du site (à publier après ajout des photos)" : p.is_active === true ? "Publié" : null}</Row>
           <Row label="Description courte">{plain(p.short_description)}</Row>
-          <Row label="Description">{plain(p.description) ? <span className="block max-h-40 overflow-y-auto pr-1">{plain(p.description)}</span> : null}</Row>
+          <Row label="Description">{text(p.description) ? (
+            // Already sanitised by sanitizeProductHtml (p, h2, h3, ul, li, strong…) before being stored in the proposal.
+            <div className="max-h-56 overflow-y-auto pr-1 text-[0.82rem] [&_h2]:mt-2 [&_h2]:font-semibold [&_h3]:mt-2 [&_h3]:font-medium [&_li]:ml-4 [&_li]:list-disc [&_p]:mt-1" dangerouslySetInnerHTML={{ __html: sanitizeProductHtml(text(p.description)) }} />
+          ) : null}</Row>
         </dl>
+        {text(p.seo_title) || text(p.seo_description) ? (
+          <div className="rounded-lg bg-[#f6f2e9] px-3 py-2.5">
+            <p className="text-muted-foreground mb-1 text-xs">Référencement (aperçu Google)</p>
+            <p className="text-[0.95rem] leading-6 text-[#1a0dab]">{text(p.seo_title)}</p>
+            <p className="text-xs leading-5 text-[#4d5156]">{text(p.seo_description)}</p>
+            <dl className="mt-2 divide-y divide-[#e9e4da] border-t border-[#e9e4da]">
+              <Row label="Mot-clé principal">{text(p.seo_focus_keyword)}</Row>
+              <Row label="Mots-clés">{text(p.seo_keywords).split(/[\n,]+/).filter(Boolean).join(" · ")}</Row>
+            </dl>
+          </div>
+        ) : null}
         {features.length ? (
           <div>
             <p className="text-muted-foreground mb-1.5 text-xs">Caractéristiques ({features.length})</p>

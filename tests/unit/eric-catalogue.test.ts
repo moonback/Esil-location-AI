@@ -1,5 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { runEricTool } from "@/lib/eric/tools";
+import { generateProductCopy } from "@/lib/eric/product-copy";
+
+// No network in tests: the SEO copywriter is stubbed (null = generation unavailable).
+vi.mock("@/lib/eric/product-copy", () => ({ generateProductCopy: vi.fn(async () => null) }));
 
 const categories = [
   { id: "son", name: "Sonorisation", slug: "sonorisation", parent_id: null, sort_order: 0 },
@@ -66,6 +70,25 @@ describe("outil proposer_nouveau_produit d'Eric", () => {
     const result = await runEricTool(db, "proposer_nouveau_produit", args, context);
     expect(result).toMatchObject({ propositionEnAttente: true });
     expect(inserts[0]).toMatchObject({ action_type: "create_product", payload: { slug: "enceinte-jbl-eon-715", daily_price_cents: 3500, stock_quantity: 2, is_active: false, features: [{ label: "Puissance", value: "1300 W" }] } });
+  });
+
+  it("remplit la fiche avec les textes SEO générés", async () => {
+    vi.mocked(generateProductCopy).mockResolvedValueOnce({
+      short_description: "Location d'enceinte JBL EON 715 pour vos événements.", description: "<p>Location d'enceinte JBL EON 715…</p>",
+      seo_title: "Location enceinte JBL EON 715 | ESIL-LOCATION", seo_description: "Location d'enceinte JBL EON 715 : 1300 W pour vos soirées. Demandez votre devis.",
+      seo_focus_keyword: "location enceinte jbl eon 715", seo_keywords: "location sono soirée\nlocation enceinte active 15 pouces",
+    });
+    const { db, inserts } = proposalDb();
+    const result = await runEricTool(db, "proposer_nouveau_produit", args, context);
+    expect(result.textesSeo).toMatch(/rédigés automatiquement/);
+    expect(inserts[0]).toMatchObject({ payload: { seo_title: "Location enceinte JBL EON 715 | ESIL-LOCATION", seo_focus_keyword: "location enceinte jbl eon 715", description: "<p>Location d'enceinte JBL EON 715…</p>" } });
+  });
+
+  it("garde la description d'Eric si la rédaction SEO échoue", async () => {
+    const { db, inserts } = proposalDb();
+    const result = await runEricTool(db, "proposer_nouveau_produit", { ...args, description: "Enceinte active 15 pouces." }, context);
+    expect(result.textesSeo).toMatch(/indisponible/);
+    expect(inserts[0]).toMatchObject({ payload: { description: "Enceinte active 15 pouces.", seo_title: "" } });
   });
 
   it("refuse un doublon", async () => {

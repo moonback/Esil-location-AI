@@ -8,8 +8,10 @@ type OpenRouterAnswer = {
   error?: { message?: string };
 };
 
-/** Model of the CMS block generator, else the SEO agent's: no extra setting to maintain. */
-async function searchModel(db: SupabaseClient<Database>): Promise<string | null> {
+/** Model chosen in Eric's settings, else the CMS block generator's, else the SEO agent's. */
+export async function ericOpenRouterModel(db: SupabaseClient<Database>): Promise<string | null> {
+  const { data: eric } = await db.from("eric_settings").select("search_model").eq("id", 1).maybeSingle();
+  if (eric?.search_model) return eric.search_model;
   const { data: company } = await db.from("company_settings").select("cms_ai_model").eq("id", 1).maybeSingle();
   if (company?.cms_ai_model) return company.cms_ai_model;
   const { data: seo } = await db.from("seo_settings").select("openrouter_model").eq("id", 1).maybeSingle();
@@ -23,7 +25,7 @@ async function searchModel(db: SupabaseClient<Database>): Promise<string | null>
 export async function searchTheWeb(db: SupabaseClient<Database>, query: string): Promise<Record<string, unknown>> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) return { erreur: "Recherche internet indisponible : OPENROUTER_API_KEY n'est pas configurée." };
-  const model = await searchModel(db);
+  const model = await ericOpenRouterModel(db);
   if (!model) return { erreur: "Recherche internet indisponible : aucun modèle OpenRouter choisi dans Admin › Paramètres." };
   try {
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {

@@ -158,6 +158,8 @@ const settingsSchema = z.object({
   cost_per_minute_eur: z.number().min(0).max(100),
   allowed_tools: z.array(z.enum(ERIC_TOOL_NAMES as [string, ...string[]])).max(ERIC_TOOL_NAMES.length),
   show_transcript: z.boolean(),
+  // Empty = reuse the CMS model (then the SEO one).
+  search_model: z.string().trim().max(160).regex(/^([a-zA-Z0-9._:/-]{3,160})?$/, "Identifiant de modèle OpenRouter invalide."),
 });
 export type EricSettingsInput = z.infer<typeof settingsSchema>;
 
@@ -166,7 +168,7 @@ export async function saveEricSettings(input: unknown): Promise<ActionResult> {
   const parsed = settingsSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Réglages invalides." };
   const db = await createClient();
-  const { error } = await db.from("eric_settings").update({ ...parsed.data, updated_by: user.id }).eq("id", 1);
+  const { error } = await db.from("eric_settings").update({ ...parsed.data, search_model: parsed.data.search_model || null, updated_by: user.id }).eq("id", 1);
   if (error) return fail(error);
   revalidatePath("/", "layout");
   return { ok: true, data: undefined, message: "Réglages de l'assistant enregistrés." };

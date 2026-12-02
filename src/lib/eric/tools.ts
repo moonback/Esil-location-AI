@@ -9,6 +9,7 @@ import { plainText } from "@/lib/seo/audit";
 import { searchProductsSemantically } from "@/lib/products/semantic-search";
 import { slugify } from "@/lib/slug";
 import { searchTheWeb } from "@/lib/eric/web-search";
+import { generateProductCopy } from "@/lib/eric/product-copy";
 import { productSchema } from "@/lib/validation";
 
 type Db = SupabaseClient<Database>;
@@ -312,10 +313,14 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
       if (!slug) return { erreur: "Nom de produit invalide." };
       const { data: twin } = await db.from("products").select("name,slug").eq("slug", slug).maybeSingle();
       if (twin) return { erreur: `Un produit existe déjà avec ce nom : « ${twin.name} » (slug ${twin.slug}).` };
+      // SEO copy from the verified facts; on failure Eric's own wording is kept and the SEO fields stay empty.
+      const copy = await generateProductCopy(db, { name: input.nom, category: category.name, features: input.caracteristiques, notes: [input.description_courte, input.description].filter(Boolean).join("\n") });
       // Created hidden: the admin adds photos and checks the sheet before publishing it.
       const product = productSchema.safeParse({
-        category_id: category.id, name: input.nom, slug, short_description: input.description_courte, description: input.description,
-        seo_title: "", seo_description: "", seo_focus_keyword: "", seo_keywords: "", features: input.caracteristiques,
+        category_id: category.id, name: input.nom, slug,
+        short_description: copy?.short_description ?? input.description_courte, description: copy?.description ?? input.description,
+        seo_title: copy?.seo_title ?? "", seo_description: copy?.seo_description ?? "", seo_focus_keyword: copy?.seo_focus_keyword ?? "", seo_keywords: copy?.seo_keywords ?? "",
+        features: input.caracteristiques,
         daily_price_cents: Math.round(input.prix_par_jour_euros * 100), stock_quantity: input.stock,
         is_active: false, is_featured: false, degressive_pricing: true,
       });
@@ -326,7 +331,7 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
         summary: { title: "Créer un produit (masqué du site)", reference: input.nom, category: category.name, daily_price_cents: product.data.daily_price_cents, stock: input.stock, feature_count: input.caracteristiques.length },
       }).select("id").single();
       if (insertError || !proposal) return { erreur: "Impossible de préparer la demande de validation." };
-      return { propositionEnAttente: true, id: proposal.id, reference: input.nom, message: "La création du produit est en attente : une fenêtre d'autorisation s'est ouverte à l'écran (aussi dans Assistant vocal › Activité). Aucun produit n'a encore été créé." };
+      return { propositionEnAttente: true, id: proposal.id, reference: input.nom, textesSeo: copy ? "Description, description courte, titre SEO, méta-description et mots-clés rédigés automatiquement." : "Rédaction SEO indisponible : ta description a été gardée, champs SEO vides.", message: "La création du produit est en attente : une fenêtre d'autorisation s'est ouverte à l'écran (aussi dans Assistant vocal › Activité). Aucun produit n'a encore été créé." };
     }
     case "resume_activite": {
       const [requests,quotes,rentals,products]=await Promise.all([

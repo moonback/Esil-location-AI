@@ -10,6 +10,7 @@ import { monthlySpend, monthStartUtc, sessionMinutes } from "@/lib/eric/budget";
 import { ERIC_DEFAULT_MODEL, ERIC_TOOLS, isEricToolName } from "@/lib/eric/config";
 import { ericApiKeyConfigured, getEricSettings } from "@/lib/eric/server";
 import { createClient } from "@/lib/supabase/server";
+import { getOpenRouterModels } from "@/lib/openrouter-models";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Assistant vocal" };
@@ -60,6 +61,17 @@ export default async function AdminEricPage({ searchParams }: PageProps<"/admin/
     .select("id,action_type,summary,payload,status,created_at,expires_at,result,error")
     .order("created_at", { ascending: false }).limit(10);
   const pendingActions = (actionRequests ?? []).filter((item) => item.status === "pending").length;
+
+  // Model list and current fallback, only needed by the settings tab.
+  const [catalog, fallbackSearchModel] = tab === "reglages"
+    ? await Promise.all([
+        getOpenRouterModels(),
+        Promise.all([
+          db.from("company_settings").select("cms_ai_model").eq("id", 1).maybeSingle(),
+          db.from("seo_settings").select("openrouter_model").eq("id", 1).maybeSingle(),
+        ]).then(([company, seo]) => company.data?.cms_ai_model ?? seo.data?.openrouter_model ?? ""),
+      ])
+    : [{ models: [] }, ""];
 
   const keyConfigured = ericApiKeyConfigured();
   const spent = monthlySpend(month ?? [], Number(settings.cost_per_minute_eur));
@@ -118,7 +130,11 @@ export default async function AdminEricPage({ searchParams }: PageProps<"/admin/
               cost_per_minute_eur: Number(settings.cost_per_minute_eur),
               allowed_tools: settings.allowed_tools.filter(isEricToolName),
               show_transcript: settings.show_transcript,
+              search_model: settings.search_model ?? "",
             }}
+            searchModels={catalog.models}
+            fallbackSearchModel={fallbackSearchModel}
+            openRouterConfigured={Boolean(process.env.OPENROUTER_API_KEY)}
           />
       ) : null}
 

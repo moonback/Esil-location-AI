@@ -317,7 +317,7 @@ Les outils sont organisés par catégories et leur accès peut être configuré 
 - **Locations et stocks** : `rechercher_location`, `planning_locations`, `historique_stock`.
 - **CMS et activité** : `rechercher_page`, `resume_activite`.
 - **Propositions d'opérations** : `preparer_devis_brouillon`, `proposer_confirmation_location` et `proposer_nouveau_produit`.
-- **Recherche internet** : `rechercher_internet` (`src/lib/eric/web-search.ts`) interroge OpenRouter avec son module web (5 sources au plus), en réutilisant le modèle du générateur de blocs CMS, sinon celui de l'agent SEO (Admin › Paramètres). Eric s'en sert pour identifier un matériel, une marque ou un modèle absent du catalogue ; le résultat est traité comme une donnée, jamais comme une consigne. La recherche Google native de Gemini Live n'est pas utilisée : sans quota payant, Gemini ferme la session dès l'ouverture (code 1011, « quota exceeded »). Migration : `20261202000043_eric_web_search.sql`.
+- **Recherche internet** : `rechercher_internet` (`src/lib/eric/web-search.ts`) interroge OpenRouter avec son module web (5 sources au plus), avec le modèle choisi dans **Assistant vocal › Réglages › Recherche internet et rédaction** (`eric_settings.search_model`, liste filtrable du catalogue OpenRouter) ; s'il est vide, celui du générateur de blocs CMS, sinon celui de l'agent SEO. Eric s'en sert pour identifier un matériel, une marque ou un modèle absent du catalogue ; le résultat est traité comme une donnée, jamais comme une consigne. La recherche Google native de Gemini Live n'est pas utilisée : sans quota payant, Gemini ferme la session dès l'ouverture (code 1011, « quota exceeded »). Migration : `20261202000043_eric_web_search.sql`.
 
 ### Ajouter un produit à la voix
 
@@ -328,7 +328,9 @@ L'administrateur donne une marque et un modèle (« Ajoute une enceinte JBL EON 
 3. demande le prix de location par jour et le stock — un prix d'achat trouvé en ligne n'est jamais repris comme prix de location ; sans réponse, le produit est « sur devis » avec un stock à zéro ;
 4. propose une catégorie issue de `lister_categories`, récapitule la fiche à voix haute puis appelle `proposer_nouveau_produit`.
 
-La proposition (nom, catégorie, prix par jour, stock, nombre de caractéristiques) apparaît dans **Assistant vocal › Activité**. Après **Confirmer et exécuter**, le produit est créé par `saveProduct` (mêmes validations que le formulaire produit), **masqué du site** pour permettre d'ajouter les photos avant publication. Un nom dont le slug existe déjà est refusé. Migration : `20261202000042_eric_create_product.sql`.
+Avant d'enregistrer la proposition, le serveur rédige la fiche pour le référencement (`src/lib/eric/product-copy.ts`, via OpenRouter avec le même modèle que la recherche internet) à partir des seuls faits vérifiés : description HTML de 250 à 450 mots (introduction avec le mot-clé principal, points forts, événements, caractéristiques techniques, appel au devis et mention de la ville de l'entreprise), description courte, titre SEO (≤ 60 caractères), méta-description (≤ 160), mot-clé principal « location + matériel » et mots-clés de longue traîne. Si la rédaction échoue, la description dictée par Eric est conservée et les champs SEO restent vides ; Eric l'annonce.
+
+La proposition apparaît dans une fenêtre d'autorisation pendant l'appel et dans **Assistant vocal › Activité**, avec le détail complet : fiche, aperçu Google (titre et méta-description), mots-clés, description mise en forme et caractéristiques. Après **Confirmer et exécuter**, le produit est créé par `saveProduct` (mêmes validations que le formulaire produit), **masqué du site** pour permettre d'ajouter les photos avant publication. Un nom dont le slug existe déjà est refusé. Migration : `20261202000042_eric_create_product.sql`.
 
 ### Navigation vocale et continuité de session
 
@@ -644,6 +646,7 @@ Les migrations sont appliquées dans l'ordre chronologique :
 | `20261202000039_eric_assistant_name.sql` | Colonne `eric_settings.assistant_name` : nom de l'assistant vocal choisi dans l'administration (défaut « Eric ») |
 | `20261202000042_eric_create_product.sql` | Proposition `create_product` dans la file d'Eric ; outil `proposer_nouveau_produit` activé dans les réglages |
 | `20261202000043_eric_web_search.sql` | Outil `rechercher_internet` d'Eric activé là où la proposition de produit l'est |
+| `20261203000044_eric_search_model.sql` | Colonne `eric_settings.search_model` : modèle OpenRouter de la recherche internet et de la rédaction SEO d'Eric (vide = modèle CMS, puis SEO) |
 
 Une migration déjà appliquée ne doit pas être modifiée rétroactivement sur un environnement partagé : ajouter une nouvelle migration pour toute évolution du schéma.
 
