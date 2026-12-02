@@ -131,6 +131,25 @@ describe("quote request submission", () => {
     expect(data ?? []).toEqual([]);
   });
 
+  it("applies the same inclusive 366-day limit as quote requests to availability", async () => {
+    const product = await createProduct(2);
+    const check = (start: string | null, end: string | null) =>
+      anonClient().rpc("product_availability", { p_product_ids: [product.id], p_start: start!, p_end: end! });
+    expect((await check(isoDate(10), isoDate(10))).error).toBeNull(); // 1 day
+    expect((await check(isoDate(10), isoDate(375))).error).toBeNull(); // 366 days
+    for (const [start, end] of [
+      [isoDate(10), isoDate(376)], // 367 days
+      [isoDate(10), isoDate(9)],
+      [null, isoDate(10)],
+      [isoDate(10), null],
+    ]) {
+      expect((await check(start, end)).error?.message).toContain("INVALID_DATES");
+    }
+    const anon = anonClient();
+    expect((await anon.rpc("submit_quote_request", requestPayload([{ product_id: product.id, quantity: 1 }], isoDate(10), isoDate(375)))).error).toBeNull();
+    expect((await anon.rpc("submit_quote_request", requestPayload([{ product_id: product.id, quantity: 1 }], isoDate(10), isoDate(376)))).error?.message).toContain("INVALID_DATES");
+  });
+
   it("does not reserve stock", async () => {
     const product = await createProduct(2);
     await submitRequest(anonClient(), [{ product_id: product.id, quantity: 2 }], isoDate(20), isoDate(21));
@@ -382,4 +401,5 @@ describe("stock availability and rental confirmation", () => {
     expect(rental?.closed_at).not.toBeNull();
     expect(rental?.delivered_at).not.toBeNull();
   });
+
 });

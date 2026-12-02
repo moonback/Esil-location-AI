@@ -19,6 +19,7 @@ describe("rentalDays", () => {
   it("counts both ends", () => {
     expect(rentalDays("2026-12-05", "2026-12-05")).toBe(1);
     expect(rentalDays("2026-12-05", "2026-12-07")).toBe(3);
+    expect(rentalDays("2026-01-01", "2027-01-01")).toBe(366); // upper bound, inclusive
   });
 
   it("is not shifted by daylight saving time", () => {
