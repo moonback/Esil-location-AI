@@ -52,3 +52,26 @@ Chaque item précise : description, problème, valeur, priorité, complexité, i
 - Tests automatisés et CI verte.
 - Documentation fonctionnelle/technique mise à jour.
 - KPI instrumenté et alertes pertinentes.
+
+
+## Complément après inspection du flux de location (02/12/2026)
+
+Le parcours disponibilité → demande → devis → confirmation → préparation → retour a été tracé dans le code, les migrations SQL et les tests existants. Les règles constatées, les fichiers de référence et les limites de validation sont détaillés dans [14 — Validation des règles métier](14_VALIDATION_REGLES_METIER.md). Les tickets ci-dessous complètent le backlog initial ; ils ne remplacent pas les décisions métier nécessaires aux évolutions terrain.
+
+| ID | Ticket candidat | Priorité | État de préparation | Critères d'acceptation synthétiques |
+|---|---|---|---|---|
+| ESIL-030 | Distinguer disponibilité vérifiée, indisponibilité et erreur | P1 | Prêt à spécifier | Erreur RPC exposée comme état inconnu, jamais comme stock disponible ; tests erreur/succès/pénurie/réponse obsolète |
+| ESIL-031 | Aligner la limite API à 366 jours inclusifs | P2 | Prêt à coder | 366 jours acceptés, 367 refusés dans SQL, Zod et TypeScript |
+| ESIL-032 | Rendre atomique la création initiale d'un devis | P1 | Prêt à spécifier | En-tête et lignes dans une transaction ; rollback intégral si échec ; contrôle admin |
+| ESIL-033 | Tester deux confirmations concurrentes | P1 | Prêt à spécifier | Avec stock insuffisant pour les deux, une seule transaction réussit ; aucune location/ligne orpheline |
+| ESIL-034 | Tester la dégressivité désactivée en base | P2 | Prêt à spécifier | Produit non dégressif facturé tous les jours ; ligne libre dégressive ; parité SQL/TypeScript/PDF |
+| ESIL-035 | Spécifier préparation et retour terrain | P1 | Bloqué : décisions métier | Processus validé : picking, checklist, retour partiel, dommages, indisponibilité, preuves, rôles |
+
+### Garde-fous de conception confirmés
+
+- Une demande et un devis accepté ne bloquent pas le stock ; seule la confirmation administrative de la location le fait.
+- Les périodes sont inclusives ; le pic de quantité engagée par jour détermine la disponibilité.
+- Les statuts `confirmed`, `preparing` et `delivered` bloquent le stock ; `returned`, `closed` et `cancelled` le libèrent.
+- La confirmation vérifie le stock dans une transaction et sérialise les contrôles par verrou de ligne produit.
+- Aucune checklist de préparation, aucun retour partiel et aucun état dommage/maintenance n'existent actuellement : ne pas les coder avant validation du processus réel.
+- Les tests du dépôt ont été lus mais non exécutés dans cet audit ; la CI et l'environnement Supabase local restent à valider avant clôture technique.
