@@ -281,13 +281,14 @@
   }
 
   /* Subtle lift on pointer devices only: touch fires false hovers on tap. */
+  /* `translate`, not `transform`: the scroll reveal holds `transform`, which would cancel the lift. */
   .cms-lift {
-    transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 200ms ease, border-color 200ms ease;
+    transition: translate 200ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 200ms ease, border-color 200ms ease;
   }
 
   @media (hover: hover) and (pointer: fine) {
     .cms-lift:hover {
-      transform: translateY(-3px);
+      translate: 0 -3px;
       border-color: color-mix(in srgb, var(--brass) 45%, transparent);
       box-shadow: 0 18px 40px rgba(27, 24, 18, 0.08);
     }
@@ -308,7 +309,73 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cms-reveal { animation: none !important; }
-  .cms-lift:hover { transform: none !important; }
+  .cms-lift:hover { translate: none !important; }
+}
+
+/* Shared block effects (scroll-driven, no JS; browsers without scroll timelines just show the content). */
+@supports (animation-timeline: view()) {
+  /* Grid items rise one after another instead of as one slab. */
+  .cms-stagger > * {
+    animation: cms-reveal linear both;
+    animation-timeline: view();
+    animation-range: entry calc(var(--i, 0) * 7%) entry calc(55% + var(--i, 0) * 7%);
+  }
+  .cms-stagger > :nth-child(4n + 2) { --i: 1; }
+  .cms-stagger > :nth-child(4n + 3) { --i: 2; }
+  .cms-stagger > :nth-child(4n + 4) { --i: 3; }
+
+  /* Steps rail draws from left to right. */
+  .cms-stagger > .cms-draw {
+    transform-origin: left;
+    animation: cms-line linear both;
+    animation-timeline: view();
+    animation-range: entry 40% cover 50%;
+  }
+
+  /* Gold rule before section labels grows in. */
+  .cms-line {
+    transform-origin: left;
+    animation: cms-line linear both;
+    animation-timeline: view();
+    animation-range: entry 20% entry 90%;
+  }
+
+  /* Pictures open like a window while the photo settles from a slight zoom. */
+  .cms-unveil {
+    animation: cms-unveil linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 40%;
+  }
+  .cms-unveil img {
+    animation: cms-unveil-zoom linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 55%;
+  }
+}
+
+/* Card icons tilt with a small overshoot when their card is hovered. */
+.cms-icon { transition: transform 350ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+@media (hover: hover) and (pointer: fine) {
+  :is(.cms-lift, .cms-icon-host):hover .cms-icon { transform: rotate(-8deg) scale(1.08); }
+}
+
+/* FAQ answer eases in when a question opens. */
+.cms-faq[open] > :not(summary) { animation: cms-faq-open 300ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes cms-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes cms-unveil { from { clip-path: inset(9% 7% round 1rem); } to { clip-path: inset(0 round 1rem); } }
+@keyframes cms-unveil-zoom { from { transform: scale(1.18); } to { transform: scale(1); } }
+@keyframes cms-faq-open { from { opacity: 0; transform: translate3d(0, -6px, 0); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cms-stagger > *,
+  .cms-line,
+  .cms-unveil,
+  .cms-unveil img,
+  .cms-anim__aurora span,
+  .cms-anim__cta,
+  .cms-faq[open] > :not(summary) { animation: none !important; }
+  .cms-icon { transform: none !important; }
 }
 
 /* "Bloc pleine page animé": living background, shimmering gold word and an endless word band.

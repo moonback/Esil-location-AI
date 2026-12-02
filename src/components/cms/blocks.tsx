@@ -58,7 +58,7 @@ function AnimatedTitle({ text }: { text: string }) {
 
 /** Small gold label with a leading rule, shared by the hero and the section headings. */
 function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cn("text-brass-deep mb-3 flex items-center gap-3 text-xs font-semibold tracking-[0.16em] uppercase", className)}><span className="bg-brass h-px w-8" aria-hidden />{children}</p>;
+  return <p className={cn("text-brass-deep mb-3 flex items-center gap-3 text-xs font-semibold tracking-[0.16em] uppercase", className)}><span className="cms-line bg-brass h-px w-8" aria-hidden />{children}</p>;
 }
 
 /** Title, optional intro and link: the intro sits close to its heading, then a larger gap before the content. */
@@ -81,7 +81,7 @@ function FramedPicture({ image, right }: { image: CmsImage; right: boolean }) {
   return (
     <div className={cn("cms-reveal relative", right && "lg:order-2")}>
       <span className={cn("border-brass/40 absolute inset-0 hidden translate-y-4 rounded-2xl border sm:block", right ? "translate-x-4" : "-translate-x-4")} aria-hidden />
-      <div className="relative aspect-[4/3] overflow-hidden rounded-2xl shadow-[0_24px_60px_rgba(27,24,18,0.14)]">
+      <div className="cms-unveil relative aspect-[4/3] overflow-hidden rounded-2xl shadow-[0_24px_60px_rgba(27,24,18,0.14)]">
         <Picture image={image} sizes="(min-width: 1024px) 50vw, 100vw" />
       </div>
     </div>
@@ -151,7 +151,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
     case "image":
       return (
         <figure id={anchor} className="cms-reveal mx-auto max-w-6xl scroll-mt-20 px-4 py-12 sm:px-6">
-          <div className="relative aspect-[16/9] overflow-hidden rounded-2xl shadow-[0_24px_60px_rgba(27,24,18,0.12)]"><Picture image={block.image} sizes="(min-width: 1024px) 72rem, 100vw" priority={first} /></div>
+          <div className="cms-unveil relative aspect-[16/9] overflow-hidden rounded-2xl shadow-[0_24px_60px_rgba(27,24,18,0.12)]"><Picture image={block.image} sizes="(min-width: 1024px) 72rem, 100vw" priority={first} /></div>
           {block.caption && <figcaption className="text-muted-foreground mt-4 flex items-center justify-center gap-3 text-sm"><span className="bg-brass h-px w-6" aria-hidden />{block.caption}<span className="bg-brass h-px w-6" aria-hidden /></figcaption>}
         </figure>
       );
@@ -171,7 +171,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
         <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6">
           <SectionHead id={titleId} title={block.title} />
           {/* Bento grid: from three photos on, the first one spans a 2×2 tile. */}
-          <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <ul className="cms-stagger grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {block.images.map((img, i) => {
               const feature = i === 0 && block.images.length >= 3;
               return (
@@ -187,11 +187,12 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
     case "cta":
       return (
         <section id={anchor} aria-labelledby={titleId} className={cn("cms-cta bg-ink text-paper relative isolate scroll-mt-20 overflow-hidden", home ? "py-14 sm:py-16" : "py-16 sm:py-20")}>
+          <div className="cms-anim__aurora" aria-hidden><span /><span /><span /></div>
           <span className="via-brass/50 absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent" aria-hidden />
           <div className="cms-reveal mx-auto max-w-3xl px-4 text-center sm:px-6">
             <h2 id={titleId} className="text-3xl tracking-[-0.03em] text-balance sm:text-5xl">{block.title}</h2>
             {block.text && <p className="text-paper/75 mx-auto mt-5 max-w-2xl text-lg leading-8 text-pretty">{block.text}</p>}
-            {block.cta_label && block.cta_href && <Button asChild size="lg" className="mt-9"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button>}
+            {block.cta_label && block.cta_href && <Button asChild size="lg" className="mt-9"><Link className="cms-anim__cta" href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button>}
           </div>
         </section>
       );
@@ -213,7 +214,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
       return (
         <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6">
           <SectionHead id={titleId} title={block.title} link={{ label: block.link_label, href: block.link_href }} />
-          <div className="cms-reveal grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{products.map((p) => <ProductCard key={p.id} product={p} />)}</div>
+          <div className="cms-stagger grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{products.map((p) => <ProductCard key={p.id} product={p} />)}</div>
         </section>
       );
     }
@@ -236,7 +237,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
                 {products.length > 1 && <div className="grid gap-5 sm:grid-cols-2">{products.slice(1).map((product) => <ProductCard key={product.id} product={product} />)}</div>}
               </div>
             ) : (
-              <div className={cn("cms-reveal grid grid-cols-2 gap-5 sm:grid-cols-2", gridColumns)}>{products.map((product) => <ProductCard key={product.id} product={product} />)}</div>
+              <div className={cn("cms-stagger grid grid-cols-2 gap-5 sm:grid-cols-2", gridColumns)}>{products.map((product) => <ProductCard key={product.id} product={product} />)}</div>
             )}
             {block.cta_label && block.cta_href && <div className="mt-9 text-center"><Button asChild size="lg" variant="outline"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button></div>}
           </div>
@@ -265,7 +266,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
       return (
         <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className={cn("mx-auto max-w-7xl scroll-mt-20 px-4 sm:px-6", home ? "py-12 sm:py-14 lg:py-16" : "py-16")}>
           <SectionHead id={titleId} title={block.title} link={{ label: block.link_label, href: block.link_href }} />
-          <ul className={cn("cms-reveal grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6", home && "gap-3 sm:gap-4")}>
+          <ul className={cn("cms-stagger grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6", home && "gap-3 sm:gap-4")}>
             {categories.map((c) => (
               <li key={c.id}>
                 <Link href={`/catalogue?categorie=${c.slug}`} className={cn("group block overflow-hidden rounded-xl border border-border/70 bg-white shadow-[0_8px_24px_rgba(27,24,18,0.035)] transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-1 hover:border-brass/60 hover:shadow-[0_18px_36px_rgba(27,24,18,0.09)] active:scale-[0.98]", home && "rounded-2xl")}>
@@ -287,9 +288,9 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
           <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className={cn("bg-ink text-paper scroll-mt-20", home ? "py-12 sm:py-14" : "py-16")}>
             <div className="mx-auto max-w-7xl px-4 sm:px-6">
               {block.title && <h2 id={titleId} className={cn("text-center text-balance", home ? "mb-9 text-2xl sm:mb-10 sm:text-3xl" : "mb-12 text-3xl")}>{block.title}</h2>}
-              <ol className={cn("cms-reveal relative grid gap-8 sm:grid-cols-2 lg:grid-cols-4", home && "lg:gap-10")}>
+              <ol className={cn("cms-stagger relative grid gap-8 sm:grid-cols-2 lg:grid-cols-4", home && "lg:gap-10")}>
                 {/* Dotted rail linking the step numbers on wide screens. */}
-                <span className="border-brass/30 absolute inset-x-[12.5%] top-5 hidden border-t border-dashed lg:block" aria-hidden />
+                <span className="cms-draw border-brass/30 absolute inset-x-[12.5%] top-5 hidden border-t border-dashed lg:block" aria-hidden />
                 {block.items.map((step, i) => (
                   <li key={i} className={cn("relative text-center", home && "px-3")}>
                     <span className="bg-brass text-ink ring-ink relative mx-auto grid size-10 place-items-center rounded-full font-bold ring-8" aria-hidden>{i + 1}</span>
@@ -306,7 +307,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
         <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className={cn("scroll-mt-20 border-b bg-white", home && "border-t border-border/60")}>
           {/* Keeps the outline h1 > h2 > h3 without changing the compact visual band. */}
           {block.title && <h2 id={titleId} className="sr-only">{block.title}</h2>}
-          <ul className={cn("mx-auto grid max-w-7xl gap-6 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-4", home && "gap-5 py-8 lg:py-9")}>
+          <ul className={cn("cms-stagger mx-auto grid max-w-7xl gap-6 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-4", home && "gap-5 py-8 lg:py-9")}>
             {block.items.map(({ icon, title, text }, i) => {
               const Icon = ICONS[icon];
               return (
@@ -362,12 +363,12 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
         <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="scroll-mt-20 py-16 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <SectionHead id={titleId} title={block.title} text={block.text} />
-            <div className="grid items-stretch gap-5 md:grid-cols-2 lg:grid-cols-3">
+            <div className="cms-stagger grid items-stretch gap-5 md:grid-cols-2 lg:grid-cols-3">
               {prepared.map((item, i) => (
                 <article key={i} className="surface-panel cms-lift cms-reveal flex h-full flex-col overflow-hidden">
                   <div className="p-6 pb-5">
                     <div className="flex items-start gap-3">
-                      <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-ink text-brass"><PackageCheck className="size-5" aria-hidden /></span>
+                      <span className="cms-icon grid size-11 shrink-0 place-items-center rounded-xl bg-ink text-brass"><PackageCheck className="size-5" aria-hidden /></span>
                       <div className="min-w-0"><p className="eyebrow mb-1">Formule {String(i + 1).padStart(2, "0")}</p><h3 className="text-xl">{item.name}</h3></div>
                     </div>
                     {item.description && <p className="text-muted-foreground mt-4 text-sm leading-6">{item.description}</p>}
@@ -392,8 +393,8 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
         <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="bg-linen scroll-mt-20 py-16 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             {block.title && <SectionHead id={titleId} title={block.title} />}
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {block.items.map(({ icon, title, text }, i) => { const Icon = ICONS[icon]; return <li key={i} className="surface-panel cms-lift cms-reveal h-full p-6"><span className="grid size-11 place-items-center rounded-xl bg-ink text-brass shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--brass)_30%,transparent)]"><Icon className="size-5" aria-hidden /></span><h3 className="mt-4 font-sans font-semibold">{title}</h3>{text && <p className="text-muted-foreground mt-2 text-sm leading-6">{text}</p>}</li>; })}
+            <ul className="cms-stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {block.items.map(({ icon, title, text }, i) => { const Icon = ICONS[icon]; return <li key={i} className="surface-panel cms-lift cms-reveal h-full p-6"><span className="cms-icon grid size-11 place-items-center rounded-xl bg-ink text-brass shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--brass)_30%,transparent)]"><Icon className="size-5" aria-hidden /></span><h3 className="mt-4 font-sans font-semibold">{title}</h3>{text && <p className="text-muted-foreground mt-2 text-sm leading-6">{text}</p>}</li>; })}
             </ul>
           </div>
         </section>
@@ -404,7 +405,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
         <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="bg-linen scroll-mt-20 py-16 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <SectionHead id={titleId} title={block.title} text={block.text} />
-            <div className="grid gap-5 md:grid-cols-2">
+            <div className="cms-stagger grid gap-5 md:grid-cols-2">
               {([["Avant", block.before_image, block.before_caption], ["Après", block.after_image, block.after_caption]] as const).map(([label, image, caption]) => (
                 <figure key={label} className="surface-panel cms-reveal overflow-hidden p-3">
                   <div className="bg-card relative aspect-[4/3] overflow-hidden rounded-xl">
@@ -427,7 +428,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
         <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="scroll-mt-20 py-16 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <SectionHead id={titleId} title={block.title} text={block.text} />
-            <div className="cms-reveal grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{products.map((product) => <ProductCard key={product.id} product={product} />)}</div>
+            <div className="cms-stagger grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{products.map((product) => <ProductCard key={product.id} product={product} />)}</div>
             {block.cta_label && block.cta_href && <div className="mt-8 text-center"><Button asChild size="lg" variant="outline"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button></div>}
           </div>
         </section>
@@ -442,12 +443,12 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
               {block.title && <h2 id={titleId} className="text-center text-3xl tracking-[-0.03em] text-balance sm:text-4xl">{block.title}</h2>}
               {block.text && <p className="text-paper/70 mx-auto mt-4 max-w-2xl text-center leading-7 text-pretty">{block.text}</p>}
             </div>
-            <ol className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <ol className="cms-stagger mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {block.items.map((item, i) => {
                 const Icon = ICONS[item.icon];
-                return <li key={i} className="cms-reveal relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] p-6 transition-colors duration-200 [@media(hover:hover)]:hover:border-brass/40 [@media(hover:hover)]:hover:bg-white/[0.06]">
+                return <li key={i} className="cms-icon-host cms-reveal relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] p-6 transition-colors duration-200 [@media(hover:hover)]:hover:border-brass/40 [@media(hover:hover)]:hover:bg-white/[0.06]">
                   <span className="text-brass/10 pointer-events-none absolute -right-2 -bottom-6 font-serif text-8xl leading-none font-bold tabular-nums select-none" aria-hidden>{i + 1}</span>
-                  <div className="flex items-center justify-between"><span className="text-brass text-xs font-semibold tracking-[0.2em]">ÉTAPE {String(i + 1).padStart(2, "0")}</span><span className="bg-brass/10 text-brass grid size-9 place-items-center rounded-lg"><Icon className="size-4" aria-hidden /></span></div>
+                  <div className="flex items-center justify-between"><span className="text-brass text-xs font-semibold tracking-[0.2em]">ÉTAPE {String(i + 1).padStart(2, "0")}</span><span className="cms-icon bg-brass/10 text-brass grid size-9 place-items-center rounded-lg"><Icon className="size-4" aria-hidden /></span></div>
                   <h3 className="relative mt-5 font-sans text-lg font-semibold">{item.title}</h3>
                   {item.text && <p className="text-paper/70 relative mt-2 text-sm leading-6">{item.text}</p>}
                 </li>;
@@ -462,11 +463,11 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
         <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="bg-linen scroll-mt-20 py-16 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <SectionHead id={titleId} title={block.title} text={block.text} />
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="cms-stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {block.items.map((item, i) => {
                 const Icon = ICONS[item.icon];
                 return <li key={i} className="surface-panel cms-lift cms-reveal h-full p-6 sm:p-7">
-                  <span className="grid size-11 place-items-center rounded-xl bg-ink text-brass shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--brass)_30%,transparent)]"><Icon className="size-5" aria-hidden /></span>
+                  <span className="cms-icon grid size-11 place-items-center rounded-xl bg-ink text-brass shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--brass)_30%,transparent)]"><Icon className="size-5" aria-hidden /></span>
                   <h3 className="mt-4 font-sans text-lg font-semibold">{item.title}</h3>
                   {item.text && <p className="text-muted-foreground mt-2 text-sm leading-6">{item.text}</p>}
                 </li>;
@@ -521,10 +522,10 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
         <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="bg-linen scroll-mt-20 py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <SectionHead id={titleId} title={block.title} />
-            <ul className="grid gap-5 md:grid-cols-3">
+            <ul className="cms-stagger grid gap-5 md:grid-cols-3">
               {items.map((t) => (
                 <li key={t.id}>
-                  <figure className="surface-panel cms-lift cms-reveal relative flex h-full flex-col p-6 sm:p-7">
+                  <figure className="surface-panel cms-lift relative flex h-full flex-col p-6 sm:p-7">
                     <Quote className="text-brass/25 absolute top-5 right-5 size-10" aria-hidden />
                     {t.rating && <p className="text-brass-deep flex gap-0.5" role="img" aria-label={`Note : ${t.rating} sur 5`}>{Array.from({ length: 5 }, (_, k) => <Star key={k} className={cn("size-4", k < t.rating! && "fill-current")} aria-hidden />)}</p>}
                     <blockquote className="mt-4 flex-1 text-[1.05rem] leading-relaxed text-pretty">{t.quote}</blockquote>
@@ -547,7 +548,7 @@ export function FaqList({ items }: { items: { id: string; question: string; answ
   return (
     <div className="surface-panel divide-y">
       {items.map((q) => (
-        <details key={q.id} className="group px-5 py-4">
+        <details key={q.id} className="cms-faq group px-5 py-4">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 font-medium">
             {q.question}
             <span className="text-brass-deep text-xl transition-transform duration-200 ease-out group-open:rotate-45" aria-hidden>+</span>
