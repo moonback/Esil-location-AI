@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
-import type { EricToolName } from "@/lib/eric/config";
+import { ERIC_ADMIN_PAGES, type EricAdminPage, type EricToolName } from "@/lib/eric/config";
 import { findGuide } from "@/lib/eric/guides";
 import { categoryTree } from "@/lib/categories";
 import { plainText } from "@/lib/seo/audit";
@@ -16,6 +16,7 @@ const argsSchemas = {
   fiche_produit: z.object({ slug: z.string().trim().min(1).max(160) }),
   lister_categories: z.object({}),
   naviguer_site: z.object({ destination: z.enum(["accueil","catalogue","categories","categorie","contact","produit"]), slug: z.string().trim().min(1).max(160).optional() }),
+  naviguer_backoffice: z.object({ section: z.enum(Object.keys(ERIC_ADMIN_PAGES) as [EricAdminPage, ...EricAdminPage[]]), reference: z.string().trim().min(1).max(160).optional() }),
   disponibilite: z.object({ slug: z.string().trim().min(1).max(160), debut: isoDate, fin: isoDate }),
   resume_tableau_de_bord: z.object({}),
   guide_admin: z.object({ sujet: z.string().trim().max(120).optional() }),
@@ -156,6 +157,23 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
       const navigateTo = routes[args.destination!];
       if (!navigateTo) return { erreur: "Cette destination n'est pas autorisée." };
       return { destination: args.destination, navigateTo, message: "Ouverture de la page demandée." };
+    }
+    case "naviguer_backoffice": {
+      const section = args.section as EricAdminPage;
+      const base = ERIC_ADMIN_PAGES[section];
+      if (!args.reference) return { section, navigateTo: base, message: "Ouverture de la section demandée." };
+      const ref = args.reference;
+      const lookup = section === "demandes" ? db.from("quote_requests").select("id").eq("request_number", ref)
+        : section === "devis" ? db.from("quotes").select("id").eq("quote_number", ref)
+        : section === "locations" ? db.from("rentals").select("id").eq("rental_number", ref)
+        : section === "produits" ? db.from("products").select("id").eq("slug", ref)
+        : section === "pages" || section === "blog" ? db.from("pages").select("id").eq("slug", ref).eq("kind", section === "blog" ? "post" : "page")
+        : null;
+      if (!lookup) return { erreur: "Cette section ne s'ouvre pas sur une fiche : rappelle l'outil sans référence." };
+      const { data, error } = await lookup.maybeSingle();
+      if (error || !data) return { erreur: `Référence « ${ref} » introuvable dans ${section}.` };
+      const detailBase = section === "blog" ? ERIC_ADMIN_PAGES.pages : base;
+      return { section, reference: ref, navigateTo: `${detailBase}/${data.id}`, message: `Ouverture de la fiche ${ref}.` };
     }
     case "disponibilite": {
       if(args.fin!<args.debut!)return {erreur:"La date de fin précède la date de début."};

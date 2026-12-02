@@ -2,6 +2,15 @@ import type { FunctionDeclaration } from "@google/genai";
 
 const defineTool = (label: string, declaration: FunctionDeclaration) => ({ label, declaration });
 
+/** Back-office sections Eric may open; keep in step with the admin sidebar. */
+export const ERIC_ADMIN_PAGES = {
+  tableau_de_bord: "/admin", produits: "/admin/produits", nouveau_produit: "/admin/produits/nouveau", categories: "/admin/categories",
+  demandes: "/admin/demandes", devis: "/admin/devis", locations: "/admin/locations", clients: "/admin/clients", messages: "/admin/messages",
+  pages: "/admin/pages", navigation: "/admin/navigation", blog: "/admin/blog", seo: "/admin/seo", medias: "/admin/medias",
+  faq: "/admin/faq", temoignages: "/admin/temoignages", assistant: "/admin/assistant", apparence: "/admin/apparence", parametres: "/admin/parametres",
+} as const;
+export type EricAdminPage = keyof typeof ERIC_ADMIN_PAGES;
+
 export const ERIC_TOOLS = {
   chercher_produit: defineTool("Chercher un produit", {
     name: "chercher_produit",
@@ -34,6 +43,11 @@ export const ERIC_TOOLS = {
     name: "naviguer_site",
     description: "Ouvre une page publique ESIL-LOCATION ou une fiche produit active. Pour une fiche produit, fournis son slug.",
     parametersJsonSchema: { type: "object", properties: { destination: { type: "string", enum: ["accueil","catalogue","categories","categorie","contact","produit"] }, slug: { type: "string" } }, required: ["destination"] },
+  }),
+  naviguer_backoffice: defineTool("Naviguer dans le back-office", {
+    name: "naviguer_backoffice",
+    description: "Ouvre une section du back-office. Avec une référence, ouvre directement la fiche : numéro DEM-… pour demandes, DEV-… pour devis, LOC-… pour locations, slug pour produits, pages ou blog. Les autres sections s'ouvrent sans référence.",
+    parametersJsonSchema: { type: "object", properties: { section: { type: "string", enum: Object.keys(ERIC_ADMIN_PAGES) }, reference: { type: "string" } }, required: ["section"] },
   }),
   disponibilite: defineTool("Vérifier une disponibilité", {
     name: "disponibilite",
@@ -107,7 +121,7 @@ export const ERIC_TOOL_GROUPS = {
   catalogue: { label: "Catalogue et stock", tools: ["chercher_produit","lister_produits","fiche_produit","lister_categories","naviguer_site","disponibilite","historique_stock"] },
   commercial: { label: "Commercial", tools: ["rechercher_demande","rechercher_devis","preparer_devis_brouillon"] },
   locations: { label: "Locations et planning", tools: ["rechercher_location","planning_locations","proposer_confirmation_location"] },
-  administration: { label: "Administration et pilotage", tools: ["resume_tableau_de_bord","resume_activite"] },
+  administration: { label: "Administration et pilotage", tools: ["naviguer_backoffice","resume_tableau_de_bord","resume_activite"] },
   contenu: { label: "CMS et SEO", tools: ["rechercher_page","etat_seo"] },
   support: { label: "Documentation et support", tools: ["guide_admin"] },
 } as const satisfies Record<string, { label: string; tools: readonly EricToolName[] }>;

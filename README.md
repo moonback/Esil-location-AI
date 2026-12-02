@@ -311,6 +311,7 @@ Les outils sont organisés par catégories et leur accès peut être configuré 
 
 - **Catalogue** : `chercher_produit`, `lister_produits` (catalogue complet, paginé), `fiche_produit`, `disponibilite`.
 - **Navigation du site** : `lister_categories` pour présenter les catégories actives et `naviguer_site` pour ouvrir une page, une catégorie ou une fiche produit active. `fiche_produit` fournit également la destination de navigation.
+- **Navigation du back-office** : `naviguer_backoffice` ouvre n'importe quelle section de l'administration, ou directement une fiche à partir de sa référence (`DEM-…`, `DEV-…`, `LOC-…`, ou slug pour produits, pages et articles). Les sections autorisées sont listées dans `ERIC_ADMIN_PAGES` (`src/lib/eric/config.ts`) et doivent suivre la barre latérale. Migration : `20261202000001_eric_admin_navigation.sql`.
 - **Administration** : `resume_tableau_de_bord`, `guide_admin`, `etat_seo`.
 - **Demandes et devis** : `rechercher_demande`, `rechercher_devis`.
 - **Locations et stocks** : `rechercher_location`, `planning_locations`, `historique_stock`.
