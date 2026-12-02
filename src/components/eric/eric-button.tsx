@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Headset, Loader2, Mic, MicOff, PhoneOff, RotateCcw, X } from "lucide-react";
+import { Headset, Loader2, Mic, MicOff, Minus, PhoneOff, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useEricSession, type EricStatus } from "@/components/eric/use-live-session";
@@ -41,18 +41,21 @@ export function EricButton({ showOnSite = false }: { showOnSite?: boolean }) {
     else if (wasOpenRef.current) launcherRef.current?.focus();
   }, [open]);
 
-  const hangUp = eric.stop;
   useEffect(() => {
     if (!open) return;
     panelRef.current?.focus();
+    // Escape only minimises: the call keeps running while the admin browses.
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      hangUp();
-      setOpen(false);
+      if (event.key === "Escape") setOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, hangUp]);
+  }, [open]);
+
+  // A call that fails while minimised must not fail silently.
+  useEffect(() => {
+    if (eric.status === "error") setOpen(true);
+  }, [eric.status]);
 
   useEffect(() => {
     transcriptRef.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
@@ -68,13 +71,17 @@ export function EricButton({ showOnSite = false }: { showOnSite?: boolean }) {
         type="button"
         onClick={() => {
           setOpen(true);
-          void eric.start();
+          if (!active) void eric.start();
         }}
-        className={cn(side, "bg-ink text-paper hover:bg-ink/90 focus-visible:ring-brass fixed bottom-4 z-40 flex h-12 items-center gap-2 rounded-full px-4 text-sm font-medium shadow-lg transition-[background-color,transform] duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none motion-reduce:transition-none")}
-        aria-label="Appeler Eric, le technicien vocal"
+        className={cn(side, "bg-ink text-paper [@media(hover:hover)]:hover:bg-ink/90 focus-visible:ring-brass fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-40 flex h-12 items-center gap-2 rounded-full px-4 text-sm font-medium shadow-lg transition-[background-color,transform] duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none motion-reduce:transition-none")}
+        aria-label={active ? "Afficher l'appel en cours avec Eric" : "Appeler Eric, le technicien vocal"}
       >
-        <Headset className="text-brass size-5" aria-hidden />
+        <span className="relative">
+          <Headset className="text-brass size-5" aria-hidden />
+          {active ? <span className="border-ink absolute -right-1 -bottom-1 size-2.5 rounded-full border-2 bg-emerald-500 motion-safe:animate-pulse" aria-hidden /> : null}
+        </span>
         Eric
+        {active && eric.remaining !== null ? <span className={cn("text-paper/70 tabular-nums", eric.remaining <= 60 && "text-amber-300")}>{clock(eric.remaining)}</span> : null}
       </button>
     );
   }
@@ -86,7 +93,7 @@ export function EricButton({ showOnSite = false }: { showOnSite?: boolean }) {
       aria-modal="false"
       aria-labelledby="eric-title"
       tabIndex={-1}
-      className={cn(isAdmin ? "sm:right-4" : "sm:left-4", "fixed inset-x-0 bottom-0 z-40 flex max-h-[80vh] flex-col rounded-t-2xl border bg-white shadow-2xl outline-none sm:inset-x-auto sm:bottom-4 sm:w-96 sm:rounded-2xl")}
+      className={cn(isAdmin ? "sm:right-4" : "sm:left-4", "fixed inset-x-0 bottom-0 z-40 flex max-h-[80dvh] flex-col rounded-t-2xl border bg-white shadow-2xl outline-none sm:inset-x-auto sm:bottom-4 sm:w-96 sm:rounded-2xl")}
     >
       <div className="flex items-center gap-3 border-b px-4 py-3">
         <span className={cn("bg-ink relative flex size-10 shrink-0 items-center justify-center rounded-full", eric.status === "speaking" && "ring-brass ring-4 ring-offset-2 transition-shadow")}>
@@ -101,15 +108,13 @@ export function EricButton({ showOnSite = false }: { showOnSite?: boolean }) {
             {eric.remaining !== null ? <span className={cn("tabular-nums", eric.remaining <= 60 && "font-semibold text-amber-800")}> · {clock(eric.remaining)}</span> : null}
           </p>
         </div>
-        <Button type="button" variant="ghost" size="icon" onClick={close} aria-label="Fermer et raccrocher"><X /></Button>
+        {active ? <Button type="button" variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="Réduire (l'appel continue)"><Minus /></Button> : null}
+        <Button type="button" variant="ghost" size="icon" onClick={close} aria-label={active ? "Fermer et raccrocher" : "Fermer"}><X /></Button>
       </div>
 
       <div className="min-h-24 flex-1 overflow-y-auto px-4 py-3 text-sm">
         {eric.error ? (
-          <div className="space-y-3">
-            <p className="text-red-700">{eric.error}</p>
-            <Button type="button" size="sm" onClick={() => void eric.start()}><RotateCcw /> Réessayer</Button>
-          </div>
+          <p className="text-red-700">{eric.error}</p>
         ) : eric.showTranscript && eric.lines.length ? (
           <ol ref={transcriptRef} className="space-y-2" aria-label="Transcription de la conversation">
             {eric.lines.map((line, index) => (
@@ -130,7 +135,7 @@ export function EricButton({ showOnSite = false }: { showOnSite?: boolean }) {
         )}
       </div>
 
-      <div className="flex items-center gap-2 border-t px-4 py-3">
+      <div className="flex items-center gap-2 border-t px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:pb-3">
         {active ? (
           <>
             <Button type="button" variant="outline" size="sm" onClick={eric.toggleMute} aria-pressed={eric.muted} disabled={eric.status === "connecting"}>
@@ -140,7 +145,7 @@ export function EricButton({ showOnSite = false }: { showOnSite?: boolean }) {
           </>
         ) : (
           <>
-            <Button type="button" size="sm" onClick={() => void eric.start()}><Headset /> Rappeler Eric</Button>
+            <Button type="button" size="sm" onClick={() => void eric.start()}>{eric.error ? <><RotateCcw /> Réessayer</> : <><Headset /> Rappeler Eric</>}</Button>
             <Button type="button" variant="ghost" size="sm" className="ml-auto" onClick={close}>Fermer</Button>
           </>
         )}
