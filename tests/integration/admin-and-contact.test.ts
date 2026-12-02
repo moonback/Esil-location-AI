@@ -50,7 +50,8 @@ describe("save_quote", () => {
     ];
     expect((await admin.rpc("save_quote", { p_quote_id: quote.id, p_header: header, p_lines: lines })).error).toBeNull();
     const { data } = await admin.from("quotes").select("subtotal_cents, total_cents, conditions, quote_items_pricing(label, sort_order)").eq("id", quote.id).single();
-    expect(data).toMatchObject({ subtotal_cents: 7000, total_cents: 7000 + 1500 - 500, conditions: "Acompte 30 %" });
+    // Table: 2 days billed 1.5 on the default grid (migration 029) → 3000; Installation: 3000.
+    expect(data).toMatchObject({ subtotal_cents: 6000, total_cents: 6000 + 1500 - 500, conditions: "Acompte 30 %" });
     expect(data!.quote_items_pricing.sort((a, b) => a.sort_order - b.sort_order).map((l) => l.label)).toEqual(["Table", "Installation"]);
   });
 
