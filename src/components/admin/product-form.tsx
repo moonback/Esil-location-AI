@@ -64,7 +64,7 @@ export function ProductForm({ id, defaults, categories }: { id: string | null; d
           </select>
         </Field>
         <div className="grid grid-cols-2 gap-4">
-          <Field label="Prix par jour (€)" error={e.daily_price_cents?.message}>
+          <Field label="Prix TTC (€)" hint="Par jour, ou par week-end si « Prix au week-end » est coché." error={e.daily_price_cents?.message}>
             <Input
               inputMode="decimal"
               value={price}
@@ -111,6 +111,7 @@ export function ProductForm({ id, defaults, categories }: { id: string | null; d
         <label className="flex items-center gap-2"><input type="checkbox" className="accent-[var(--brass)] size-4" {...form.register("is_active")} /> Visible dans le catalogue</label>
         <label className="flex items-center gap-2"><input type="checkbox" className="accent-[var(--brass)] size-4" {...form.register("is_featured")} /> Produit populaire (mis en avant)</label>
         <label className="flex items-center gap-2"><input type="checkbox" className="accent-[var(--brass)] size-4" {...form.register("degressive_pricing")} /> Tarif dégressif selon la durée</label>
+        <label className="flex items-center gap-2"><input type="checkbox" className="accent-[var(--brass)] size-4" {...form.register("weekend_pricing")} /> Prix au week-end (forfait du vendredi au lundi)</label>
       </div>
 
       <div className="sticky bottom-3 z-10 flex flex-wrap gap-3 rounded-2xl border border-[#e9e4da] bg-[#fffefa]/95 p-3 shadow-[0_8px_28px_rgba(27,24,18,0.1)] backdrop-blur sm:bottom-4 sm:p-4">

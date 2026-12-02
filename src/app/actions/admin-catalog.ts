@@ -381,7 +381,7 @@ export type CsvImportReport = { created: number; updated: number; categoriesCrea
 const MAX_CSV = 5 * 1024 * 1024;
 const MAX_ROWS = 2000;
 const IMAGE_BUDGET_MS = 240_000; // stays under the page's maxDuration (300 s)
-const csvProductSchema = productSchema.omit({ short_description: true, is_featured: true, degressive_pricing: true });
+const csvProductSchema = productSchema.omit({ short_description: true, is_featured: true, degressive_pricing: true, weekend_pricing: true });
 
 /** Downloads a product photo from the old site. shortcut: hostnames are not resolved, so a public name pointing at a private IP is not blocked; admin-only input. */
 async function downloadImage(src: string) {

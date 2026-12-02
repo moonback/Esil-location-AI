@@ -53,6 +53,7 @@ export default async function EditProductPage({ params }: PageProps<"/admin/prod
               is_active: product.is_active,
               is_featured: product.is_featured,
               degressive_pricing: product.degressive_pricing ?? true, // column missing until migration 030
+              weekend_pricing: product.weekend_pricing ?? false, // column missing until migration 042
             }}
           />
         </Panel>

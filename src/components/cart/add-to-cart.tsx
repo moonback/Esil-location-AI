@@ -6,7 +6,7 @@ import { FileText, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { availabilityError, freeUnits } from "@/lib/availability";
-import { durationDiscountLabel, formatEuros, lineBilledDays, lineTotalCents } from "@/lib/pricing";
+import { durationDiscountLabel, formatEuros, lineBilledDays, lineTotalCents, isWeekendPeriod } from "@/lib/pricing";
 import { useDurationGrid } from "./duration-grid";
 import { QuantityInput } from "./quantity-input";
 import { useAvailability } from "./use-availability";
@@ -19,7 +19,7 @@ export function AddToCart({ product }: Props) {
   const router = useRouter();
   const cart = useCart();
   const grid = useDurationGrid();
-  const billed = cart.days ? lineBilledDays(cart.days, grid, product.degressive) : null;
+  const billed = cart.days ? lineBilledDays(cart.days, grid, product.degressive, product.weekend) : null;
   const [quantity, setQuantity] = useState(1);
   const availability = useAvailability([product.productId], cart.startDate, cart.endDate, cart.days !== null);
   const available = freeUnits(availability, product.productId);
@@ -31,7 +31,7 @@ export function AddToCart({ product }: Props) {
     ? lineTotalCents(quantity, product.dailyPriceCents, billed)
     : null;
   const fullPrice = cart.days
-    ? lineTotalCents(quantity, product.dailyPriceCents, cart.days)
+    ? product.weekend ? estimate : lineTotalCents(quantity, product.dailyPriceCents, cart.days)
     : null;
   const saving = fullPrice !== null && estimate !== null ? Math.max(0, fullPrice - estimate) : 0;
   const discount = cart.days && billed !== null ? durationDiscountLabel(cart.days, billed) : null;
@@ -80,7 +80,9 @@ export function AddToCart({ product }: Props) {
           <h2 className="text-sm font-semibold">Estimation de votre location</h2>
           <dl className="mt-3 space-y-2 text-sm">
             <div className="flex justify-between gap-3">
-              <dt className="text-muted-foreground">Prix catalogue ({quantity} × {cart.days} jours)</dt>
+              <dt className="text-muted-foreground">
+                {product.weekend ? `Forfait week-end (${quantity} × 1)` : `Prix catalogue (${quantity} × ${cart.days} jours)`}
+              </dt>
               <dd className="whitespace-nowrap">{formatEuros(fullPrice ?? 0)}</dd>
             </div>
             {discount && saving > 0 && (
@@ -97,6 +99,9 @@ export function AddToCart({ product }: Props) {
               <dd className="whitespace-nowrap">{formatEuros(estimate)}</dd>
             </div>
           </dl>
+          {product.weekend && !isWeekendPeriod(cart.startDate, cart.endDate) && (
+            <p className="mt-2 text-xs text-[#806126]">Tarif week-end valable du vendredi au lundi (retour du matériel). En semaine, le tarif est établi sur devis.</p>
+          )}
           <p className="text-muted-foreground mt-2 text-xs">Hors livraison et services complémentaires. Le montant définitif sera confirmé dans votre devis.</p>
         </div>
       )}

@@ -16,7 +16,7 @@ import type { QuoteInput } from "@/lib/validation";
 type Line = { key: string; product_id: string | null; label: string; quantity: string; price: string; days: string; billed?: number };
 type Initial = Omit<QuoteInput, "lines"> & { lines: (QuoteInput["lines"][number] & { billed_days?: number | null })[] };
 // shortcut: only active products are listed, so a line of an inactive non-degressive product previews with the grid; the saved total (DB trigger) is right.
-type Product = { id: string; name: string; daily_price_cents: number; degressive_pricing?: boolean };
+type Product = { id: string; name: string; daily_price_cents: number; degressive_pricing?: boolean; weekend_pricing?: boolean };
 
 const toInt = (v: string) => (/^\d+$/.test(v.trim()) ? Number(v) : NaN);
 
@@ -47,6 +47,7 @@ export function QuoteEditor({ quoteId, initial, products, editable, grid, locked
   );
   const [picker, setPicker] = useState("");
   const degressive = (productId: string | null) => products.find((x) => x.id === productId)?.degressive_pricing !== false;
+  const weekend = (productId: string | null) => products.find((x) => x.id === productId)?.weekend_pricing === true;
   const periodDays = rentalDays(header.start_date, header.end_date) ?? 1;
 
   const parsedLines = lines.map((l) => ({
@@ -73,7 +74,7 @@ export function QuoteEditor({ quoteId, initial, products, editable, grid, locked
     [payload.delivery_fee_cents, payload.discount_cents, payload.extra_fees_cents].every(Number.isFinite);
   const totals = valid
     ? quoteTotals({
-        lines: parsedLines.map((l, i) => ({ quantity: l.quantity, unitPriceCents: l.unit_price_cents, days: l.days, billed: lines[i].billed, degressive: degressive(l.product_id) })),
+        lines: parsedLines.map((l, i) => ({ quantity: l.quantity, unitPriceCents: l.unit_price_cents, days: l.days, billed: lines[i].billed, degressive: degressive(l.product_id), weekend: weekend(l.product_id) })),
         deliveryFeeCents: payload.delivery_fee_cents,
         extraFeesCents: payload.extra_fees_cents,
         discountCents: payload.discount_cents,
@@ -136,7 +137,7 @@ export function QuoteEditor({ quoteId, initial, products, editable, grid, locked
           <tbody>
             {lines.map((l, i) => {
               const p = parsedLines[i];
-              const billed = l.billed ?? (p.days > 0 ? lineBilledDays(p.days, grid, degressive(p.product_id)) : NaN);
+              const billed = l.billed ?? (p.days > 0 ? lineBilledDays(p.days, grid, degressive(p.product_id), weekend(p.product_id)) : NaN);
               const lineTotal = lineTotalCents(p.quantity, p.unit_price_cents, billed);
               return (
                 <tr key={l.key} className="border-b">
@@ -161,7 +162,7 @@ export function QuoteEditor({ quoteId, initial, products, editable, grid, locked
           <Label htmlFor="q-product">Ajouter un produit du catalogue</Label>
           <select id="q-product" value={picker} onChange={(e) => setPicker(e.target.value)} className={field}>
             <option value="">Choisir un produit…</option>
-            {products.map((p) => <option key={p.id} value={p.id}>{p.name} — {formatEuros(p.daily_price_cents)}/j</option>)}
+            {products.map((p) => <option key={p.id} value={p.id}>{p.name} — {formatEuros(p.daily_price_cents)}{p.weekend_pricing ? "/week-end" : "/j"}</option>)}
           </select>
         </div>
         <Button type="button" variant="outline" onClick={addProduct} disabled={!picker}><Plus /> Ajouter</Button>

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight, ImageOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { CatalogProduct } from "@/lib/data/catalog";
-import { formatEuros } from "@/lib/pricing";
+import { formatEuros, priceUnit } from "@/lib/pricing";
 import { QuickAdd } from "./quick-add";
 
 export function ProductCard({ product, priority = false }: { product: CatalogProduct; priority?: boolean }) {
@@ -44,7 +44,7 @@ export function ProductCard({ product, priority = false }: { product: CatalogPro
         </h3>
         <div className="mt-1 flex items-baseline gap-1.5">
           <span className="text-[1.08rem] font-semibold tracking-[-0.025em] text-[#806126]">{formatEuros(product.daily_price_cents)}</span>
-          <span className="text-xs text-[#8a847a]">TTC / jour</span>
+          <span className="text-xs text-[#8a847a]">{priceUnit(product.weekend_pricing)}</span>
         </div>
         <p className="flex items-center gap-2 text-xs text-[#777166]">
           <span className={product.stock_quantity > 0 ? "size-1.5 rounded-full bg-emerald-600" : "size-1.5 rounded-full bg-[#b49a68]"} />
@@ -60,6 +60,7 @@ export function ProductCard({ product, priority = false }: { product: CatalogPro
               dailyPriceCents: product.daily_price_cents,
               stock: product.stock_quantity,
               degressive: product.degressive_pricing ?? true,
+              weekend: product.weekend_pricing ?? false,
             }}
           />
           <Button asChild variant="outline" size="sm" className="rounded-full border-[#ded7ca] px-4 text-xs hover:border-[#bda36d] hover:bg-[#f7f3e9]">

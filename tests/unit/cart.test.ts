@@ -52,8 +52,8 @@ describe("cart store", () => {
     const { cartActions } = await freshStore();
     cartActions.add(item("a", 5, 1000), 4);
     cartActions.add(item("gone", 5), 1);
-    cartActions.refresh(new Map([["a", { dailyPriceCents: 1500, stock: 2, name: "Produit A", degressive: false }]]));
-    expect(saved().items).toEqual([expect.objectContaining({ productId: "a", dailyPriceCents: 1500, quantity: 2, stock: 2, degressive: false })]);
+    cartActions.refresh(new Map([["a", { dailyPriceCents: 1500, stock: 2, name: "Produit A", degressive: false, weekend: true }]]));
+    expect(saved().items).toEqual([expect.objectContaining({ productId: "a", dailyPriceCents: 1500, quantity: 2, stock: 2, degressive: false, weekend: true })]);
   });
 
   it("remembers delivery or pickup, and defaults to delivery", async () => {

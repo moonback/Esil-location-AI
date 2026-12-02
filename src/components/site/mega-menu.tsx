@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { NavItem } from "@/lib/data/navigation";
-import { formatEuros } from "@/lib/pricing";
+import { formatEuros, priceUnit } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 
 export const hasPanel = (item: NavItem) => item.columns.length > 0 || item.featured.length > 0 || !!item.promo;
@@ -78,7 +78,7 @@ export function MegaMenu({ items }: { items: NavItem[] }) {
                             <span className="line-clamp-2 text-sm leading-snug font-semibold tracking-[-0.01em] text-[#211f1a] transition-colors group-hover:text-[#806126]">{p.name}</span>
                             <span className="mt-1.5 flex items-baseline gap-1">
                               <span className="text-sm font-semibold text-[#806126]">{formatEuros(p.dailyPriceCents)}</span>
-                              <span className="text-[0.7rem] text-[#8a847a]">TTC / jour</span>
+                              <span className="text-[0.7rem] text-[#8a847a]">{priceUnit(p.weekend)}</span>
                             </span>
                           </span>
                         </Link>

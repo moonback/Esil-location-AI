@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { availabilityError, freeUnits } from "@/lib/availability";
-import { durationDiscountLabel, formatEuros } from "@/lib/pricing";
+import { durationDiscountLabel, formatEuros, priceUnit, isWeekendPeriod } from "@/lib/pricing";
 
 export function CartView() {
   const cart = useCart();
@@ -37,7 +37,7 @@ export function CartView() {
     if (!idsKey) return;
     getCartProducts(idsKey.split(",")).then((rows) => {
       cartActions.refresh(
-        new Map(rows.map((r) => [r.id, { dailyPriceCents: r.daily_price_cents, stock: r.stock_quantity, name: r.name, degressive: r.degressive_pricing ?? true }])),
+        new Map(rows.map((r) => [r.id, { dailyPriceCents: r.daily_price_cents, stock: r.stock_quantity, name: r.name, degressive: r.degressive_pricing ?? true, weekend: r.weekend_pricing ?? false }])),
       );
     });
   }, [idsKey]);
@@ -112,7 +112,10 @@ export function CartView() {
                   <h3 className="text-[1.05rem] leading-snug sm:text-lg">
                     <Link href={`/produits/${item.slug}`} className="hover:text-brass-deep transition-colors">{item.name}</Link>
                   </h3>
-                  <p className="text-sm"><span className="text-brass-deep font-semibold">{formatEuros(item.dailyPriceCents)}</span><span className="text-muted-foreground"> TTC / jour</span></p>
+                  <p className="text-sm"><span className="text-brass-deep font-semibold">{formatEuros(item.dailyPriceCents)}</span><span className="text-muted-foreground"> {priceUnit(item.weekend)}</span></p>
+                  {item.weekend && cart.days !== null && !isWeekendPeriod(cart.startDate, cart.endDate) && (
+                    <p className="text-xs text-[#806126]">Tarif week-end valable du vendredi au lundi : en semaine, tarif établi sur devis.</p>
+                  )}
                   {free === null && availability && !availability.loading && availability.ok && (
                     <p className="text-muted-foreground text-xs">Disponibilité à confirmer par notre équipe.</p>
                   )}
@@ -135,7 +138,7 @@ export function CartView() {
                   {showLineTotal && (
                     <p className="text-right font-semibold tabular-nums">
                       {formatEuros(cart.itemTotalCents(item))}
-                      <span className="text-muted-foreground text-sm font-normal">{cart.days ? " TTC" : " / jour"}</span>
+                      <span className="text-muted-foreground text-sm font-normal">{cart.days ? " TTC" : item.weekend ? " / week-end" : " / jour"}</span>
                     </p>
                   )}
                   <Button
@@ -175,7 +178,7 @@ export function CartView() {
             </div>
           )}
           <div className="flex justify-between">
-            <dt className="text-muted-foreground">Total TTC par jour</dt>
+            <dt className="text-muted-foreground">{cart.items.some((i) => i.weekend) ? "Total TTC (jour / week-end)" : "Total TTC par jour"}</dt>
             <dd className="tabular-nums">{formatEuros(cart.dailyTotalCents)}</dd>
           </div>
           {discount && (

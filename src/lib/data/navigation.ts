@@ -12,7 +12,7 @@ export type NavItem = {
   label: string;
   href: string;
   columns: { title: string; links: NavLink[] }[];
-  featured: { id: string; name: string; href: string; imageUrl: string | null; dailyPriceCents: number }[];
+  featured: { id: string; name: string; href: string; imageUrl: string | null; dailyPriceCents: number; weekend: boolean }[];
   promo: { image: CmsImage; label: string; href: string } | null;
 };
 
@@ -45,7 +45,7 @@ export const getNavigation = cache(async () => {
       .filter((col) => col.links.length > 0),
     featured: item.featured_product_ids.flatMap((id) => {
       const p = products.find((x) => x.id === id);
-      return p ? [{ id: p.id, name: p.name, href: `/produits/${p.slug}`, imageUrl: p.product_images[0]?.url ?? null, dailyPriceCents: p.daily_price_cents }] : [];
+      return p ? [{ id: p.id, name: p.name, href: `/produits/${p.slug}`, imageUrl: p.product_images[0]?.url ?? null, dailyPriceCents: p.daily_price_cents, weekend: p.weekend_pricing ?? false }] : [];
     }),
     promo: item.promo,
   }));

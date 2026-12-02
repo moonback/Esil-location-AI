@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { DEPOT_PICKUP, frDate, logisticsDetails } from "@/lib/email/templates";
-import { durationDiscountLabel, formatEuros } from "@/lib/pricing";
+import { durationDiscountLabel, formatEuros, priceUnit } from "@/lib/pricing";
 import { joinAddress, quoteRequestFormSchema } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 
@@ -123,7 +123,7 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
               {cart.items.map((i) => (
                 <li key={i.productId} className="flex justify-between gap-4 py-3">
                   <span>{i.name} × {i.quantity}</span>
-                  <span className="text-muted-foreground">{formatEuros(i.dailyPriceCents)} TTC / jour</span>
+                  <span className="text-muted-foreground">{formatEuros(i.dailyPriceCents)} {priceUnit(i.weekend)}</span>
                 </li>
               ))}
             </ul>

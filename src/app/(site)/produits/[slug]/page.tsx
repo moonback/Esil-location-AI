@@ -11,7 +11,7 @@ import { Breadcrumbs } from "@/components/site/page-hero";
 import { getCategoryTree, getProductBySlug, getSimilarProducts } from "@/lib/data/catalog";
 import { categoryHref } from "@/lib/data/navigation";
 import { publicEnv } from "@/lib/env";
-import { formatEuros } from "@/lib/pricing";
+import { formatEuros, priceUnit } from "@/lib/pricing";
 import { sanitizeProductHtml } from "@/lib/sanitize-html";
 import { plainText } from "@/lib/seo/audit";
 import { siteOpenGraph } from "@/lib/seo/metadata";
@@ -29,7 +29,7 @@ const REASSURANCE = [
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const product = await getProductBySlug((await params).slug);
   if (!product) return { title: "Produit introuvable" };
-  const description = product.seo_description || plainText(product.short_description) || `Location ${product.name} à ${formatEuros(product.daily_price_cents)} par jour.`;
+  const description = product.seo_description || plainText(product.short_description) || `Location ${product.name} à ${formatEuros(product.daily_price_cents)} ${product.weekend_pricing ? "le week-end" : "par jour"}.`;
   const image = product.product_images[0];
   return {
     title: product.seo_title ? { absolute: product.seo_title } : `Location ${product.name}`,
@@ -72,7 +72,7 @@ export default async function ProductPage({ params }: { params: Params }) {
       url: productUrl,
       priceCurrency: "EUR",
       price,
-      priceSpecification: { "@type": "UnitPriceSpecification", price, priceCurrency: "EUR", referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitCode: "DAY" } },
+      priceSpecification: { "@type": "UnitPriceSpecification", price, priceCurrency: "EUR", referenceQuantity: product.weekend_pricing ? { "@type": "QuantitativeValue", value: 1, unitText: "week-end" } : { "@type": "QuantitativeValue", value: 1, unitCode: "DAY" } },
       // The page shows "Sur demande" (not "épuisé") at 0 stock: declare availability only when it is certain.
       availability: product.stock_quantity > 0 ? "https://schema.org/InStock" : undefined,
     },
@@ -102,7 +102,7 @@ export default async function ProductPage({ params }: { params: Params }) {
             {displayPrice ? (
               <>
                 <span className="text-brass-deep font-bold">{displayPrice}</span>
-                <span className="text-muted-foreground text-base"> TTC / jour</span>
+                <span className="text-muted-foreground text-base"> {priceUnit(product.weekend_pricing)}</span>
               </>
             ) : (
               <span className="text-brass-deep font-bold">Sur devis</span>
@@ -132,6 +132,7 @@ export default async function ProductPage({ params }: { params: Params }) {
                 dailyPriceCents: product.daily_price_cents,
                 stock: product.stock_quantity,
                 degressive: product.degressive_pricing ?? true,
+                weekend: product.weekend_pricing ?? false,
               }}
             />
             <CompareToggle slug={product.slug} name={product.name} />
@@ -160,7 +161,7 @@ export default async function ProductPage({ params }: { params: Params }) {
       </div>
 
       <ProductBundleBuilder product={product} products={similar} />
-      <StickyCta targetId="product-cta" price={displayPrice} />
+      <StickyCta targetId="product-cta" price={displayPrice} unit={priceUnit(product.weekend_pricing)} />
     </div>
   );
 }

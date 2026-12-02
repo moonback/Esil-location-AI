@@ -503,6 +503,19 @@ describe("duration pricing parity (SQL trigger vs src/lib/pricing.ts)", () => {
     expect(quote?.subtotal_cents).toBe(subtotal);
   });
 
+  it("bills a weekend product one flat rate on quote and request lines", async () => {
+    const weekend = await productWith(true, 15000);
+    await service.from("products").update({ weekend_pricing: true }).eq("id", weekend.id);
+    const quoteId = await draftQuote();
+    for (const days of [1, 3, 7]) {
+      const row = await addLine(quoteId, weekend.id, days, 2, 15000);
+      expect(Number(row.billed_days)).toBe(lineBilledDays(days, DEFAULT_GRID, true, true));
+      expect(row.line_total_cents).toBe(30000);
+    }
+    const request = await submitRequest(anonClient(), [{ product_id: weekend.id, quantity: 1 }], isoDate(80), isoDate(82));
+    expect(request.estimated_total_cents).toBe(estimateTotalCents([{ quantity: 1, dailyPriceCents: 15000, weekend: true }], 3, DEFAULT_GRID));
+  });
+
   it("applies the same rule to request lines", async () => {
     const flat = await productWith(false, 1000);
     const degressive = await productWith(true, 1000);

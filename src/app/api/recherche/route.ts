@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   const visible = tree.list.map((c) => c.id);
 
   const [products, pages] = await Promise.all([
-    db.from("products").select("name, slug, daily_price_cents, product_images(url, sort_order)").eq("is_active", true).in("category_id", visible).ilike("name", like).order("is_featured", { ascending: false }).order("name").limit(6),
+    db.from("products").select("name, slug, daily_price_cents, weekend_pricing, product_images(url, sort_order)").eq("is_active", true).in("category_id", visible).ilike("name", like).order("is_featured", { ascending: false }).order("name").limit(6),
     db.from("published_pages").select("kind, slug, content->>title").ilike("content->>title", like).neq("slug", HOME_SLUG).limit(4),
   ]);
 
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
       kind: "product" as const,
       label: p.name,
       href: `/produits/${p.slug}`,
-      detail: `${(p.daily_price_cents / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" })} TTC / jour`,
+      detail: `${(p.daily_price_cents / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" })} ${p.weekend_pricing ? "TTC / week-end" : "TTC / jour"}`,
       imageUrl: [...p.product_images].sort((a, b) => a.sort_order - b.sort_order)[0]?.url ?? null,
     })),
     ...(pages.data ?? []).map((p) => ({ kind: "page" as const, label: String(p.title ?? p.slug), href: p.kind === "post" ? `/blog/${p.slug}` : `/${p.slug}`, detail: p.kind === "post" ? "Article" : "Page" })),

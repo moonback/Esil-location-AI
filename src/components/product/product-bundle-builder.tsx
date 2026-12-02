@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { freeUnits } from "@/lib/availability";
 import { useAvailability } from "@/components/cart/use-availability";
-import { formatEuros, estimateTotalCents } from "@/lib/pricing";
+import { formatEuros, estimateTotalCents, priceUnit } from "@/lib/pricing";
 import { useDurationGrid } from "@/components/cart/duration-grid";
 import { cartActions, useCart } from "@/components/cart/use-cart";
 import type { CatalogProduct } from "@/lib/data/catalog";
@@ -38,6 +38,7 @@ export function ProductBundleBuilder({ product, products }: { product: CatalogPr
         quantity: 1,
         dailyPriceCents: item.daily_price_cents,
         degressive: item.degressive_pricing ?? true,
+        weekend: item.weekend_pricing ?? false,
       })), cart.days, grid)
     : null;
 
@@ -53,6 +54,7 @@ export function ProductBundleBuilder({ product, products }: { product: CatalogPr
         dailyPriceCents: item.daily_price_cents,
         stock: item.stock_quantity,
         degressive: item.degressive_pricing ?? true,
+        weekend: item.weekend_pricing ?? false,
       }, 1);
     }
     toast.success(`${selected.length} produit${selected.length > 1 ? "s" : ""} ajouté${selected.length > 1 ? "s" : ""} à votre sélection`);
@@ -106,7 +108,7 @@ export function ProductBundleBuilder({ product, products }: { product: CatalogPr
                 <label htmlFor={`bundle-${item.id}`} className="block cursor-pointer text-sm font-semibold leading-snug">{item.name}</label>
                 {isMainProduct && <span className="text-muted-foreground block text-[11px]">Produit principal</span>}
                 <span className="text-brass-deep mt-1 block text-sm font-semibold">
-                  {item.daily_price_cents > 0 ? `${formatEuros(item.daily_price_cents)} TTC / jour` : "Sur devis"}
+                  {item.daily_price_cents > 0 ? `${formatEuros(item.daily_price_cents)} ${priceUnit(item.weekend_pricing)}` : "Sur devis"}
                 </span>
                 <span className="text-muted-foreground mt-1 block text-xs">
                   {availability === null
@@ -143,7 +145,7 @@ export function ProductBundleBuilder({ product, products }: { product: CatalogPr
                   : formatEuros(estimate ?? dailyTotal)}
               {pricedProducts.length > 0 && (
                 <span className="text-muted-foreground ml-1 text-xs font-normal">
-                  {cart.days ? "TTC estimés pour la période" : "TTC / jour au tarif catalogue"}
+                  {cart.days ? "TTC estimés pour la période" : "TTC au tarif catalogue"}
                 </span>
               )}
             </p>

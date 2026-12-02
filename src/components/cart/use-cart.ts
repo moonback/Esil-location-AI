@@ -15,6 +15,8 @@ export type CartItem = {
   stock: number;
   /** false when the product's duration discount is turned off; missing = on (older carts). */
   degressive?: boolean;
+  /** true when the price is a flat weekend rate; missing = per day (older carts). */
+  weekend?: boolean;
 };
 
 export type DeliveryMode = "delivery" | "pickup";
@@ -131,7 +133,7 @@ export const cartActions = {
     commit({ ...current(), items: current().items.filter((i) => i.productId !== productId) });
   },
   /** Applies fresh prices/stock from the server and drops products that disappeared. */
-  refresh(fresh: Map<string, { dailyPriceCents: number; stock: number; name: string; degressive: boolean }>) {
+  refresh(fresh: Map<string, { dailyPriceCents: number; stock: number; name: string; degressive: boolean; weekend: boolean }>) {
     commit({
       ...current(),
       items: current().items
@@ -170,6 +172,6 @@ export function useCart() {
     dailyTotalCents: estimateTotalCents(cart.items, 1),
     /** Estimate of one line over the chosen period, or its daily price without dates. */
     itemTotalCents: (i: CartItem) =>
-      lineTotalCents(i.quantity, i.dailyPriceCents, days ? lineBilledDays(days, grid, i.degressive) : 1),
+      lineTotalCents(i.quantity, i.dailyPriceCents, days ? lineBilledDays(days, grid, i.degressive, i.weekend) : 1),
   };
 }

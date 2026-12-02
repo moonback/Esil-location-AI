@@ -177,6 +177,7 @@ export const productSchema = z.object({
   is_active: z.boolean(),
   is_featured: z.boolean(),
   degressive_pricing: z.boolean(),
+  weekend_pricing: z.boolean(),
 });
 
 // ------------------------------------------------------------------ admin: quotes

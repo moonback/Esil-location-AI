@@ -5,7 +5,7 @@ import { CalendarDays } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** Mobile-only bar that brings back the booking CTA once the real one has scrolled out above. */
-export function StickyCta({ targetId, price }: { targetId: string; price: string | null }) {
+export function StickyCta({ targetId, price, unit }: { targetId: string; price: string | null; unit: string }) {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -36,7 +36,7 @@ export function StickyCta({ targetId, price }: { targetId: string; price: string
       <div className="flex items-center gap-3">
         <p className="min-w-0 leading-tight">
           <span className="text-brass-deep block text-lg font-bold">{price ?? "Sur devis"}</span>
-          {price && <span className="text-muted-foreground text-xs">TTC / jour</span>}
+          {price && <span className="text-muted-foreground text-xs">{unit}</span>}
         </p>
         <button
           type="button"

@@ -41,9 +41,28 @@ export function billedDays(days: number, grid: DurationGrid = []): number {
   return (last + (days - c.length) * step) / 100;
 }
 
-/** Billed days of one line: products with the duration discount turned off pay every day. */
-export function lineBilledDays(days: number, grid: DurationGrid = [], degressive = true): number {
+/**
+ * A weekend-priced product's flat rate covers a period inside one weekend: from Friday (or Saturday/Sunday)
+ * to the following Monday at the latest. Any other period (weekdays, longer) is quoted by hand.
+ */
+export function isWeekendPeriod(start: string | null, end: string | null): boolean {
+  const s = start ? parseDate(start) : null;
+  const e = end ? parseDate(end) : null;
+  if (!s || !e || e < s) return false;
+  const dow = s.getDay(); // 0 = Sunday, 5 = Friday, 6 = Saturday
+  if (dow !== 5 && dow !== 6 && dow !== 0) return false;
+  return differenceInCalendarDays(e, s) <= (8 - dow) % 7; // days left until Monday
+}
+
+/** Billed days of one line: weekend products bill one flat rate, products without the duration discount every day. */
+export function lineBilledDays(days: number, grid: DurationGrid = [], degressive = true, weekend = false): number {
+  if (weekend) return 1;
   return degressive ? billedDays(days, grid) : days;
+}
+
+/** "TTC / jour" or "TTC / week-end". */
+export function priceUnit(weekend: boolean | null | undefined): string {
+  return weekend ? "TTC / week-end" : "TTC / jour";
 }
 
 /** Duration discount in whole percent, compared with paying every day in full. */
@@ -56,18 +75,18 @@ export function lineTotalCents(quantity: number, unitPriceCents: number, billed:
   return Math.round((quantity * unitPriceCents * Math.round(billed * 100)) / 100);
 }
 
-/** `degressive: false` = the product's duration discount is turned off (Admin › Produits). */
-export type EstimateLine = { quantity: number; dailyPriceCents: number; degressive?: boolean };
+/** `degressive: false` = duration discount off; `weekend` = flat weekend rate (Admin › Produits). */
+export type EstimateLine = { quantity: number; dailyPriceCents: number; degressive?: boolean; weekend?: boolean };
 
 export function estimateTotalCents(lines: EstimateLine[], days: number, grid: DurationGrid = []): number {
   return lines.reduce(
-    (sum, l) => sum + lineTotalCents(l.quantity, l.dailyPriceCents, lineBilledDays(days, grid, l.degressive)),
+    (sum, l) => sum + lineTotalCents(l.quantity, l.dailyPriceCents, lineBilledDays(days, grid, l.degressive, l.weekend)),
     0,
   );
 }
 
 /** `billed` overrides the grid (lines already stored with their billed days). */
-export type QuoteLine = { quantity: number; unitPriceCents: number; days: number; billed?: number; degressive?: boolean };
+export type QuoteLine = { quantity: number; unitPriceCents: number; days: number; billed?: number; degressive?: boolean; weekend?: boolean };
 
 /** Mirrors the `quote_before_write` trigger: total = subtotal + delivery + extra − discount. */
 export function quoteTotals(input: {
@@ -78,7 +97,7 @@ export function quoteTotals(input: {
   grid?: DurationGrid;
 }) {
   const subtotalCents = input.lines.reduce(
-    (sum, l) => sum + lineTotalCents(l.quantity, l.unitPriceCents, l.billed ?? lineBilledDays(l.days, input.grid, l.degressive)),
+    (sum, l) => sum + lineTotalCents(l.quantity, l.unitPriceCents, l.billed ?? lineBilledDays(l.days, input.grid, l.degressive, l.weekend)),
     0,
   );
   const totalCents =

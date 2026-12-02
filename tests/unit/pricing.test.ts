@@ -3,6 +3,7 @@ import {
   billedDays,
   daysCell,
   durationDiscountLabel,
+  isWeekendPeriod,
   durationDiscountPercent,
   estimateTotalCents,
   eurosToCents,
@@ -102,6 +103,29 @@ describe("lineBilledDays", () => {
     expect(lineBilledDays(7, GRID, false)).toBe(7);
     expect(lineBilledDays(30, GRID, false)).toBe(30);
     expect(lineBilledDays(1, GRID, false)).toBe(1);
+  });
+
+  it("bills a weekend product one flat rate whatever the length or degressivity", () => {
+    for (const days of [1, 3, 7]) {
+      expect(lineBilledDays(days, GRID, true, true)).toBe(1);
+      expect(lineBilledDays(days, GRID, false, true)).toBe(1);
+    }
+    // No fake duration discount: with or without the grid the weekend line costs the same.
+    const lines = [{ quantity: 2, dailyPriceCents: 15000, weekend: true }];
+    expect(estimateTotalCents(lines, 3, GRID)).toBe(30000);
+    expect(estimateTotalCents(lines, 3)).toBe(30000);
+  });
+
+  it("accepts the weekend rate only from Friday to the following Monday", () => {
+    // 2026-12-04 is a Friday.
+    expect(isWeekendPeriod("2026-12-04", "2026-12-07")).toBe(true); // Fri → Mon
+    expect(isWeekendPeriod("2026-12-05", "2026-12-06")).toBe(true); // Sat → Sun
+    expect(isWeekendPeriod("2026-12-06", "2026-12-07")).toBe(true); // Sun → Mon
+    expect(isWeekendPeriod("2026-12-04", "2026-12-08")).toBe(false); // returned Tuesday
+    expect(isWeekendPeriod("2026-12-03", "2026-12-07")).toBe(false); // picked up Thursday
+    expect(isWeekendPeriod("2026-12-01", "2026-12-02")).toBe(false); // weekdays
+    expect(isWeekendPeriod("2026-12-07", "2026-12-07")).toBe(false); // Monday only
+    expect(isWeekendPeriod(null, null)).toBe(false);
   });
 });
 

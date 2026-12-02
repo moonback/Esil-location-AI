@@ -6,7 +6,7 @@ import { MAX_COMPARE } from "@/lib/compare";
 import { PageHero } from "@/components/site/page-hero";
 import { Button } from "@/components/ui/button";
 import { getProductsBySlugs } from "@/lib/data/catalog";
-import { formatEuros } from "@/lib/pricing";
+import { formatEuros, priceUnit } from "@/lib/pricing";
 
 export const metadata: Metadata = { title: "Comparer des produits", robots: { index: false, follow: true } };
 
@@ -50,8 +50,8 @@ export default async function ComparePage({ searchParams }: PageProps<"/comparer
               </thead>
               <tbody className="[&_td]:p-4 [&_th]:p-4 [&_tr]:border-b [&_tr:last-child]:border-0">
                 <tr>
-                  <th scope="row" className="text-muted-foreground text-left font-medium">Prix TTC / jour</th>
-                  {products.map((p) => <td key={p.id} className="text-brass-deep font-semibold">{formatEuros(p.daily_price_cents)}</td>)}
+                  <th scope="row" className="text-muted-foreground text-left font-medium">Prix</th>
+                  {products.map((p) => <td key={p.id} className="text-brass-deep font-semibold">{formatEuros(p.daily_price_cents)} <span className="text-muted-foreground text-xs font-normal">{priceUnit(p.weekend_pricing)}</span></td>)}
                 </tr>
                 <tr>
                   <th scope="row" className="text-muted-foreground text-left font-medium">Catégorie</th>
