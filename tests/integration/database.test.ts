@@ -9,6 +9,7 @@ import {
   createProduct,
   createUser,
   isoDate,
+  pgClient,
   requestPayload,
   service,
   submitRequest,
@@ -402,4 +403,50 @@ describe("stock availability and rental confirmation", () => {
     expect(rental?.delivered_at).not.toBeNull();
   });
 
+  it("lets only one of two truly concurrent confirmations take the last units", async () => {
+    const { id: adminId, client: adminClient } = await createUser("admin");
+    const product = await createProduct(5);
+    const first = await acceptedQuote(adminClient, product.id, 3, isoDate(70), isoDate(72));
+    const second = await acceptedQuote(adminClient, product.id, 3, isoDate(71), isoDate(73));
+
+    // Two independent Postgres sessions, each acting as the admin through PostgREST's JWT settings.
+    const [a, b, observer] = await Promise.all([pgClient(), pgClient(), pgClient()]);
+    const asAdmin = async (db: Awaited<ReturnType<typeof pgClient>>) => {
+      await db.query("begin");
+      await db.query("select set_config('role', 'authenticated', true), set_config('request.jwt.claims', $1, true)", [
+        JSON.stringify({ sub: adminId, role: "authenticated" }),
+      ]);
+    };
+    try {
+      await asAdmin(a);
+      await asAdmin(b);
+      const bPid = (await b.query("select pg_backend_pid() as pid")).rows[0].pid;
+      // A confirms and keeps its transaction (and the product row lock) open.
+      await a.query("select public.confirm_rental($1)", [first.id]);
+      // B starts its confirmation while A is still running: it must wait on A's lock.
+      const bResult = b.query("select public.confirm_rental($1)", [second.id]).then(
+        () => ({ ok: true as const }),
+        (e: Error) => ({ ok: false as const, message: e.message }),
+      );
+      // Deterministic: proceed only once B is observed blocked on a lock, never after a fixed delay.
+      for (let i = 0; ; i++) {
+        const { rows } = await observer.query("select wait_event_type from pg_stat_activity where pid = $1", [bPid]);
+        if (rows[0]?.wait_event_type === "Lock") break;
+        if (i > 200) throw new Error("second confirmation never waited on the first one's lock");
+        await new Promise((r) => setTimeout(r, 25));
+      }
+      await a.query("commit");
+      const outcome = await bResult;
+      await b.query("rollback");
+      expect(outcome).toMatchObject({ ok: false });
+      expect(outcome.ok === false && outcome.message).toContain("STOCK_CONFLICT");
+    } finally {
+      await Promise.all([a, b, observer].map((db) => db.end()));
+    }
+
+    const { data: rentals } = await service.from("rentals").select("quote_id, rental_items(product_id, quantity)").in("quote_id", [first.id, second.id]);
+    expect(rentals).toEqual([{ quote_id: first.id, rental_items: [{ product_id: product.id, quantity: 3 }] }]);
+    const { data } = await anonClient().rpc("product_availability", { p_product_ids: [product.id], p_start: isoDate(70), p_end: isoDate(73) });
+    expect(data?.[0]).toMatchObject({ stock_quantity: 5, available: 2 });
+  });
 });
