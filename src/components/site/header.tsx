@@ -22,7 +22,7 @@ export async function SiteHeader() {
         <div className="hidden min-w-0 flex-1 xl:block">
           <MegaMenu items={nav.main} />
         </div>
-        <InstantSearch className="ml-auto hidden w-52 shrink-0 lg:block xl:ml-0 2xl:w-64" />
+        <InstantSearch collapsible className="ml-auto hidden shrink-0 lg:block xl:ml-0" />
         <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2 xl:ml-0">
           {isAdmin && (
             <Button asChild variant="ghost" size="sm" className="hidden rounded-full text-white/65 hover:bg-white/10 hover:text-white lg:inline-flex">
