@@ -2,12 +2,13 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, PackagePlus } from "lucide-react";
 import { toast } from "sonner";
-import { getAvailability } from "@/app/actions/cart";
 import { Button } from "@/components/ui/button";
+import { freeUnits } from "@/lib/availability";
+import { useAvailability } from "@/components/cart/use-availability";
 import { formatEuros, estimateTotalCents } from "@/lib/pricing";
 import { useDurationGrid } from "@/components/cart/duration-grid";
 import { cartActions, useCart } from "@/components/cart/use-cart";
@@ -19,33 +20,18 @@ export function ProductBundleBuilder({ product, products }: { product: CatalogPr
   const grid = useDurationGrid();
   const [selection, setSelection] = useState<{ productId: string; ids: string[] }>({ productId: product.id, ids: [product.id] });
   const selectedIds = selection.productId === product.id ? selection.ids : [product.id];
-  const [availability, setAvailability] = useState<{ key: string; values: Record<string, number> } | null>(null);
   const bundleProducts = useMemo(
     () => [product, ...products.filter((item) => item.id !== product.id)],
     [product, products],
   );
   const ids = useMemo(() => bundleProducts.map((item) => item.id), [bundleProducts]);
-  const idsKey = ids.join(",");
-  const periodKey = cart.days ? `${cart.startDate}_${cart.endDate}_${idsKey}` : null;
-
-  useEffect(() => {
-    if (!periodKey) return;
-    let cancelled = false;
-    getAvailability(ids, cart.startDate!, cart.endDate!).then((values) => {
-      if (!cancelled) setAvailability({ key: periodKey, values });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [periodKey, ids, cart.startDate, cart.endDate]);
-
-  const currentAvailability = availability?.key === periodKey ? availability.values : null;
+  const availability = useAvailability(ids, cart.startDate, cart.endDate, cart.days !== null);
   const selected = bundleProducts.filter((item) => selectedIds.includes(item.id));
   const hasQuoteOnly = selected.some((item) => item.daily_price_cents <= 0);
   const pricedProducts = selected.filter((item) => item.daily_price_cents > 0);
   const dailyTotal = pricedProducts.reduce((sum, item) => sum + item.daily_price_cents, 0);
   const unavailableSelected = selected.some((item) =>
-    item.stock_quantity <= 0 || currentAvailability?.[item.id] === 0,
+    item.stock_quantity <= 0 || freeUnits(availability, item.id) === 0,
   );
   const estimate = cart.days
     ? estimateTotalCents(pricedProducts.map((item) => ({
@@ -86,7 +72,7 @@ export function ProductBundleBuilder({ product, products }: { product: CatalogPr
         {bundleProducts.map((item, index) => {
           const isMainProduct = index === 0;
           const checked = selectedIds.includes(item.id);
-          const free = currentAvailability?.[item.id];
+          const free = freeUnits(availability, item.id);
           const unavailable = item.stock_quantity <= 0 || free === 0;
           return (
             <div
@@ -123,13 +109,15 @@ export function ProductBundleBuilder({ product, products }: { product: CatalogPr
                   {item.daily_price_cents > 0 ? `${formatEuros(item.daily_price_cents)} TTC / jour` : "Sur devis"}
                 </span>
                 <span className="text-muted-foreground mt-1 block text-xs">
-                  {cart.days && currentAvailability
-                    ? free === undefined
-                      ? "Disponibilité à confirmer"
-                      : free > 0
-                        ? `${free} disponible${free > 1 ? "s" : ""} sur vos dates`
-                        : "Indisponible sur vos dates"
-                    : item.stock_quantity > 0 ? `${item.stock_quantity} en stock` : "Sur demande"}
+                  {availability === null
+                    ? item.stock_quantity > 0 ? `${item.stock_quantity} en stock` : "Sur demande"
+                    : availability.loading
+                      ? "Vérification…"
+                      : free === null
+                        ? "Disponibilité non vérifiée"
+                        : free > 0
+                          ? `${free} disponible${free > 1 ? "s" : ""} sur vos dates`
+                          : "Indisponible sur vos dates"}
                 </span>
                 {!isMainProduct && (
                   <Link href={`/produits/${item.slug}`} className="mt-1 inline-block text-xs underline underline-offset-2 hover:text-brass-deep">
