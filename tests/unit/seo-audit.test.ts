@@ -4,6 +4,7 @@ import {
   coversKeyword,
   hashSeoProductSource,
   isLongTail,
+  keywordSetValue,
   parseKeywordSet,
   SEO_LIMITS,
   suggestKeywords,
@@ -108,6 +109,15 @@ describe("suggestKeywords", () => {
 
   it("n'invente pas de ville sans réglage société", () => {
     expect(suggestKeywords(product()).keywords.join(" ")).not.toMatch(/paris/);
+  });
+});
+
+describe("keywordSetValue", () => {
+  it("drops trailing keywords to fit the 300-char proposal limit", () => {
+    const keywords = Array.from({ length: 15 }, (_, i) => `location pack coupe du monde ecran géant ${i}`);
+    const value = keywordSetValue("location pack coupe du monde - ecran géant match foot", keywords)!;
+    expect(value.length).toBeLessThanOrEqual(300);
+    expect(parseKeywordSet(value)?.keywords).toEqual(keywords.slice(0, parseKeywordSet(value)!.keywords.length));
   });
 });
 

@@ -345,7 +345,12 @@ export async function executeSeoAudit(
     revalidatePath("/admin/seo");
     return { ok: true, data: { runId: runId }, message: `Audit terminé : ${products?.length ?? 0} fiche(s) analysée(s), ${proposalsCount} proposition(s) à examiner. Budget IA : ${monthlySpendEur.toFixed(2)} € / ${monthlyBudgetEur.toFixed(2)} € ce mois.` };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Erreur inattendue pendant l'audit SEO.";
+    // Supabase errors are plain objects ({ message, code, details }), not Error instances.
+    const raw = error as { message?: unknown; code?: unknown; details?: unknown } | null;
+    const message = typeof raw?.message === "string" && raw.message
+      ? [raw.message, raw.details, raw.code].filter((part) => typeof part === "string" && part).join(" — ")
+      : "Erreur inattendue pendant l'audit SEO.";
+    console.error("[seo/audit] Run failed.", runId, error);
     await db.from("seo_runs").update({ status: "failed", finished_at: new Date().toISOString(), error_message: message }).eq("id", runId);
     await db.from("seo_agent_events").insert({ run_id: runId, event_type: "audit_failed", status: "error", message: message.slice(0, 2000) });
     return { ok: false, error: "L'audit SEO a échoué. Consultez l'historique pour plus de détails." };

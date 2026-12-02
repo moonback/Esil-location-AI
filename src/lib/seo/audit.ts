@@ -127,7 +127,13 @@ export function keywordSetValue(focus: string | null | undefined, keywords: stri
   const cleanFocus = focus?.trim() ?? "";
   const cleanKeywords = (keywords ?? []).map((keyword) => keyword.trim()).filter(Boolean);
   if (!cleanFocus && cleanKeywords.length === 0) return null;
-  return JSON.stringify({ focus: cleanFocus, keywords: cleanKeywords } satisfies SeoKeywordSet);
+  // seo_proposals.proposed_value is capped at 300 chars in the database: drop the least important (last) keywords to fit.
+  let value = JSON.stringify({ focus: cleanFocus, keywords: cleanKeywords } satisfies SeoKeywordSet);
+  while (value.length > 300 && cleanKeywords.length) {
+    cleanKeywords.pop();
+    value = JSON.stringify({ focus: cleanFocus, keywords: cleanKeywords } satisfies SeoKeywordSet);
+  }
+  return value;
 }
 
 export function parseKeywordSet(value: string | null | undefined): SeoKeywordSet | null {
