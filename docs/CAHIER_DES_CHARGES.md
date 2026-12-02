@@ -114,7 +114,7 @@ Le rôle `admin` est attribué par la commande `npm run admin:create` ; aucune a
 | EF-PUB-16 | Les menus principal et de pied de page sont administrables. | S |
 | EF-PUB-17 | Un bouton de contact flottant affiche les moyens et horaires de contact configurés. | C |
 | EF-PUB-18 | Un administrateur peut prévisualiser une page non publiée (`/apercu/[id]`). | S |
-| EF-PUB-19 | L'icône du site (onglet, favoris, écran d'accueil iOS) reprend l'emblème de la marque ; une URL configurée en base (`company_settings.favicon_url`) peut la remplacer. | C |
+| EF-PUB-19 | L'icône du site (onglet, favoris, écran d'accueil iOS) est le logo rond « ESIL LOCATION » (`public/icon.svg`, décliné en `favicon.ico` et `apple-touch-icon.png`) ; une URL configurée en base (`company_settings.favicon_url`) peut la remplacer. | C |
 
 ---
 
@@ -425,7 +425,7 @@ Les cinq commandes doivent réussir.
 | R17 | Validation d'une proposition SEO après modification de la fiche | Proposition invalidée |
 | R18 | Eric prépare un devis brouillon | Proposition en attente ; rien n'est créé avant la confirmation ; expiration après 15 min |
 | R19 | « Tout vider » avec un mot de confirmation erroné | Rien n'est supprimé |
-| R20 | Affichage de l'onglet du navigateur et ajout à l'écran d'accueil iOS | Emblème doré sur fond encre |
+| R20 | Affichage de l'onglet du navigateur et ajout à l'écran d'accueil iOS | Logo rond « ESIL LOCATION » net à toutes les tailles |
 | R21 | Navigation sur mobile (375 px) dans le site et l'administration | Aucun débordement horizontal, actions accessibles |
 
 ---

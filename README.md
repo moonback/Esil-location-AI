@@ -203,7 +203,7 @@ Le thème est configurable avec des couleurs, un rayon d'interface et des paires
 
 ### Icône du site
 
-L'icône (onglet du navigateur, favoris, écran d'accueil iOS) reprend l'emblème doré de la marque sur fond encre :
+L'icône (onglet du navigateur, favoris, écran d'accueil iOS) est le logo rond « ESIL LOCATION », argent et or sur fond sombre :
 
 | Fichier | Usage |
 | --- | --- |
@@ -211,7 +211,7 @@ L'icône (onglet du navigateur, favoris, écran d'accueil iOS) reprend l'emblèm
 | `public/favicon.ico` | 16, 32 et 48 px pour les anciens navigateurs |
 | `public/apple-touch-icon.png` | 180 px pour l'écran d'accueil iOS |
 
-Les fichiers sont déclarés dans `generateMetadata` (`src/app/layout.tsx`). Si la colonne `company_settings.favicon_url` est renseignée, cette URL remplace l'icône par défaut (aucun écran d'administration ne la modifie encore). Pour changer l'emblème, modifier `public/icon.svg` puis régénérer les PNG et l'ICO à partir de ce fichier.
+Les fichiers sont déclarés dans `generateMetadata` (`src/app/layout.tsx`). Si la colonne `company_settings.favicon_url` est renseignée, cette URL remplace l'icône par défaut (aucun écran d'administration ne la modifie encore). Pour changer l'icône, modifier `public/icon.svg` puis régénérer les PNG et l'ICO à partir de ce fichier.
 
 ## 🔎 SEO intelligent
 
@@ -493,7 +493,7 @@ Vue fonctionnelle des principaux répertoires :
 │   ├── apple-touch-icon.png        # Icône iOS (180 px)
 │   ├── eric-audio-worklet.js       # Capture micro d'Eric
 │   ├── favicon.ico                 # Icône 16/32/48 px
-│   ├── icon.svg                    # Icône vectorielle (emblème)
+│   ├── icon.svg                    # Icône vectorielle (logo rond)
 │   └── logo.png
 ├── scripts/
 │   ├── capture-screenshots.mjs
