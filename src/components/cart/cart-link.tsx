@@ -8,7 +8,7 @@ import { useCart } from "./use-cart";
 export function CartLink() {
   const { count } = useCart();
   return (
-    <Button asChild variant="ghost" size="icon" className="hover:bg-paper/10 hover:text-paper relative">
+    <Button asChild variant="ghost" size="icon" className="hover:bg-paper/10 hover:text-paper relative size-10 rounded-full">
       <Link href="/panier" aria-label={count ? `Panier, ${count} article${count > 1 ? "s" : ""}` : "Panier vide"}>
         <ShoppingBag />
         {count > 0 && (

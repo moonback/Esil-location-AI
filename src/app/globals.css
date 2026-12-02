@@ -155,6 +155,16 @@
   }
 }
 
+/* iOS zooms into any field under 16px; the 90% root makes text-base 14.4px.
+   Left unlayered on purpose so it beats text-sm utilities on touch screens only. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+
 /* Cinematic motion for the CMS hero: restrained, editorial, and GPU-friendly. */
 @layer components {
   .cms-hero {

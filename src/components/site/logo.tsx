@@ -171,7 +171,7 @@ export async function Logo({
   if (variant === "header") {
     return (
       <Link href="/" aria-label={`${companyName}, accueil`} className={cn("group inline-flex min-w-0 items-center", className)}>
-        <span className="relative block h-[52px] w-[168px] shrink-0 sm:h-[57px] sm:w-[187px]">
+        <span className="relative block aspect-[380/72] w-[clamp(7.5rem,38vw,10.5rem)] shrink-0 sm:w-[187px]">
           <EsilAnimatedLogo tone={tone} />
         </span>
       </Link>

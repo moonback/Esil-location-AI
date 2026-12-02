@@ -41,11 +41,12 @@ export function HeroMedia({ images, video, autoplay, interval, priority = false 
       </div>}
     </div>
     {count > 1 && <div className="absolute inset-x-0 bottom-5 z-20 flex items-center justify-center gap-3">
-      <button type="button" onClick={previous} aria-label="Média précédent" className="grid size-9 place-items-center rounded-full border border-white/50 bg-black/25 text-white backdrop-blur transition-colors hover:bg-black/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><ChevronLeft className="size-5" /></button>
-      <div className="flex items-center gap-2" aria-label={`Média ${active + 1} sur ${count}`}>
-        {Array.from({ length: count }, (_, index) => <button key={index} type="button" onClick={() => setActive(index)} aria-label={`Afficher le média ${index + 1}`} aria-current={active === index ? "true" : undefined} className={"size-2.5 rounded-full border border-white/80 transition-colors " + (active === index ? "bg-white" : "bg-white/25 hover:bg-white/70")} />)}
+      <button type="button" onClick={previous} aria-label="Média précédent" className="grid size-10place-items-center rounded-full border border-white/50 bg-black/25 text-white backdrop-blur transition-colors hover:bg-black/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><ChevronLeft className="size-5" /></button>
+      <div className="flex items-center" aria-label={`Média ${active + 1} sur ${count}`}>
+        {/* 32px hit area around a 10px dot keeps the look while staying tappable. */}
+        {Array.from({ length: count }, (_, index) => <button key={index} type="button" onClick={() => setActive(index)} aria-label={`Afficher le média ${index + 1}`} aria-current={active === index ? "true" : undefined} className="group/dot grid size-8 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-white"><span className={"size-2.5 rounded-full border border-white/80 transition-colors " + (active === index ? "bg-white" : "bg-white/25 group-hover/dot:bg-white/70")} /></button>)}
       </div>
-      <button type="button" onClick={next} aria-label="Média suivant" className="grid size-9 place-items-center rounded-full border border-white/50 bg-black/25 text-white backdrop-blur transition-colors hover:bg-black/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><ChevronRight className="size-5" /></button>
+      <button type="button" onClick={next} aria-label="Média suivant" className="grid size-10place-items-center rounded-full border border-white/50 bg-black/25 text-white backdrop-blur transition-colors hover:bg-black/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><ChevronRight className="size-5" /></button>
     </div>}
     </>
   );
