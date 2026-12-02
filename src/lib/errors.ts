@@ -13,6 +13,7 @@ const KNOWN: Record<string, string> = {
   EMPTY_CART: "Votre panier est vide.",
   TOO_MANY_ITEMS: "Trop de produits dans une même demande.",
   QUOTE_NOT_FOUND: "Devis introuvable.",
+  REQUEST_NOT_FOUND: "Demande introuvable.",
   QUOTE_NOT_PENDING: "Ce devis a déjà reçu une réponse.",
   QUOTE_EXPIRED: "Ce devis a expiré. Contactez-nous pour une nouvelle proposition.",
   QUOTE_NOT_ACCEPTED: "Le devis doit être accepté par le client avant de confirmer la location.",

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { acceptedQuote, anonClient, createProduct, createUser, isoDate, requestPayload, service, submitRequest, type Client } from "./helpers";
+import { acceptedQuote, anonClient, createProduct, createUser, isoDate, pgClient, requestPayload, service, submitRequest, type Client } from "./helpers";
 
 let admin: Client;
 
@@ -73,6 +73,98 @@ describe("save_quote", () => {
     expect((await admin.rpc("save_quote", { p_quote_id: quote.id, p_header: header, p_lines: [] })).error?.message).toContain("QUOTE_LOCKED");
     const { data } = await service.from("quote_items_pricing").select("id").eq("quote_id", quote.id);
     expect(data).toHaveLength(1);
+  });
+});
+
+describe("create_quote_from_request", () => {
+  async function request(mode: "delivery" | "pickup" = "delivery") {
+    const a = await createProduct(10, { priceCents: 1200 });
+    const b = await createProduct(10, { priceCents: 800 });
+    const items = [{ product_id: a.id, quantity: 2 }, { product_id: b.id, quantity: 3 }];
+    const { data, error } = await anonClient().rpc("submit_quote_request", { ...requestPayload(items, isoDate(12), isoDate(14)), p_delivery_mode: mode });
+    if (error) throw error;
+    return { id: (data as { id: string }).id, a, b };
+  }
+  const settings = async () => (await service.from("company_settings").select("delivery_fee_cents, quote_validity_days, quote_default_conditions").eq("id", 1).single()).data!;
+
+  it("creates the quote and its lines from the request stored in the database", async () => {
+    const { id: adminId, client } = await createUser("admin");
+    const { id, a, b } = await request();
+    // A later catalogue price change must not leak into the quote: prices come from the request lines.
+    await service.from("products").update({ daily_price_cents: 9999 }).eq("id", a.id);
+    const { data: quoteId, error } = await client.rpc("create_quote_from_request", { p_request_id: id });
+    expect(error).toBeNull();
+    const cfg = await settings();
+    const pgDb = await pgClient();
+    const dbValidUntil = (await pgDb.query("select to_char(current_date + $1::int, 'YYYY-MM-DD') as d", [cfg.quote_validity_days])).rows[0].d;
+    await pgDb.end();
+    const { data: quote } = await service
+      .from("quotes")
+      .select("quote_request_id, status, start_date, end_date, valid_until, delivery_fee_cents, conditions, created_by, quote_items_pricing(product_id, label, quantity, unit_price_cents, days, sort_order)")
+      .eq("id", quoteId!)
+      .single();
+    expect(quote).toMatchObject({
+      quote_request_id: id,
+      status: "draft",
+      start_date: isoDate(12),
+      end_date: isoDate(14),
+      valid_until: dbValidUntil, // the database's current_date (UTC), not the local date
+      delivery_fee_cents: cfg.delivery_fee_cents,
+      conditions: cfg.quote_default_conditions,
+      created_by: adminId,
+    });
+    // submit_quote_request groups the cart, so request lines are stored in no cart order;
+    // the quote keeps the order in which the request lines are stored.
+    const db = await pgClient();
+    const stored = (await db.query("select product_id from public.quote_items where quote_request_id = $1 order by created_at, ctid", [id])).rows;
+    await db.end();
+    const expected = { [a.id]: { label: a.name, quantity: 2, unit_price_cents: 1200 }, [b.id]: { label: b.name, quantity: 3, unit_price_cents: 800 } };
+    expect(quote!.quote_items_pricing.sort((x, y) => x.sort_order - y.sort_order)).toEqual(
+      stored.map(({ product_id }, i) => ({ product_id, ...expected[product_id], days: 3, sort_order: i })),
+    );
+  });
+
+  it("charges no delivery fee for a pickup request", async () => {
+    const { id } = await request("pickup");
+    const { data: quoteId } = await admin.rpc("create_quote_from_request", { p_request_id: id });
+    expect((await service.from("quotes").select("delivery_fee_cents").eq("id", quoteId!).single()).data?.delivery_fee_cents).toBe(0);
+  });
+
+  it("refuses an unknown request and keeps an empty request explicit", async () => {
+    const missing = crypto.randomUUID();
+    expect((await admin.rpc("create_quote_from_request", { p_request_id: missing })).error?.message).toContain("REQUEST_NOT_FOUND");
+    expect((await service.from("quotes").select("id").eq("quote_request_id", missing)).data).toEqual([]);
+    // Same as the former action: a request without lines gives an empty draft to fill in.
+    const { id } = await request();
+    await service.from("quote_items").delete().eq("quote_request_id", id);
+    const { data: quoteId, error } = await admin.rpc("create_quote_from_request", { p_request_id: id });
+    expect(error).toBeNull();
+    expect((await service.from("quote_items_pricing").select("id").eq("quote_id", quoteId!)).data).toEqual([]);
+  });
+
+  it("rolls the header back when a line fails", async () => {
+    const { id, b } = await request();
+    const db = await pgClient();
+    // Test-only trigger: fails the second line, after the header and first line were inserted.
+    await db.query(`create function public.test_fail_line() returns trigger language plpgsql as $$
+      begin if new.product_id = '${b.id}' then raise exception 'FORCED_LINE_ERROR'; end if; return new; end $$`);
+    await db.query("create trigger test_fail_line before insert on public.quote_items_pricing for each row execute function public.test_fail_line()");
+    try {
+      const { error } = await admin.rpc("create_quote_from_request", { p_request_id: id });
+      expect(error?.message).toContain("FORCED_LINE_ERROR");
+    } finally {
+      await db.query("drop trigger test_fail_line on public.quote_items_pricing; drop function public.test_fail_line()");
+      await db.end();
+    }
+    expect((await service.from("quotes").select("id").eq("quote_request_id", id)).data).toEqual([]);
+  });
+
+  it("is admin-only", async () => {
+    const { id } = await request();
+    const { client: customer } = await createUser();
+    expect((await customer.rpc("create_quote_from_request", { p_request_id: id })).error?.message).toContain("FORBIDDEN");
+    expect((await anonClient().rpc("create_quote_from_request", { p_request_id: id })).error).not.toBeNull();
+    expect((await service.from("quotes").select("id").eq("quote_request_id", id)).data).toEqual([]);
   });
 });
 
