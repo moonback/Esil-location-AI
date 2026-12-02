@@ -15,9 +15,9 @@ export function AdminHeader({ title, description, actions }: { title: string; de
   );
 }
 
-export function Panel({ title, description, children, className, actions }: { title?: string; description?: string; children: ReactNode; className?: string; actions?: ReactNode }) {
+export function Panel({ id, title, description, children, className, actions }: { id?: string; title?: string; description?: string; children: ReactNode; className?: string; actions?: ReactNode }) {
   return (
-    <section className={cn("rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-5 shadow-[0_5px_22px_rgba(27,24,18,0.035)] sm:p-6", className)}>
+    <section id={id} className={cn("rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-5 shadow-[0_5px_22px_rgba(27,24,18,0.035)] sm:p-6", className)}>
       {(title || description || actions) && (
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-[#efebe3] pb-4">
           <div className="min-w-0">

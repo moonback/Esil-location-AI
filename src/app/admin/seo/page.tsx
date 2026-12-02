@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { AlertTriangle, CheckCircle2, Clock3, ExternalLink, Gauge, Info, Pencil, RotateCcw, Sparkles, Wallet } from "lucide-react";
-import { applySeoProposal, rejectSeoProposal, resetSeoData } from "@/app/actions/admin-seo";
+import { AlertTriangle, CheckCheck, CheckCircle2, ChevronDown, Clock3, ExternalLink, Gauge, Info, Pencil, RotateCcw, Sparkles, Wallet } from "lucide-react";
+import { applyAllSeoProposalsForProduct, applySeoProposal, rejectSeoProposal, resetSeoData } from "@/app/actions/admin-seo";
 import { ActionButton } from "@/components/admin/action-button";
 import { SeoAuditLauncher } from "@/components/admin/seo-audit-launcher";
 import { SearchConsolePanel } from "@/components/admin/seo-search-console";
@@ -233,15 +233,36 @@ export default async function AdminSeoPage() {
         </div>
       </div>
 
+      {/* The page is long: anchors let the admin jump straight to the section they came for. */}
+      <nav aria-label="Sections de la page SEO" className="sticky top-[calc(4.25rem+0.5rem)] z-10 -mx-1 mt-6 overflow-x-auto overscroll-x-contain px-1 [scrollbar-width:none]">
+        <ul className="flex w-max gap-1.5 rounded-full border border-[#e9e4da] bg-[#fffefa]/90 p-1 shadow-[0_4px_16px_rgba(27,24,18,0.05)] backdrop-blur">
+          {[
+            { href: "#seo-propositions", label: "Propositions", count: pendingCount ?? 0 },
+            ...(shownToImprove.length ? [{ href: "#seo-fiches", label: "Fiches à améliorer", count: toImprove.length }] : []),
+            ...(otherAudits.length ? [{ href: "#seo-pages", label: "Catégories et pages", count: otherToImprove.length }] : []),
+            { href: "#seo-search-console", label: "Search Console", count: null },
+            { href: "#seo-historique", label: "Historique", count: runs?.length ?? 0 },
+          ].map((item) => (
+            <li key={item.href}>
+              <a href={item.href} className="inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium whitespace-nowrap text-[#5b554c] transition-colors hover:bg-[#f3eee4] hover:text-[#25221d]">
+                {item.label}
+                {item.count ? <span className="rounded-full bg-brass/15 px-1.5 text-xs font-semibold text-brass-deep tabular-nums">{item.count}</span> : null}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
       <Panel
+        id="seo-propositions"
         title="Propositions en attente"
-        className="mt-6"
+        className="mt-4 scroll-mt-32"
         actions={proposals?.length ? <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-brass/10 px-3 py-1 text-xs font-semibold text-brass">{proposals.length} à examiner</span><SeoAuditLauncher placement="proposals" /></div> : null}
       >
         {proposals?.length ? (
-          <div className="space-y-5">
-            <p className="text-sm text-muted-foreground">L’aperçu montre le résultat Google une fois les suggestions de la fiche validées. Comparez la valeur actuelle et la suggestion avant de décider.</p>
-            {Array.from(proposalsByProduct.entries()).map(([productId, productProposals]) => {
+          <div className="space-y-3">
+            <p className="mb-4 text-sm text-muted-foreground">Ouvrez une fiche pour comparer la valeur actuelle et la suggestion. L’aperçu montre le résultat Google une fois les suggestions validées.</p>
+            {Array.from(proposalsByProduct.entries()).map(([productId, productProposals], productIndex) => {
               const product = productById.get(productId);
               const audit = auditByProduct.get(productId);
               const titleProposals = productProposals.filter((proposal) => proposal.field_name === "seo_title");
@@ -296,20 +317,46 @@ export default async function AdminSeoPage() {
                 );
               };
 
+              const kinds = [
+                titleProposals.length ? "Titre" : null,
+                descriptionProposals.length ? "Description" : null,
+                keywordProposals.length ? "Mots-clés" : null,
+              ].filter(Boolean);
+
               return (
-                <article key={productId} className="space-y-4 rounded-xl border border-border p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex min-w-0 flex-wrap items-center gap-2">
-                      <h3 className="font-semibold">{product?.name ?? "Fiche supprimée"}</h3>
-                      {audit ? <ScoreBadge score={audit.score} /> : null}
-                    </div>
-                    {product ? (
-                      <div className="flex flex-wrap gap-3 text-xs">
+                // Collapsed by default past the first one: 10+ open cards made the page ~11 000 px tall.
+                <details key={productId} open={productIndex === 0} className="group/card rounded-xl border border-border bg-white/60 open:bg-transparent open:shadow-[0_4px_18px_rgba(27,24,18,0.04)]">
+                  <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-4 py-3.5 transition-colors hover:bg-[#faf8f3] sm:px-5 [&::-webkit-details-marker]:hidden">
+                    <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open/card:rotate-180 motion-reduce:transition-none" aria-hidden />
+                    <h3 className="min-w-0 flex-1 truncate font-semibold">{product?.name ?? "Fiche supprimée"}</h3>
+                    {audit ? <ScoreBadge score={audit.score} /> : null}
+                    <span className="rounded-full bg-brass/10 px-2.5 py-0.5 text-xs font-medium text-brass-deep tabular-nums">
+                      {productProposals.length} suggestion{productProposals.length > 1 ? "s" : ""}
+                      <span className="text-muted-foreground font-normal"> · {kinds.join(", ")}</span>
+                    </span>
+                  </summary>
+                  <div className="space-y-4 border-t border-border/70 px-4 pt-4 pb-5 sm:px-5">
+                  {product ? (
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap gap-4 text-xs">
                         <Link className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 hover:underline" href={path} target="_blank" rel="noreferrer"><ExternalLink className="size-3.5" aria-hidden /> Voir la fiche</Link>
-                        <Link className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 hover:underline" href={`/admin/produits/${product.id}`}><Pencil className="size-3.5" aria-hidden /> Modifier</Link>
+                        <Link className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 hover:underline" href={`/admin/produits/${product.id}`}><Pencil className="size-3.5" aria-hidden /> Modifier la fiche</Link>
                       </div>
-                    ) : null}
-                  </div>
+                      {kinds.length > 1 ? (
+                        <ActionButton
+                          action={applyAllSeoProposalsForProduct.bind(null, productId)}
+                          size="sm"
+                          confirm={{
+                            title: `Tout valider pour « ${product.name} » ?`,
+                            description: `${kinds.join(", ")} seront appliqués sur la fiche en ligne (la suggestion la plus récente par champ). Vous pourrez toujours les modifier depuis la fiche produit.`,
+                            label: "Tout valider",
+                          }}
+                        >
+                          <CheckCheck /> Tout valider ({kinds.length})
+                        </ActionButton>
+                      ) : null}
+                    </div>
+                  ) : null}
                   {product ? (
                     <div>
                       <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Aperçu Google après validation</p>
@@ -336,7 +383,8 @@ export default async function AdminSeoPage() {
                       {keywordProposals.map((proposal) => renderProposal(proposal, false))}
                     </section>
                   ) : null}
-                </article>
+                  </div>
+                </details>
               );
             })}
           </div>
@@ -350,7 +398,7 @@ export default async function AdminSeoPage() {
       </Panel>
 
       {shownToImprove.length ? (
-        <Panel title="Fiches à améliorer" className="mt-6" actions={<span className="text-muted-foreground text-xs">Dernier audit terminé · scores les plus faibles d’abord</span>}>
+        <Panel title="Fiches à améliorer" className="mt-6 scroll-mt-32" id="seo-fiches" actions={<span className="text-muted-foreground text-xs">Dernier audit terminé · scores les plus faibles d’abord</span>}>
           <ul className="divide-y">
             {shownToImprove.map((audit, index) => {
               const product = audit.product_id ? productById.get(audit.product_id) : undefined;
@@ -372,8 +420,9 @@ export default async function AdminSeoPage() {
 
       {otherAudits.length ? (
         <Panel
+          id="seo-pages"
           title="Catégories, pages et articles"
-          className="mt-6"
+          className="mt-6 scroll-mt-32"
           actions={<span className="text-muted-foreground text-xs">{otherToImprove.length} à améliorer sur {otherAudits.length} · constats sans IA, à corriger dans l’éditeur</span>}
         >
           {otherToImprove.length ? (
@@ -397,11 +446,14 @@ export default async function AdminSeoPage() {
         </Panel>
       ) : null}
 
-      <SearchConsolePanel />
+      <div id="seo-search-console" className="scroll-mt-32">
+        <SearchConsolePanel />
+      </div>
 
       <Panel
+        id="seo-historique"
         title="Historique des audits"
-        className="mt-6"
+        className="mt-6 scroll-mt-32"
         actions={runs?.length ? (
           <ActionButton
             action={resetSeoData}

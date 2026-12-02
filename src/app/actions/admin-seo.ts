@@ -148,6 +148,38 @@ export async function applySeoProposal(proposalId: string): Promise<ActionResult
  * Clears audit history, scores, findings and proposals. Product SEO metadata already applied
  * and the AI spend ledger (seo_ai_usage, run_id set null by FK) are kept.
  */
+/**
+ * Applies every pending proposal of one product, newest per field, through applySeoProposal so each
+ * keeps its freshness and concurrency checks. Sequential on purpose: each write bumps updated_at.
+ */
+export async function applyAllSeoProposalsForProduct(productId: string): Promise<ActionResult> {
+  await requireAdmin();
+  if (!uuid.safeParse(productId).success) return { ok: false, error: "Fiche invalide." };
+  const db = await createClient();
+  const { data: pending, error } = await db
+    .from("seo_proposals")
+    .select("id, field_name")
+    .eq("product_id", productId)
+    .eq("status", "pending")
+    .order("created_at", { ascending: false });
+  if (error) return fail(error);
+  // An older proposal for the same field would overwrite the newest one: keep the first (newest) per field.
+  const seen = new Set<string>();
+  const ids = (pending ?? []).filter((p) => !seen.has(p.field_name) && seen.add(p.field_name)).map((p) => p.id);
+  if (!ids.length) return { ok: false, error: "Aucune proposition en attente pour cette fiche." };
+
+  const failures: string[] = [];
+  for (const id of ids) {
+    const result = await applySeoProposal(id);
+    if (!result.ok) failures.push(result.error);
+  }
+  revalidatePath("/admin/seo");
+  const applied = ids.length - failures.length;
+  if (!applied) return { ok: false, error: failures[0] };
+  if (failures.length) return { ok: false, error: `${applied} appliquée(s), ${failures.length} refusée(s) : ${failures[0]}` };
+  return { ok: true, data: undefined, message: `${applied} métadonnée${applied > 1 ? "s" : ""} SEO appliquée${applied > 1 ? "s" : ""}.` };
+}
+
 export async function resetSeoData(): Promise<ActionResult> {
   await requireAdmin();
   const db = await createClient();
