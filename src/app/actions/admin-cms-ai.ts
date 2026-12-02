@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { createPage } from "@/app/actions/admin-cms";
-import { AI_BLOCK_TYPES as AI_TYPES, blockSchema, contentSchema, type Block } from "@/lib/cms/schema";
+import { AI_BLOCK_TYPES as AI_TYPES, blockSchema, contentSchema, type Block, type CmsImage } from "@/lib/cms/schema";
 import { createClient } from "@/lib/supabase/server";
 import { fail, type ActionResult } from "@/lib/errors";
 
@@ -87,6 +87,60 @@ async function askModel(system: string, user: string, maxTokens: number, timeout
   return { ok: true, content: payload.choices?.[0]?.message?.content, cost: Number.isFinite(cost) ? cost : null };
 }
 
+// shortcut: image model set by env var (no admin setting); add one to Paramètres if editors need to switch it.
+const IMAGE_MODEL = process.env.OPENROUTER_IMAGE_MODEL || "google/gemini-2.5-flash-image";
+const IMAGE_TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
+const MAX_COVER = 8 * 1024 * 1024;
+
+/**
+ * Generates a 16:9 cover photo with an OpenRouter image model and stores it in the media library (folder « Blog »).
+ * Returns null on any failure: the article is still saved, without a cover.
+ */
+async function generateCover(db: Awaited<ReturnType<typeof createClient>>, userId: string, description: string, alt: string): Promise<{ image: CmsImage; cost: number | null } | null> {
+  const apiKey = process.env.OPENROUTER_API_KEY;
+  if (!apiKey || !description) return null;
+  try {
+    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", "HTTP-Referer": process.env.NEXT_PUBLIC_SITE_URL ?? "https://esil-location.fr", "X-Title": "ESIL-LOCATION Page Builder" },
+      body: JSON.stringify({
+        model: IMAGE_MODEL,
+        modalities: ["image", "text"],
+        image_config: { aspect_ratio: "16:9" },
+        usage: { include: true },
+        messages: [{ role: "user", content: [
+          "Create a single photorealistic photograph, indistinguishable from a real photo taken by a professional event photographer on a full-frame camera.",
+          "Landscape 16:9 framing, natural and believable light, true-to-life colours and textures (linen, wood, glass, metal), correct perspective and proportions, realistic shadows and reflections, subtle depth of field.",
+          "Strictly no text, letters, logos, signs, watermarks or screens; no illustration, painting, 3D render, CGI or over-saturated look; no distorted objects; no close-up faces (people, if any, only from behind or blurred in the distance).",
+          `Scene: ${description}`,
+        ].join("\n") }],
+      }),
+      signal: AbortSignal.timeout(90000),
+      cache: "no-store",
+    });
+    const payload = (await response.json()) as OpenRouterResponse & { choices?: { message?: { images?: { image_url?: { url?: string } }[] } }[] };
+    const match = /^data:(image\/[a-z]+);base64,(.+)$/.exec(payload.choices?.[0]?.message?.images?.[0]?.image_url?.url ?? "");
+    const ext = match && IMAGE_TYPES[match[1]];
+    if (!response.ok || !match || !ext) return null;
+    const bytes = Buffer.from(match[2], "base64");
+    if (!bytes.length || bytes.length > MAX_COVER) return null;
+
+    const path = `media/${crypto.randomUUID()}.${ext}`;
+    const { error: upErr } = await db.storage.from("catalog").upload(path, bytes, { contentType: match[1] });
+    if (upErr) return null;
+    const url = db.storage.from("catalog").getPublicUrl(path).data.publicUrl;
+    const { error } = await db.from("media").insert({ alt, folder: "Blog", focus: "50% 50%", url, storage_path: path, created_by: userId });
+    if (error) {
+      await db.storage.from("catalog").remove([path]);
+      return null;
+    }
+    const cost = Number(payload.usage?.cost);
+    return { image: { url, alt, focus: "50% 50%" }, cost: Number.isFinite(cost) ? cost : null };
+  } catch {
+    return null;
+  }
+}
+
 /** Asks OpenRouter for new page blocks. Nothing is saved: the editor inserts them into the unsaved draft. */
 export async function generateBlocksWithAi(input: unknown): Promise<ActionResult<{ blocks: Block[]; costUsd: number | null; dropped: number }>> {
   await requireAdmin();
@@ -161,8 +215,16 @@ const POST_SYSTEM = [
   "- 3 à 6 parties, chacune ouverte par un intertitre « ## » et faite de paragraphes ;",
   "- au moins une liste « - » (checklist, étapes ou conseils) là où elle aide le lecteur ;",
   "- une conclusion qui invite à consulter le catalogue ou à demander un devis.",
-  "Mise en forme autorisée : ligne vide entre paragraphes, « ## » en début de ligne pour un intertitre, « - » en début de ligne pour une liste, **gras** pour quelques mots clés. Rien d'autre (pas de HTML, pas de #, pas de liens).",
-  'Réponds uniquement en JSON valide, sans markdown autour : { "title": "titre de l\'article (≤ 90 car.)", "seo_title": "titre pour Google (≤ 60 car.)", "description": "description pour Google (≤ 160 car.)", "excerpt": "résumé affiché dans la liste du blog (≤ 280 car.)", "body": "le texte complet de l\'article" }.',
+  "Mise en forme autorisée : ligne vide entre paragraphes, « ## » en début de ligne pour un intertitre, « - » en début de ligne pour une liste, **gras** pour quelques mots clés, et les liens produits décrits ci-dessous. Rien d'autre (pas de HTML, pas de #).",
+  "Matériel du catalogue : la demande liste les produits réellement loués, chacun avec une référence (P1, P2…).",
+  "- Quand l'article parle d'un matériel présent dans cette liste, cite-le avec un lien sous la forme [nom du produit](P12), à sa première mention seulement. Ne cite jamais un produit absent de la liste comme s'il était loué.",
+  '- Dans "products", donne les références des 3 à 8 produits les plus utiles au lecteur (ceux cités en priorité), ou [] si aucun ne correspond au sujet.',
+  "Photo de couverture : rédige en anglais une description précise d'UNE photographie réelle qui illustre le sujet principal de l'article, comme pour un magazine de réception haut de gamme :",
+  "- la scène exacte (type d'événement, lieu, intérieur ou extérieur, saison, moment de la journée) cohérente avec l'article ;",
+  "- le matériel visible au premier plan, en reprenant de préférence les produits cités (matières, couleurs, formes réalistes, disposition crédible) ;",
+  "- la lumière (naturelle, heure dorée, bougies…), le cadrage (plan large, plongée légère…), l'objectif (35 mm ou 50 mm) et la profondeur de champ ;",
+  "- pas de texte, logo, panneau ni écran ; personnes absentes ou seulement de dos ou floues au loin ; pas d'effet illustration, 3D ou rendu artificiel.",
+  'Réponds uniquement en JSON valide, sans markdown autour : { "title": "titre de l\'article (≤ 90 car.)", "seo_title": "titre pour Google (≤ 60 car.)", "description": "description pour Google (≤ 160 car.)", "excerpt": "résumé affiché dans la liste du blog (≤ 280 car.)", "body": "le texte complet de l\'article", "products": ["P12", "P3"], "cover_prompt": "photo description in English (≤ 700 car.)", "cover_alt": "texte alternatif de la photo, en français (≤ 150 car.)" }.',
 ].join("\n");
 
 const pageInputSchema = z.object({
@@ -171,6 +233,8 @@ const pageInputSchema = z.object({
   title: z.string().trim().max(160).default(""),
   // Blog category of a generated article (Blog › Catégories); ignored for pages.
   categoryId: z.uuid().nullable().default(null),
+  // Articles only: also generate a cover photo.
+  cover: z.boolean().default(false),
 });
 
 /**
@@ -178,29 +242,53 @@ const pageInputSchema = z.object({
  * Media and product ids are never taken from the model: images stay empty, product sections use the featured products.
  */
 export async function generatePageWithAi(input: unknown): Promise<ActionResult<{ id: string; blocks: number; costUsd: number | null }>> {
-  await requireAdmin();
+  const session = await requireAdmin();
   const parsed = pageInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Demande invalide.", fieldErrors: { [String(parsed.error.issues[0]?.path[0] ?? "prompt")]: parsed.error.issues[0]?.message ?? "" } };
-  const { kind, prompt, title, categoryId } = parsed.data;
+  const { kind, prompt, title, categoryId, cover } = parsed.data;
   const post = kind === "post";
 
+  const db = await createClient();
+  // Articles: the live catalogue, as short references (P1, P2…) the model cites; mapped back to real products below.
+  // shortcut: first 300 active products (featured first); switch to a search step if the catalogue grows past that.
+  const catalogue = post
+    ? ((await db.from("products").select("id, name, slug, categories(name)").eq("is_active", true).order("is_featured", { ascending: false }).order("name").limit(300)).data ?? [])
+    : [];
+  const refs = new Map(catalogue.map((p, i) => [`P${i + 1}`, p]));
+  const catalogueText = catalogue.length
+    ? `Matériel du catalogue (référence | nom | catégorie) :\n${catalogue.map((p, i) => `P${i + 1} | ${p.name} | ${(p.categories as { name?: string } | null)?.name ?? ""}`).join("\n")}`
+    : "Matériel du catalogue : aucun produit disponible, ne cite aucun produit et laisse products vide.";
+
   const request = post
-    ? [title && `Titre voulu pour l'article : « ${title} ».`, `Sujet et attentes de l'administrateur pour l'article : ${prompt}`].filter(Boolean).join("\n")
+    ? [title && `Titre voulu pour l'article : « ${title} ».`, `Sujet et attentes de l'administrateur pour l'article : ${prompt}`, catalogueText].filter(Boolean).join("\n\n")
     : [title && `Titre voulu pour la page : « ${title} ».`, `Ce que l'administrateur veut sur cette page : ${prompt}`].filter(Boolean).join("\n");
-  const answer = await askModel(post ? POST_SYSTEM : PAGE_SYSTEM, request, 7000, 120000);
+  const answer = await askModel(post ? POST_SYSTEM : PAGE_SYSTEM, request, 8000, 120000);
   if (!answer.ok) return answer;
 
   const page = parsePage(answer.content);
-  // An article is one formatted text block; a page keeps the model's sections.
-  const raw = post ? (page.body.length >= 800 ? [{ type: "text", variant: "classic", body: page.body.slice(0, 10_000) }] : []) : page.blocks.filter((b) => PAGE_TYPES.includes(String(b.type) as (typeof PAGE_TYPES)[number]));
+  const sanitize = (b: Record<string, unknown>) => ({
+    ...b,
+    id: crypto.randomUUID().slice(0, 8), anchor: "", hidden: false,
+    image: null, images: [], video: null, media_mode: "image", product_ids: [],
+    ...(b.type === "products" ? { source: "featured" } : {}),
+  });
+  // An article is one formatted text block (product links resolved), then the catalogue products it cites.
+  let raw: Record<string, unknown>[];
+  if (post) {
+    const body = page.body.replace(/\[([^\]]+)\]\((P\d+)\)/g, (_, name: string, ref: string) => {
+      const product = refs.get(ref);
+      return product ? `[${name}](/produits/${product.slug})` : name;
+    });
+    const productIds = [...new Set(page.products.map((ref) => refs.get(ref)?.id).filter((id): id is string => !!id))].slice(0, 8);
+    raw = body.length >= 800 ? [{ ...sanitize({ type: "text", variant: "classic" }), body: body.slice(0, 10_000) }] : [];
+    if (raw.length && productIds.length) {
+      raw.push({ ...sanitize({ type: "products" }), variant: productIds.length > 4 ? "carousel" : "grid", title: "Le matériel de cet article", source: "manual", product_ids: productIds, limit: productIds.length, link_label: "Tout le catalogue", link_href: "/catalogue" });
+    }
+  } else {
+    raw = page.blocks.filter((b) => PAGE_TYPES.includes(String(b.type) as (typeof PAGE_TYPES)[number])).slice(0, 10).map(sanitize);
+  }
   const blocks = raw
-    .slice(0, 10)
-    .map((b) => blockSchema.safeParse({
-      ...b,
-      id: crypto.randomUUID().slice(0, 8), anchor: "", hidden: false,
-      image: null, images: [], video: null, media_mode: "image", product_ids: [],
-      ...(b.type === "products" ? { source: "featured" } : {}),
-    }))
+    .map((b) => blockSchema.safeParse(b))
     .filter((r) => r.success)
     .map((r) => r.data);
   const what = post ? "un article" : "une page";
@@ -216,16 +304,22 @@ export async function generatePageWithAi(input: unknown): Promise<ActionResult<{
   });
   if (!content.success) return { ok: false, error: `L'IA a produit ${what} incomplet. Réessayez.` };
 
-  const created = await createPage(kind, content.data.title);
+  const wantsCover = post && cover;
+  const coverImage = wantsCover ? await generateCover(db, session.user.id, page.cover_prompt || content.data.title, page.cover_alt || content.data.title) : null;
+  const draft = { ...content.data, image: coverImage?.image ?? null };
+
+  const created = await createPage(kind, draft.title);
   if (!created.ok) return created;
-  const db = await createClient();
-  const { error } = await db.from("pages").update({ draft: content.data, ...(post ? { category_id: categoryId } : {}) }).eq("id", created.data.id);
+  const { error } = await db.from("pages").update({ draft, ...(post ? { category_id: categoryId } : {}) }).eq("id", created.data.id);
   if (error) return fail(error);
   revalidatePath(post ? "/admin/blog" : "/admin/pages");
+  const costUsd = answer.cost === null && !coverImage?.cost ? null : (answer.cost ?? 0) + (coverImage?.cost ?? 0);
   return {
     ok: true,
-    data: { id: created.data.id, blocks: blocks.length, costUsd: answer.cost },
-    message: post ? "Article généré, à relire avant publication." : `Page générée : ${blocks.length} sections, à relire avant publication.`,
+    data: { id: created.data.id, blocks: blocks.length, costUsd },
+    message: !post ? `Page générée : ${blocks.length} sections, à relire avant publication.`
+      : wantsCover && !coverImage ? "Article généré sans image de couverture (génération d'image impossible), à relire avant publication."
+      : "Article généré, à relire avant publication.",
   };
 }
 
@@ -234,9 +328,10 @@ function parsePage(content: string | null | undefined) {
   const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
   try {
     const json = JSON.parse((content ?? "").replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, "")) as Record<string, unknown>;
-    return { title: text(json.title).slice(0, 160), seo_title: text(json.seo_title), description: text(json.description), excerpt: text(json.excerpt), body: text(json.body), blocks: parseBlocks(content) };
+    const products = Array.isArray(json.products) ? json.products.filter((p): p is string => typeof p === "string") : [];
+    return { title: text(json.title).slice(0, 160), seo_title: text(json.seo_title), description: text(json.description), excerpt: text(json.excerpt), body: text(json.body), products, cover_prompt: text(json.cover_prompt).slice(0, 1000), cover_alt: text(json.cover_alt).slice(0, 200), blocks: parseBlocks(content) };
   } catch {
-    return { title: "", seo_title: "", description: "", excerpt: "", body: "", blocks: [] };
+    return { title: "", seo_title: "", description: "", excerpt: "", body: "", products: [] as string[], cover_prompt: "", cover_alt: "", blocks: [] };
   }
 }
 

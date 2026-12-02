@@ -61,7 +61,7 @@ const AI_TEXT = {
     placeholder: "Ex. comment choisir la vaisselle et le nappage pour un mariage de 100 invités, avec la liste du matériel à prévoir.",
     title: "Titre de l'article",
     titlePlaceholder: "5 idées pour un mariage bohème",
-    waiting: "Rédaction de l'article… cela peut prendre jusqu'à une minute.",
+    waiting: "Rédaction de l'article… cela peut prendre jusqu'à deux minutes avec l'image.",
     submit: "Rédiger l'article",
     ideas: [
       "Un article Mariage champêtre : choisir et installer tables, chaises, vaisselle et décoration pour une réception en extérieur, avec une checklist du matériel.",
@@ -78,6 +78,7 @@ export function AiPageButton({ kind = "page", categories = [] }: { kind?: "page"
   const [prompt, setPrompt] = useState("");
   const [title, setTitle] = useState("");
   const [categoryId, setCategoryId] = useState("");
+  const [cover, setCover] = useState(true);
   const [errors, setErrors] = useState<{ prompt?: string; title?: string }>({});
   const [pending, start] = useTransition();
   const t = AI_TEXT[kind];
@@ -96,7 +97,7 @@ export function AiPageButton({ kind = "page", categories = [] }: { kind?: "page"
             e.preventDefault();
             setErrors({});
             start(async () => {
-              const result = await generatePageWithAi({ kind, prompt, title, categoryId: categoryId || null });
+              const result = await generatePageWithAi({ kind, prompt, title, categoryId: categoryId || null, cover: kind === "post" && cover });
               if (!result.ok) {
                 if (result.fieldErrors) setErrors(result.fieldErrors);
                 else toast.error(result.error);
@@ -127,6 +128,12 @@ export function AiPageButton({ kind = "page", categories = [] }: { kind?: "page"
                 {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </Field>
+          )}
+          {kind === "post" && (
+            <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm">
+              <input type="checkbox" checked={cover} disabled={pending} onChange={(e) => setCover(e.target.checked)} className="accent-brass-deep size-4" />
+              Générer une image de couverture <span className="text-muted-foreground text-xs">(ajoutée à la médiathèque, dossier Blog)</span>
+            </label>
           )}
           <div className="flex flex-wrap items-center justify-end gap-2">
             {pending && <p className="text-muted-foreground mr-auto text-sm" role="status">{t.waiting}</p>}
