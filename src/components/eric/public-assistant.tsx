@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, ArrowUpRight, CalendarDays, CornerDownRight, History, MapPin, Mic, PartyPopper, Plus, RotateCcw, ShoppingBag, Sparkles, Square, ThumbsDown, ThumbsUp, Trash2, Users, Wallet, Wrench } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpRight, CalendarDays, CornerDownRight, History, ImageOff, MapPin, Mic, PartyPopper, Plus, RotateCcw, ShoppingBag, Sparkles, Square, ThumbsDown, ThumbsUp, Trash2, Users, Wallet, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
@@ -367,7 +368,14 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
             </p>
             <ul className="space-y-1.5">
               {cart.items.map((item) => (
-                <li key={item.productId} className="flex items-baseline gap-2 text-sm">
+                <li key={item.productId} className="flex items-center gap-2 text-sm">
+                  <span className="relative size-10 shrink-0 overflow-hidden rounded-lg border border-[#e9e4da] bg-[#f1eee8]">
+                    {item.imageUrl ? (
+                      <Image src={item.imageUrl} alt="" fill sizes="40px" className="object-cover" />
+                    ) : (
+                      <ImageOff className="text-sand absolute inset-0 m-auto size-4" aria-hidden />
+                    )}
+                  </span>
                   <span className="text-ink min-w-0 flex-1 leading-snug break-words">{item.name}</span>
                   <span className="text-muted-foreground shrink-0 tabular-nums">×{item.quantity}</span>
                   <span className="text-ink shrink-0 tabular-nums">{formatEuros(cart.itemTotalCents(item))}</span>
