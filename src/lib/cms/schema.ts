@@ -245,7 +245,7 @@ export function readContent(value: unknown): PageContent {
 
 // Top-level routes already taken by the app; a free page cannot use them as its address.
 export const RESERVED_SLUGS = [
-  "accueil", "admin", "api", "apercu", "auth", "blog", "catalogue", "categories", "comparer", "compte", "conditions-generales",
+  "accueil", "admin", "api", "apercu", "assistant", "auth", "blog", "catalogue", "categories", "comparer", "compte", "conditions-generales",
   "connexion", "contact", "demande-de-devis", "devis", "faq", "favicon-ico", "inscription", "mentions-legales",
   "mot-de-passe-oublie", "nouveau-mot-de-passe", "panier", "produits", "robots-txt", "sitemap-xml",
 ];
