@@ -14,6 +14,8 @@ type ReportedMetric = {
 const allowed = new Set(["LCP", "INP", "CLS", "FCP", "TTFB"]);
 
 function report(metric: ReportedMetric) {
+  // Dev metrics (HMR reloads, no client IP) would hit the shared rate-limit bucket and pollute field data.
+  if (process.env.NODE_ENV !== "production") return;
   if (!allowed.has(metric.name) || typeof window === "undefined" || typeof navigator === "undefined") return;
   const pathname = window.location.pathname;
   // Never collect administration, authentication, API or customer-specific routes.
