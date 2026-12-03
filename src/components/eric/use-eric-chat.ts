@@ -4,6 +4,8 @@ import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { deleteEricChat, getEricChat, listEricChats, renameEricChat, type EricChatSummary, type EricMessage } from "@/app/actions/eric";
 import type { EricChatEvent } from "@/app/api/eric/chat/route";
+import { cartActions } from "@/components/cart/use-cart";
+import { toast } from "sonner";
 
 /** What is being streamed for the current turn, before the stored rows replace it. */
 export type EricLiveTurn = { text: string; tools: string[] };
@@ -75,6 +77,12 @@ export function useEricChat(visitor = false) {
         setLive(null);
         setMessages((list) => [...list.filter((message) => message.id !== pending.id), ...event.messages]);
         if (event.proposalId) setProposalId(event.proposalId);
+        if (visitor && event.cartItems?.length) {
+          for (const item of event.cartItems) cartActions.add(item, item.quantity);
+          toast.success(event.cartItems.length === 1 ? `${event.cartItems[0].name} ajouté au panier` : `${event.cartItems.length} produits ajoutés au panier`, {
+            action: { label: "Voir le panier", onClick: () => router.push("/panier") },
+          });
+        }
         // Visitors stay on the chat page: leaving it would drop the conversation.
         if (event.navigateTo && !visitor) router.push(event.navigateTo);
       }

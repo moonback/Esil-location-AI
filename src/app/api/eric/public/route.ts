@@ -72,6 +72,7 @@ export async function POST(request: Request) {
       let failed = false;
       let navigateTo: string | null = null;
       let question: EricQuestion | null = null;
+      const cartItems: { productId: string; slug: string; name: string; imageUrl: string | null; dailyPriceCents: number; quantity: number; stock: number; degressive?: boolean }[] = [];
       try {
         // Same bound as the admin chat: 4 steps often ended in tool calls with no answer.
         for (let step = 0; step < MAX_STEPS; step++) {
@@ -101,7 +102,10 @@ export async function POST(request: Request) {
               ? await runEricTool(db, name, call.args).catch(() => ({ erreur: "Outil indisponible." }))
               : { erreur: "Outil non disponible sur le site public." };
             if (typeof output.navigateTo === "string" && output.navigateTo.startsWith("/") && !output.navigateTo.startsWith("//") && !output.navigateTo.startsWith("/admin")) navigateTo = output.navigateTo;
-            outputs.push({ call, output });
+            // Keep the cart payload out of the model context: stock and internal product IDs are client state, not answer content.
+            const { cartItem, ...modelOutput } = output;
+            if (cartItem && typeof cartItem === "object" && "productId" in cartItem) cartItems.push(cartItem as (typeof cartItems)[number]);
+            outputs.push({ call, output: modelOutput });
           }
           chat.addResults(outputs);
           if (reply && !reply.endsWith("\n")) reply += "\n\n";
@@ -116,7 +120,7 @@ export async function POST(request: Request) {
       const row = (kind: string, content: string): EricMessage => ({ id: crypto.randomUUID(), session_id: "", kind, content, tool_name: null, tool_args: null, tool_result: null, created_at: now });
       if (failed) emit({ type: "error", error: "L'assistant n'a pas répondu. Réessayez dans un instant." });
       const answer = reply.trim() ? { ...row("eric", reply.trim().slice(0, 8000)), ...(question && !failed ? { tool_name: ERIC_QUESTION_TOOL.name, tool_args: question } : {}) } : null;
-      emit({ type: "done", messages: [row("admin", userText), ...(answer ? [answer] : [])], proposalId: null, navigateTo });
+      emit({ type: "done", messages: [row("admin", userText), ...(answer ? [answer] : [])], proposalId: null, navigateTo, ...(cartItems.length && !failed ? { cartItems } : {}) });
       controller.close();
     },
   });

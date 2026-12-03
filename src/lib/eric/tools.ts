@@ -22,6 +22,7 @@ const argsSchemas = {
   naviguer_site: z.object({ destination: z.enum(["accueil","catalogue","categories","categorie","contact","produit"]), slug: z.string().trim().min(1).max(160).optional() }),
   naviguer_backoffice: z.object({ section: z.enum(Object.keys(ERIC_ADMIN_PAGES) as [EricAdminPage, ...EricAdminPage[]]), reference: z.string().trim().min(1).max(160).optional() }),
   disponibilite: z.object({ slug: z.string().trim().min(1).max(160), debut: isoDate, fin: isoDate }),
+  ajouter_au_panier: z.object({ slug: z.string().trim().min(1).max(160), quantite: z.coerce.number().int().min(1).max(1000).default(1) }),
   resume_tableau_de_bord: z.object({}),
   guide_admin: z.object({ sujet: z.string().trim().max(120).optional() }),
   etat_seo: z.object({}),
@@ -185,6 +186,30 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
       if (error || !data) return { erreur: `Référence « ${ref} » introuvable dans ${section}.` };
       const detailBase = section === "blog" ? ERIC_ADMIN_PAGES.pages : base;
       return { section, reference: ref, navigateTo: `${detailBase}/${data.id}`, message: `Ouverture de la fiche ${ref}.` };
+    }
+    case "ajouter_au_panier": {
+      const { slug, quantite } = parsed.data as z.infer<typeof argsSchemas.ajouter_au_panier>;
+      const { data: product, error } = await db.from("products")
+        .select("id,slug,name,daily_price_cents,stock_quantity,degressive_pricing")
+        .eq("slug", slug).eq("is_active", true).maybeSingle();
+      if (error || !product) return { erreur: "Ce produit n’existe pas ou n’est plus disponible dans le catalogue public." };
+      if (product.stock_quantity < 1) return { erreur: "Ce produit n’a actuellement aucune unité disponible. Ne l’ajoute pas au panier ; propose une demande de renseignement." };
+      if (quantite > product.stock_quantity) return { erreur: `La quantité demandée dépasse la disponibilité actuelle. Le maximum ajoutable est ${product.stock_quantity}. Demande au visiteur s’il souhaite réduire la quantité.` };
+      return {
+        ajouteAuPanier: true,
+        produit: product.name,
+        quantite,
+        cartItem: {
+          productId: product.id,
+          slug: product.slug,
+          name: product.name,
+          imageUrl: null,
+          dailyPriceCents: product.daily_price_cents,
+          quantity: quantite,
+          stock: product.stock_quantity,
+          degressive: product.degressive_pricing ?? true,
+        },
+      };
     }
     case "disponibilite": {
       if(args.fin!<args.debut!)return {erreur:"La date de fin précède la date de début."};

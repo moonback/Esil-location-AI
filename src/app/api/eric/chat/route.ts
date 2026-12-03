@@ -14,7 +14,7 @@ export type EricChatEvent =
   | { type: "session"; sessionId: string }
   | { type: "delta"; text: string }
   | { type: "tool"; name: string; label: string }
-  | { type: "done"; messages: EricMessage[]; proposalId: string | null; navigateTo: string | null }
+  | { type: "done"; messages: EricMessage[]; proposalId: string | null; navigateTo: string | null; cartItems?: { productId: string; slug: string; name: string; imageUrl: string | null; dailyPriceCents: number; quantity: number; stock: number; degressive?: boolean }[] }
   | { type: "error"; error: string };
 
 const bodySchema = z.object({
