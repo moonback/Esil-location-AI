@@ -6,7 +6,7 @@ import { requireAdmin } from "@/lib/auth";
 import { fail, type ActionResult } from "@/lib/errors";
 import { closingDurationSeconds } from "@/lib/eric/budget";
 import { notifyRentalConfirmed } from "@/lib/services/notifications";
-import { ERIC_TOOL_NAMES, ERIC_TOOLS, isEricToolName } from "@/lib/eric/config";
+import { ERIC_PUBLIC_TOOLS, ERIC_TOOL_NAMES, ERIC_TOOLS, isEricToolName } from "@/lib/eric/config";
 import { buildEricInstructions, createEricToken, ericApiKeyConfigured, getEricSettings } from "@/lib/eric/server";
 import { runEricTool } from "@/lib/eric/tools";
 import { saveProduct } from "@/app/actions/admin-catalog";
@@ -239,6 +239,13 @@ const settingsSchema = z.object({
   show_transcript: z.boolean(),
   // Empty = reuse the CMS model (then the SEO one).
   search_model: z.string().trim().max(160).regex(/^([a-zA-Z0-9._:/-]{3,160})?$/, "Identifiant de modèle OpenRouter invalide."),
+  // Public written chat (/assistant). Empty model = same as the admin chat.
+  public_chat_model: z.string().trim().max(160).regex(/^([a-zA-Z0-9._:/-]{3,160})?$/, "Identifiant de modèle du chat public invalide."),
+  public_instructions: z.string().trim().max(2000, "Consignes du chat public : 2 000 caractères maximum."),
+  public_greeting: z.string().trim().max(120, "Titre d'accueil : 120 caractères maximum."),
+  public_suggestions: z.array(z.string().trim().min(1).max(120, "Suggestion : 120 caractères maximum.")).max(6, "6 suggestions maximum."),
+  public_allowed_tools: z.array(z.enum(ERIC_PUBLIC_TOOLS)).max(ERIC_PUBLIC_TOOLS.length),
+  public_messages_per_10min: z.number().int().min(1).max(200),
 });
 export type EricSettingsInput = z.infer<typeof settingsSchema>;
 
@@ -247,7 +254,7 @@ export async function saveEricSettings(input: unknown): Promise<ActionResult> {
   const parsed = settingsSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Réglages invalides." };
   const db = await createClient();
-  const { error } = await db.from("eric_settings").update({ ...parsed.data, search_model: parsed.data.search_model || null, updated_by: user.id }).eq("id", 1);
+  const { error } = await db.from("eric_settings").update({ ...parsed.data, search_model: parsed.data.search_model || null, public_chat_model: parsed.data.public_chat_model || null, updated_by: user.id }).eq("id", 1);
   if (error) return fail(error);
   revalidatePath("/", "layout");
   return { ok: true, data: undefined, message: "Réglages de l'assistant enregistrés." };

@@ -4,6 +4,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { EricButton } from "@/components/eric/eric-button";
 import { getSettings } from "@/lib/data/settings";
 import { getEricSettings } from "@/lib/eric/server";
+import { getCurrentUser } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { publicEnv } from "@/lib/env";
 import { readTheme, themeCss } from "@/lib/theme";
@@ -49,10 +51,11 @@ export async function generateViewport(): Promise<Viewport> {
 }
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const [settings, eric] = await Promise.all([
+  const [settings, eric, current] = await Promise.all([
     getSettings(),
-    // RLS exposes Eric settings only to authenticated administrators.
-    createClient().then(getEricSettings),
+    // RLS exposes Eric settings only to administrators; the service role reads them so visitors get the public chat (only enabled, show_on_site and the name reach the page).
+    (async () => getEricSettings(createAdminClient() ?? await createClient()))(),
+    getCurrentUser(),
   ]);
   return (
     <html lang="fr" className={`${fontVariables} h-full`}>
@@ -63,7 +66,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         {children}
         {/* A single root-level instance survives client-side navigation between admin and public pages. */}
-        {eric?.enabled ? <EricButton showOnSite={eric.show_on_site} name={eric.assistant_name} /> : null}
+        {eric?.enabled ? <EricButton
+            // Remount on sign-in/out: drops an admin's loaded conversation and hangs up a call.
+            key={current?.profile.role === "admin" ? "staff" : "visitor"}
+            showOnSite={eric.show_on_site}
+            name={eric.assistant_name}
+            staff={current?.profile.role === "admin"}
+          /> : null}
         <Toaster position="bottom-right" />
       </body>
     </html>

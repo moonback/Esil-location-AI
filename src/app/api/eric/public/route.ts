@@ -1,0 +1,105 @@
+import { z } from "zod";
+import type { EricMessage } from "@/app/actions/eric";
+import type { EricChatEvent } from "@/app/api/eric/chat/route";
+import { createChatEngine, type ChatTurn, type ToolCall } from "@/lib/eric/chat-engines";
+import { ERIC_PUBLIC_TOOLS, ERIC_TOOLS, isEricToolName, type EricToolName } from "@/lib/eric/config";
+import { buildEricPublicInstructions, getEricSettings } from "@/lib/eric/server";
+import { runEricTool } from "@/lib/eric/tools";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+const bodySchema = z.object({
+  history: z.array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().trim().min(1).max(4000, "4 000 caractères maximum.") })).min(1).max(20)
+    .refine((turns) => turns.at(-1)?.role === "user", "Message vide."),
+  path: z.string().trim().startsWith("/").max(300),
+  title: z.string().trim().max(200).default(""),
+});
+
+const deny = (status: number, error: string) => Response.json({ error }, { status });
+
+// shortcut: in-memory, per server instance (reset on cold start, not shared between instances); move to a shared store if the public chat gets abused.
+const hits = new Map<string, number[]>();
+function allowTurn(ip: string, max: number): boolean {
+  const now = Date.now();
+  const recent = (hits.get(ip) ?? []).filter((at) => now - at < 10 * 60_000);
+  if (recent.length >= max) return false;
+  if (hits.size > 5000) hits.clear();
+  hits.set(ip, [...recent, now]);
+  return true;
+}
+
+/** Visitor chat: nothing is stored, the client sends the short history, only public catalogue tools run, under the visitor's own RLS. */
+export async function POST(request: Request) {
+  // x-real-ip is set by the proxy; the first x-forwarded-for value can be forged by the client.
+  const ip = request.headers.get("x-real-ip") || request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "unknown";
+  // Eric settings are admin-only under RLS: read them with the service role, and use nothing but the public fields below.
+  const settings = await getEricSettings(createAdminClient() ?? await createClient());
+  if (!settings?.enabled || !settings.show_on_site) return deny(403, "L'assistant n'est pas disponible sur le site.");
+  if (!allowTurn(ip, settings.public_messages_per_10min ?? 20)) return deny(429, "Trop de messages. Réessayez dans quelques minutes.");
+  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return deny(400, parsed.error.issues[0]?.message ?? "Message invalide.");
+  // The hard-coded read-only allowlist always wins over the stored setting (?? until migration 049 is applied).
+  const enabledTools: readonly string[] = settings.public_allowed_tools ?? ERIC_PUBLIC_TOOLS;
+  const tools: EricToolName[] = ERIC_PUBLIC_TOOLS.filter((name) => enabledTools.includes(name));
+  // Consecutive same-role turns (a failed send leaves an unanswered message) are merged, as in the admin chat.
+  const history: ChatTurn[] = [];
+  for (const turn of parsed.data.history) {
+    const last = history.at(-1);
+    if (last?.role === turn.role) last.text += `\n\n${turn.text}`;
+    else history.push({ ...turn });
+  }
+  const chat = createChatEngine({
+    model: settings.public_chat_model || settings.chat_model,
+    system: buildEricPublicInstructions(settings, { path: parsed.data.path, title: parsed.data.title }),
+    history,
+    tools: tools.map((name) => ERIC_TOOLS[name].declaration),
+  });
+  if ("error" in chat) return deny(503, "L'assistant est momentanément indisponible.");
+  const db = await createClient();
+  const question = parsed.data.history.at(-1)!.text;
+
+  const encoder = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const emit = (event: EricChatEvent) => controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+      let reply = "";
+      let failed = false;
+      let navigateTo: string | null = null;
+      try {
+        for (let step = 0; step < 4; step++) {
+          const result = await chat.step((text) => {
+            reply += text;
+            emit({ type: "delta", text });
+          });
+          if (!result.calls.length) break;
+          const outputs: { call: ToolCall; output: Record<string, unknown> }[] = [];
+          for (const call of result.calls) {
+            // Re-checked here: the model may name a tool it was never given.
+            const name = isEricToolName(call.name) && tools.includes(call.name) ? call.name : null;
+            if (name) emit({ type: "tool", name, label: ERIC_TOOLS[name].label });
+            const output: Record<string, unknown> = name
+              ? await runEricTool(db, name, call.args).catch(() => ({ erreur: "Outil indisponible." }))
+              : { erreur: "Outil non disponible sur le site public." };
+            if (typeof output.navigateTo === "string" && output.navigateTo.startsWith("/") && !output.navigateTo.startsWith("//") && !output.navigateTo.startsWith("/admin")) navigateTo = output.navigateTo;
+            outputs.push({ call, output });
+          }
+          chat.addResults(outputs);
+          if (reply && !reply.endsWith("\n")) reply += "\n\n";
+        }
+        reply = reply.trim() || "Je n'ai pas pu conclure. Pouvez-vous préciser votre demande ?";
+      } catch (cause) {
+        console.error("[eric] Public chat generation failed.", cause);
+        failed = true;
+      }
+      const now = new Date().toISOString();
+      const row = (kind: string, content: string): EricMessage => ({ id: crypto.randomUUID(), session_id: "", kind, content, tool_name: null, tool_args: null, tool_result: null, created_at: now });
+      if (failed) emit({ type: "error", error: "L'assistant n'a pas répondu. Réessayez dans un instant." });
+      emit({ type: "done", messages: [row("admin", question), ...(reply.trim() ? [row("eric", reply.trim().slice(0, 8000))] : [])], proposalId: null, navigateTo });
+      controller.close();
+    },
+  });
+  return new Response(body, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no" } });
+}

@@ -148,6 +148,15 @@ export const ERIC_TOOL_GROUPS = {
   support: { label: "Documentation et support", tools: ["guide_admin"] },
 } as const satisfies Record<string, { label: string; tools: readonly EricToolName[] }>;
 export const ERIC_TOOL_NAMES = Object.keys(ERIC_TOOLS) as EricToolName[];
+/** Read-only catalogue lookups the public chat may use; nothing outside this list can ever run for a visitor. */
+export const ERIC_PUBLIC_TOOLS = ["chercher_produit", "lister_produits", "fiche_produit", "lister_categories", "naviguer_site", "disponibilite"] as const satisfies readonly EricToolName[];
+export const ERIC_PUBLIC_DEFAULT_GREETING = "Que puis-je faire pour vous ?";
+export const ERIC_PUBLIC_DEFAULT_SUGGESTIONS = [
+  "Que proposez-vous pour un mariage ?",
+  "Quelle sonorisation pour 100 personnes ?",
+  "Quel éclairage pour une soirée ?",
+  "Ce matériel est-il disponible le week-end prochain ?",
+];
 export const isEricToolName = (value: string): value is EricToolName => Object.hasOwn(ERIC_TOOLS, value);
 export const ERIC_DEFAULT_MODEL = "gemini-3.8-live";
 /** Written chat (generateContent + function calling): default and suggestions for the admin setting. */

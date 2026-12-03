@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowLeft, Headset, History, Loader2, MessageSquareText, Mic, MicOff, Minus, PhoneOff, Plus, RotateCcw, SendHorizontal, Wrench, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { useEricSession, type EricStatus } from "@/components/eric/use-live-session";
 import { useEricChat } from "@/components/eric/use-eric-chat";
+import { useProductMention } from "@/components/eric/use-product-mention";
 import { EricApprovalDialog } from "@/components/eric/eric-approval-dialog";
 import { EricChatHistory } from "@/components/eric/eric-chat-history";
 import { EricMarkdown } from "@/components/eric/eric-markdown";
@@ -35,7 +37,7 @@ const SUGGESTIONS = [
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.max(0, seconds) % 60).padStart(2, "0")}`;
 
 /** Mounted once by the root layout so the call and the chat survive navigation; the launcher is portaled into the current header. */
-export function EricButton({ showOnSite = false, name = "Eric" }: { showOnSite?: boolean; name?: string }) {
+export function EricButton({ showOnSite = false, name = "Eric", staff = false }: { showOnSite?: boolean; name?: string; staff?: boolean }) {
   const pathname = usePathname();
   const isAdmin = pathname.startsWith("/admin");
   const eric = useEricSession();
@@ -43,10 +45,11 @@ export function EricButton({ showOnSite = false, name = "Eric" }: { showOnSite?:
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<Mode>("voice");
   const [draft, setDraft] = useState("");
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const mention = useProductMention(draft, setDraft, inputRef);
   const transcriptRef = useRef<HTMLOListElement>(null);
   const chatRef = useRef<HTMLOListElement>(null);
   const liveEndRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   // Both headers render <span id="eric-header-slot">; look it up again after each navigation (layout swap).
@@ -96,16 +99,31 @@ export function EricButton({ showOnSite = false, name = "Eric" }: { showOnSite?:
 
   // Keep the session mounted at the root, but respect the public-site visibility setting.
   if (!isAdmin && !showOnSite) return null;
+  // Visitors get the written chat only, on its own page; voice and actions stay with administrators (also enforced by the API routes).
+  if (!staff) {
+    return slot && pathname !== "/assistant" ? createPortal(
+      <Link
+        href="/assistant"
+        className="focus-visible:ring-brass flex h-10 shrink-0 items-center gap-2 rounded-full border border-white/15 px-3 text-sm font-medium text-white/80 transition-[background-color,transform] duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none [@media(hover:hover)]:hover:bg-white/10 [@media(hover:hover)]:hover:text-white"
+        aria-label={`Discuter avec ${name}, l'assistant`}
+      >
+        <MessageSquareText className="text-brass size-[18px]" aria-hidden />
+        <span className="hidden sm:inline">{name}</span>
+      </Link>,
+      slot,
+    ) : null;
+  }
 
   const submit = (text = draft) => {
     if (chat.sending || !text.trim()) return;
     // Clear at once: send() resolves only after the whole streamed answer, and the message already shows in the list.
     setDraft("");
-    void chat.send(text);
+    void chat.send(mention.expand(text));
+    mention.reset();
   };
 
   const editMessage = (text: string) => {
-    setDraft(text);
+    setDraft(mention.load(text));
     inputRef.current?.focus();
   };
 
@@ -302,20 +320,23 @@ export function EricButton({ showOnSite = false, name = "Eric" }: { showOnSite?:
               </div>
 
               <form
-                className="flex items-end gap-2 border-t px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:pb-3"
+                className="relative flex items-end gap-2 border-t px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:pb-3"
                 onSubmit={(event) => { event.preventDefault(); void submit(); }}
               >
+                {mention.menu}
                 <Textarea
                   ref={inputRef}
+                  {...mention.inputProps}
                   value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
+                  onChange={(event) => mention.onChange(event.target.value, event.target.selectionStart)}
                   onKeyDown={(event) => {
+                    if (mention.onKeyDown(event)) return;
                     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
                       event.preventDefault();
                       void submit();
                     }
                   }}
-                  placeholder={`Votre message à ${name}…`}
+                  placeholder={`Votre message à ${name}… (@ pour citer un produit)`}
                   aria-label={`Message à ${name}`}
                   maxLength={4000}
                   rows={1}

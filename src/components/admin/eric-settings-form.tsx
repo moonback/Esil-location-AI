@@ -4,7 +4,7 @@ import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
-  AudioLines, CalendarDays, FileText, Gauge, Globe, LayoutDashboard, LifeBuoy, Package, PlugZap, Power, RotateCcw, ShieldCheck, Sparkles, Wrench,
+  AudioLines, CalendarDays, ExternalLink, FileText, Gauge, Globe, LayoutDashboard, LifeBuoy, MessageSquareText, Package, PlugZap, Power, RotateCcw, ShieldCheck, Sparkles, Wrench,
   type LucideIcon,
 } from "lucide-react";
 import { saveEricSettings, testEricConnection, type EricSettingsInput } from "@/app/actions/eric";
@@ -16,11 +16,12 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { EricChatModelPicker } from "@/components/admin/eric-chat-model-picker";
-import { ERIC_DEFAULT_INSTRUCTIONS, ERIC_TOOLS, ERIC_TOOL_GROUPS, type EricToolName } from "@/lib/eric/config";
+import { ERIC_DEFAULT_INSTRUCTIONS, ERIC_PUBLIC_DEFAULT_GREETING, ERIC_PUBLIC_DEFAULT_SUGGESTIONS, ERIC_PUBLIC_TOOLS, ERIC_TOOLS, ERIC_TOOL_GROUPS, type EricToolName } from "@/lib/eric/config";
 import { cn } from "@/lib/utils";
 
 const SECTIONS = [
   { id: "eric-disponibilite", label: "Disponibilité", icon: Power },
+  { id: "eric-public", label: "Chat public", icon: MessageSquareText },
   { id: "eric-voix", label: "Voix et modèle", icon: AudioLines },
   { id: "eric-personnalite", label: "Personnalité", icon: Sparkles },
   { id: "eric-recherche", label: "Recherche internet", icon: Globe },
@@ -105,9 +106,11 @@ export function EricSettingsForm({ defaults, searchModels, chatModels, geminiCon
       onSubmit={(event) => {
         event.preventDefault();
         start(async () => {
-          const result = await saveEricSettings(values);
+          // Blank suggestion lines are kept while typing (to allow a new line) and dropped on save.
+          const clean = { ...values, public_suggestions: values.public_suggestions.map((s) => s.trim()).filter(Boolean) };
+          const result = await saveEricSettings(clean);
           if (!result.ok) toast.error(result.error);
-          else { toast.success(result.message); setSaved(values); router.refresh(); }
+          else { toast.success(result.message); setValues(clean); setSaved(clean); router.refresh(); }
         });
       }}
     >
@@ -127,8 +130,50 @@ export function EricSettingsForm({ defaults, searchModels, chatModels, geminiCon
         <Card id="eric-disponibilite" icon={Power} title="Disponibilité" hint={`Où le bouton de ${name} apparaît et ce qu'il affiche pendant l'appel.`}>
           <div className="divide-y divide-[#efebe3] overflow-hidden rounded-xl border border-[#e9e4da]">
             <Toggle id="eric-enabled" label={`Activer ${name}`} hint="Affiche le bouton dans l'en-tête pour les administrateurs." checked={values.enabled} onChange={(v) => set("enabled", v)} />
-            <Toggle id="eric-site" label="Aussi sur le site public" hint="Toujours réservé aux administrateurs connectés." checked={values.show_on_site} onChange={(v) => set("show_on_site", v)} />
             <Toggle id="eric-transcript" label="Afficher la transcription" hint="Texte en direct, jamais enregistré." checked={values.show_transcript} onChange={(v) => set("show_transcript", v)} />
+          </div>
+        </Card>
+
+        <Card id="eric-public" icon={MessageSquareText} title="Chat public" hint={`Page /assistant ouverte à tous les visiteurs : écrit uniquement, sans vocal ni action, rien n'est enregistré.`}>
+          <div className="space-y-5">
+            <div className="overflow-hidden rounded-xl border border-[#e9e4da]">
+              <Toggle id="eric-site" label="Activer le chat public" hint={values.enabled ? `Désactivé, la page renvoie « introuvable » et le bouton ${name} disparaît du site.` : `Nécessite aussi « Activer ${name} ».`} checked={values.show_on_site} onChange={(v) => set("show_on_site", v)} />
+            </div>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label="Titre d'accueil" optional hint={`Vide = « ${ERIC_PUBLIC_DEFAULT_GREETING} »`}>
+                <Input maxLength={120} placeholder={ERIC_PUBLIC_DEFAULT_GREETING} value={values.public_greeting} onChange={(e) => set("public_greeting", e.target.value)} />
+              </Field>
+              <Field label="Modèle du chat public" optional hint={`Vide = même modèle que le chat admin (${values.chat_model}).`}>
+                <Input list="eric-public-models" className="font-mono text-[0.85rem]" placeholder={values.chat_model} value={values.public_chat_model} onChange={(e) => set("public_chat_model", e.target.value.trim())} autoComplete="off" spellCheck={false} />
+              </Field>
+              <datalist id="eric-public-models">
+                {[...chatModels.google, ...chatModels.openrouter].map((model) => <option key={model.id} value={model.id}>{model.name}</option>)}
+              </datalist>
+              <Field label="Messages par visiteur" hint="Sur 10 minutes, de 1 à 200. Limite les abus et les coûts.">
+                <UnitInput unit="/ 10 min" type="number" min={1} max={200} value={values.public_messages_per_10min} onChange={(e) => set("public_messages_per_10min", Number(e.target.value))} />
+              </Field>
+            </div>
+            <Field label="Suggestions" optional hint="Une par ligne, 6 au maximum. Vide = suggestions par défaut.">
+              <Textarea rows={4} placeholder={ERIC_PUBLIC_DEFAULT_SUGGESTIONS.join("\n")} value={values.public_suggestions.join("\n")} onChange={(e) => set("public_suggestions", e.target.value.split("\n").slice(0, 6))} />
+            </Field>
+            <Field label="Consignes pour les visiteurs" optional hint="Ton, informations à mettre en avant… Elles s'ajoutent aux règles obligatoires (catalogue seulement, aucune donnée interne), qu'elles ne remplacent pas.">
+              <Textarea rows={4} maxLength={2000} value={values.public_instructions} onChange={(e) => set("public_instructions", e.target.value)} />
+            </Field>
+            <fieldset className="overflow-hidden rounded-xl border border-[#e9e4da]">
+              <legend className="sr-only">Outils du chat public</legend>
+              <p className="border-b border-[#efebe3] bg-[#faf8f3] px-4 py-3 text-sm font-semibold text-[#25221d]">Outils de consultation <span className="text-muted-foreground text-xs font-normal tabular-nums">{values.public_allowed_tools.length}/{ERIC_PUBLIC_TOOLS.length}</span></p>
+              <ul className="divide-y divide-[#f2eee6]">
+                {ERIC_PUBLIC_TOOLS.map((tool) => (
+                  <li key={tool}>
+                    <label className="flex cursor-pointer items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-[#faf8f3]">
+                      <input type="checkbox" className="size-4 shrink-0 accent-[var(--brass)]" checked={values.public_allowed_tools.includes(tool)} onChange={(e) => set("public_allowed_tools", e.target.checked ? [...values.public_allowed_tools, tool] : values.public_allowed_tools.filter((t) => t !== tool))} />
+                      <span className={cn("min-w-0 flex-1", values.public_allowed_tools.includes(tool) ? "text-[#25221d]" : "text-muted-foreground")}>{ERIC_TOOLS[tool].label}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </fieldset>
+            <a href="/assistant" target="_blank" rel="noopener" className="text-brass-deep inline-flex items-center gap-1.5 text-sm font-medium underline-offset-2 hover:underline">Voir la page publique <ExternalLink className="size-3.5" aria-hidden /></a>
           </div>
         </Card>
 

@@ -5,7 +5,7 @@ import { EricProductVectorIndexer } from "@/components/admin/eric-product-vector
 import { EricSettingsForm } from "@/components/admin/eric-settings-form";
 import { OpenRouterModelSettings } from "@/components/admin/openrouter-model-settings";
 import { AdminHeader, Panel } from "@/components/admin/ui";
-import { isEricToolName } from "@/lib/eric/config";
+import { ERIC_PUBLIC_TOOLS, isEricToolName } from "@/lib/eric/config";
 import { ericApiKeyConfigured, getEricSettings, getGeminiChatModels } from "@/lib/eric/server";
 import { getOpenRouterModels } from "@/lib/openrouter-models";
 import { createClient } from "@/lib/supabase/server";
@@ -126,6 +126,13 @@ async function AssistantTab() {
         show_transcript: settings.show_transcript,
         search_model: settings.search_model ?? "",
         chat_model: settings.chat_model,
+        // ?? defaults: the columns exist only once migration 049 is applied.
+        public_chat_model: settings.public_chat_model ?? "",
+        public_instructions: settings.public_instructions ?? "",
+        public_greeting: settings.public_greeting ?? "",
+        public_suggestions: settings.public_suggestions ?? [],
+        public_allowed_tools: (settings.public_allowed_tools ?? ERIC_PUBLIC_TOOLS).filter((tool): tool is (typeof ERIC_PUBLIC_TOOLS)[number] => (ERIC_PUBLIC_TOOLS as readonly string[]).includes(tool)),
+        public_messages_per_10min: settings.public_messages_per_10min ?? 20,
       }}
       searchModels={catalog.models}
       chatModels={{ google: geminiModels, openrouter: catalog.toolModels }}

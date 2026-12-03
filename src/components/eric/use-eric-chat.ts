@@ -8,8 +8,18 @@ import type { EricChatEvent } from "@/app/api/eric/chat/route";
 /** What is being streamed for the current turn, before the stored rows replace it. */
 export type EricLiveTurn = { text: string; tools: string[] };
 
-/** Written conversation with Eric: persisted server-side, streamed, tools run on the server and shown as they happen. */
-export function useEricChat() {
+/** Visitors' chats are not stored: the server gets the last 20 turns from the client, starting with a user turn. */
+function visitorHistory(messages: EricMessage[], text: string) {
+  const turns = [
+    ...messages.filter((message) => message.kind === "admin" || message.kind === "eric").map((message) => ({ role: message.kind === "eric" ? "assistant" : "user", text: message.content.slice(0, 4000) })),
+    { role: "user", text },
+  ].slice(-20);
+  while (turns[0]?.role === "assistant") turns.shift();
+  return turns;
+}
+
+/** Written conversation with Eric: persisted server-side, streamed, tools run on the server and shown as they happen. A visitor's chat is kept in the page only. */
+export function useEricChat(visitor = false) {
   const router = useRouter();
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<EricMessage[]>([]);
@@ -36,10 +46,11 @@ export function useEricChat() {
 
   /** Resumes the latest conversation the first time the written mode is shown. */
   const ensureLoaded = useCallback(() => {
-    if (loadedRef.current) return;
+    // Visitors have no stored conversations (and the admin-only action would redirect them).
+    if (loadedRef.current || visitor) return;
     loadedRef.current = true;
     void open(null);
-  }, [open]);
+  }, [open, visitor]);
 
   const send = useCallback(async (text: string) => {
     const trimmed = text.trim();
@@ -68,10 +79,12 @@ export function useEricChat() {
       }
     };
     try {
-      const response = await fetch("/api/eric/chat", {
+      const response = await fetch(visitor ? "/api/eric/public" : "/api/eric/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId, text: trimmed, path: window.location.pathname, title: document.title }),
+        body: JSON.stringify(visitor
+          ? { history: visitorHistory(messages, trimmed), path: window.location.pathname, title: document.title }
+          : { sessionId, text: trimmed, path: window.location.pathname, title: document.title }),
       });
       if (!response.ok || !response.body) {
         const payload = await response.json().catch(() => ({})) as { error?: string };
@@ -100,7 +113,7 @@ export function useEricChat() {
       sendingRef.current = false;
     }
     return true;
-  }, [router, sessionId]);
+  }, [router, sessionId, visitor, messages]);
 
   const newChat = useCallback(() => {
     turnRef.current += 1;

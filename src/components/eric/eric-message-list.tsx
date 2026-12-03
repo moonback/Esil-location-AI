@@ -4,6 +4,7 @@ import { useState, type Ref } from "react";
 import { Check, Copy, Pencil, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EricMarkdown } from "@/components/eric/eric-markdown";
+import { MentionText } from "@/components/eric/use-product-mention";
 import { ERIC_TOOLS, isEricToolName } from "@/lib/eric/config";
 import { cn } from "@/lib/utils";
 import type { Json } from "@/types/database";
@@ -64,7 +65,7 @@ export function EricMessageList({ messages, name, listRef, onEdit }: { messages:
         return (
           <li key={message.id} className={cn("rounded-lg px-3 py-2 text-sm leading-5 break-words", note ? "text-muted-foreground text-center text-xs italic" : fromEric ? "bg-muted/60 mr-6" : "bg-brass/10 ml-6 whitespace-pre-wrap")}>
             <span className="sr-only">{fromEric ? `${name} : ` : "Vous : "}</span>
-            {fromEric ? <EricMarkdown text={message.content} /> : message.content}
+            {fromEric ? <EricMarkdown text={message.content} /> : <MentionText text={message.content} />}
             {fromEric && !note ? <div className="-mb-1 -ml-2 mt-1"><CopyButton text={message.content} /></div> : null}
             {onEdit && message.id === lastAdminId ? (
               <div className="-mr-2 -mb-1 mt-1 flex justify-end">
