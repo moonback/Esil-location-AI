@@ -77,6 +77,6 @@ export function loadEricPublicMarkdownPrompt(): string {
     return content;
   });
 
-  cachedPublicPrompt = sections.join("\\n\\n");
+  cachedPublicPrompt = sections.join("\n\n");
   return cachedPublicPrompt;
 }
