@@ -37,7 +37,7 @@ function CopyButton({ text }: { text: string }) {
 }
 
 /** Conversation with every tool call shown inline and expandable (arguments and result). onEdit adds "Modifier" to the admin's last message; actions adds buttons beside "Copier" on Eric's answers. */
-export function EricMessageList({ messages, name, listRef, onEdit, actions }: { messages: Message[]; name: string; listRef?: Ref<HTMLOListElement>; onEdit?: (text: string) => void; actions?: (message: Message, isLast: boolean) => ReactNode }) {
+export function EricMessageList({ messages, name, listRef, onEdit, actions, cart }: { messages: Message[]; name: string; listRef?: Ref<HTMLOListElement>; onEdit?: (text: string) => void; actions?: (message: Message, isLast: boolean) => ReactNode; cart?: boolean }) {
   const lastEricId = messages.findLast((message) => message.kind === "eric")?.id;
   const lastAdminId = messages.findLast((message) => message.kind === "admin" && !message.content.startsWith("(Information de l'interface"))?.id;
   return (
@@ -68,7 +68,7 @@ export function EricMessageList({ messages, name, listRef, onEdit, actions }: { 
           <li key={message.id} className={cn("rounded-lg px-3 py-2 text-sm leading-5 break-words", note ? "text-muted-foreground text-center text-xs italic" : fromEric ? "bg-muted/60 mr-6" : "bg-brass/10 ml-6 whitespace-pre-wrap")}>
             <span className="sr-only">{fromEric ? `${name} : ` : "Vous : "}</span>
             {fromEric ? <EricMarkdown text={message.content} /> : <MentionText text={message.content} />}
-            {note ? null : <EricProductCards text={message.content} className="mt-2 whitespace-normal" />}
+            {note ? null : <EricProductCards text={message.content} cart={cart} className="mt-2 whitespace-normal" />}
             {fromEric && !note ? <div className="-mb-1 -ml-2 mt-1 flex flex-wrap items-center gap-0.5"><CopyButton text={message.content} />{actions?.(message, message.id === lastEricId)}</div> : null}
             {onEdit && message.id === lastAdminId ? (
               <div className="-mr-2 -mb-1 mt-1 flex justify-end">

@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, CornerDownRight, History, Plus, RotateCcw, Sparkles, Square, ThumbsDown, ThumbsUp, Trash2, Wrench } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpRight, CalendarDays, CornerDownRight, History, MapPin, Mic, PartyPopper, Plus, RotateCcw, Sparkles, Square, ThumbsDown, ThumbsUp, Trash2, Users, Wallet, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { deleteVisitorChat, readFeedback, readVisitorChats, saveFeedback, saveVisitorChat, type AnswerFeedback, type VisitorChat } from "@/components/eric/visitor-chats";
 import { followUps } from "@/lib/eric/follow-ups";
+import { eventBrief } from "@/lib/eric/event-brief";
+import { useDictation } from "@/components/eric/use-dictation";
 import { cn } from "@/lib/utils";
 import { EricMarkdown } from "@/components/eric/eric-markdown";
 import { EricMessageList } from "@/components/eric/eric-message-list";
@@ -32,6 +34,12 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
   const [atBottom, setAtBottom] = useState(true);
   const [feedback, setFeedback] = useState<Record<string, AnswerFeedback>>({});
   const mention = useProductMention(draft, setDraft, inputRef);
+  // Dictated words are appended to what was typed before the microphone was turned on.
+  const dictationBaseRef = useRef("");
+  const dictation = useDictation((text) => {
+    const base = dictationBaseRef.current;
+    setDraft(`${base}${base && text.trim() ? " " : ""}${text.trim()}`);
+  });
   const started = chat.messages.length > 0 || chat.live !== null;
   // Only the last message can hold an open question; re-validated since saved chats come from localStorage.
   const lastMessage = chat.messages.at(-1);
@@ -127,6 +135,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
 
   const submit = (text = draft) => {
     if (chat.sending || !text.trim()) return;
+    dictation.cancel();
     setDraft("");
     follow();
     void chat.send(mention.expand(text));
@@ -166,6 +175,15 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
 
   const lastAnswer = lastMessage?.kind === "eric" && !chat.sending && !pendingQuestion ? followUps(lastMessage.content) : [];
 
+  const brief = eventBrief(chat.messages.filter((message) => message.kind === "admin").map((message) => message.content));
+  const briefItems = [
+    brief.type && { icon: PartyPopper, label: brief.type },
+    brief.guests && { icon: Users, label: `${brief.guests} invités` },
+    brief.date && { icon: CalendarDays, label: brief.date },
+    brief.place && { icon: MapPin, label: brief.place },
+    brief.budget && { icon: Wallet, label: `Budget ${brief.budget}` },
+  ].filter((item) => !!item);
+
   const composer = (
     <form
       onSubmit={(event) => { event.preventDefault(); submit(); }}
@@ -197,15 +215,38 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
         className="max-h-48 min-h-16 resize-none border-0 bg-transparent px-5 pt-4 text-base shadow-none focus-visible:ring-0"
       />
       <div className="flex items-center gap-3 px-4 pb-3">
-        <p className="text-muted-foreground hidden text-xs sm:block">
-          {chat.sending ? "Échap pour arrêter la réponse" : "@ pour citer un produit · Entrée pour envoyer · Maj + Entrée pour aller à la ligne"}
-        </p>
+        {dictation.error ? (
+          <p className="text-xs text-red-700" role="alert">{dictation.error}</p>
+        ) : (
+          <p className={cn("text-muted-foreground text-xs", !dictation.listening && "hidden sm:block")} aria-live="polite">
+            {dictation.listening ? "Je vous écoute… touchez le micro pour terminer" : chat.sending ? "Échap pour arrêter la réponse" : "@ pour citer un produit · Entrée pour envoyer · Maj + Entrée pour aller à la ligne"}
+          </p>
+        )}
+        {dictation.supported ? (
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className={cn("relative ml-auto rounded-full transition-[background-color,transform] duration-150 ease-out active:scale-[0.94] motion-reduce:transition-none", dictation.listening && "bg-red-50 text-red-600 [@media(hover:hover)]:hover:bg-red-100")}
+            onClick={() => {
+              if (dictation.listening) return dictation.stop();
+              dictationBaseRef.current = draft.trim();
+              dictation.start();
+              inputRef.current?.focus();
+            }}
+            aria-label={dictation.listening ? "Terminer la dictée" : "Dicter un message"}
+            aria-pressed={dictation.listening}
+          >
+            {dictation.listening ? <span aria-hidden className="absolute inset-0 rounded-full border-2 border-red-400 motion-safe:animate-ping" /> : null}
+            <Mic aria-hidden />
+          </Button>
+        ) : null}
         {chat.sending ? (
-          <Button type="button" size="icon" variant="outline" className="ml-auto rounded-full transition-transform duration-150 ease-out active:scale-[0.94] motion-reduce:transition-none" onClick={chat.stop} aria-label="Arrêter la réponse">
+          <Button type="button" size="icon" variant="outline" className={cn("rounded-full transition-transform duration-150 ease-out active:scale-[0.94] motion-reduce:transition-none", !dictation.supported && "ml-auto")} onClick={chat.stop} aria-label="Arrêter la réponse">
             <Square className="fill-current" aria-hidden />
           </Button>
         ) : (
-          <Button type="submit" size="icon" className="ml-auto rounded-full shadow-sm transition-[transform,opacity] duration-150 ease-out active:scale-[0.94] motion-reduce:transition-none" disabled={!draft.trim()} aria-label="Envoyer">
+          <Button type="submit" size="icon" className={cn("rounded-full shadow-sm transition-[transform,opacity] duration-150 ease-out active:scale-[0.94] motion-reduce:transition-none", !dictation.supported && "ml-auto")} disabled={!draft.trim()} aria-label="Envoyer">
             <ArrowUp aria-hidden />
           </Button>
         )}
@@ -222,7 +263,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
 
   if (!started) {
     return (
-      <section data-app-page className="relative isolate mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-12 sm:px-6">
+      <section data-app-page className="relative isolate mx-auto flex min-h-0 w-full max-w-12xl flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-12 sm:px-6">
         {/* Decorative brass halo behind the greeting. */}
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[28rem] bg-[radial-gradient(ellipse_at_50%_30%,color-mix(in_srgb,var(--brass)_16%,transparent),transparent_65%)]" />
         <Button type="button" variant="ghost" size="sm" className="absolute top-4 left-2 rounded-full sm:left-4" onClick={showHistory}><History aria-hidden /> Historique</Button>
@@ -284,6 +325,20 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
         {history}
       </div>
 
+      {briefItems.length ? (
+        <section aria-label="Votre événement" className="mx-auto mt-3 flex w-full max-w-3xl shrink-0 flex-wrap items-center gap-1.5 rounded-2xl border border-brass/25 bg-brass/5 px-3 py-2 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
+          <span className="text-brass-deep mr-1 text-xs font-medium">Votre événement</span>
+          {briefItems.map(({ icon: Icon, label }) => (
+            <span key={label} className="text-ink flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs shadow-xs">
+              <Icon className="text-brass size-3.5" aria-hidden /> {label}
+            </span>
+          ))}
+          <Link href="/demande-de-devis" className="text-brass-deep focus-visible:ring-brass ml-auto flex items-center gap-0.5 rounded-full px-1.5 text-xs font-medium underline-offset-2 focus-visible:ring-2 focus-visible:outline-none [@media(hover:hover)]:hover:underline">
+            Demander un devis <ArrowUpRight className="size-3.5" aria-hidden />
+          </Link>
+        </section>
+      ) : null}
+
       <div
         className="mx-auto min-h-0 w-full max-w-3xl flex-1 overflow-y-auto overscroll-contain py-6"
         onScroll={(event) => {
@@ -293,7 +348,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
           if (bottom !== atBottom) setAtBottom(bottom);
         }}
       >
-        <EricMessageList messages={chat.messages} name={name} actions={answerActions} onEdit={chat.sending ? undefined : (text) => { setDraft(mention.load(text)); inputRef.current?.focus(); }} />
+        <EricMessageList messages={chat.messages} name={name} actions={answerActions} cart onEdit={chat.sending ? undefined : (text) => { setDraft(mention.load(text)); inputRef.current?.focus(); }} />
         {lastAnswer.length ? (
           <ul className="mt-3 flex flex-wrap gap-2" aria-label="Pour continuer">
             {lastAnswer.map((prompt, index) => (

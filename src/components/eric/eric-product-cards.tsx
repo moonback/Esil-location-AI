@@ -3,8 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, Package } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowUpRight, Package, ShoppingCart } from "lucide-react";
+import { toast } from "sonner";
 import type { ProductPreview } from "@/app/api/produits/apercu/route";
+import { cartActions, useCart } from "@/components/cart/use-cart";
 import { QuickAdd } from "@/components/product/quick-add";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -27,8 +30,34 @@ function loadPreviews(key: string) {
 /** Products a message points to: links to /produits/slug and @[Name](/produits/slug) mentions, in order, 6 at most. */
 const productSlugs = (text: string) => [...new Set([...text.matchAll(/\/produits\/([\w-]+)/g)].map((match) => match[1]))].slice(0, 6);
 
-/** Cards for the products cited in a chat message; a card opens the product in a side panel. */
-export function EricProductCards({ text, className }: { text: string; className?: string }) {
+const cartItem = (product: ProductPreview) => ({ productId: product.id, slug: product.slug, name: product.name, imageUrl: product.images[0]?.url ?? null, dailyPriceCents: product.dailyPriceCents, stock: product.stock });
+
+/** One-tap add on a card, showing how many are already in the cart. */
+function CardAdd({ product }: { product: ProductPreview }) {
+  const router = useRouter();
+  const inCart = useCart().items.find((item) => item.productId === product.id)?.quantity ?? 0;
+  return (
+    <button
+      type="button"
+      disabled={product.stock === 0}
+      aria-label={inCart ? `Ajouter un autre ${product.name} (${inCart} au panier)` : `Ajouter ${product.name} au panier`}
+      onClick={() => {
+        cartActions.add(cartItem(product), 1);
+        toast.success(`${product.name} ajouté au panier`, { action: { label: "Voir le panier", onClick: () => router.push("/panier") } });
+      }}
+      className={cn(
+        "focus-visible:ring-brass absolute top-1.5 right-1.5 flex h-7 min-w-7 items-center justify-center gap-1 rounded-full px-1.5 text-xs font-medium shadow-md backdrop-blur transition-[background-color,transform] duration-150 ease-out active:scale-[0.9] focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none",
+        inCart ? "bg-ink text-brass" : "bg-white/90 text-ink [@media(hover:hover)]:hover:bg-white",
+      )}
+    >
+      <ShoppingCart className="size-3.5" aria-hidden />
+      {inCart ? <span className="tabular-nums">{inCart}</span> : null}
+    </button>
+  );
+}
+
+/** Cards for the products cited in a chat message; a card opens the product in a side panel. cart adds a one-tap "add to cart" on each card. */
+export function EricProductCards({ text, className, cart = false }: { text: string; className?: string; cart?: boolean }) {
   const key = useMemo(() => productSlugs(text).join(","), [text]);
   const [loaded, setLoaded] = useState<{ key: string; products: ProductPreview[] }>({ key: "", products: [] });
   const [selected, setSelected] = useState<ProductPreview | null>(null);
@@ -48,7 +77,7 @@ export function EricProductCards({ text, className }: { text: string; className?
     <>
       <ul className={cn("-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pt-1 pb-2", className)} aria-label="Produits cités">
         {products.map((product) => (
-          <li key={product.id} className="w-40 shrink-0 snap-start">
+          <li key={product.id} className="relative w-40 shrink-0 snap-start">
             <button
               type="button"
               onClick={() => { setSelected(product); setOpen(true); }}
@@ -63,6 +92,7 @@ export function EricProductCards({ text, className }: { text: string; className?
                 <span className="text-brass-deep mt-auto text-xs tabular-nums">{euros(product.dailyPriceCents)} / jour</span>
               </span>
             </button>
+            {cart ? <CardAdd product={product} /> : null}
           </li>
         ))}
       </ul>
@@ -118,7 +148,7 @@ function ProductPanel({ product }: { product: ProductPreview }) {
         ) : null}
         <div className="flex flex-col gap-2 pt-1">
           <div className="flex">
-            <QuickAdd product={{ productId: product.id, slug: product.slug, name: product.name, imageUrl: product.images[0]?.url ?? null, dailyPriceCents: product.dailyPriceCents, stock: product.stock }} />
+            <QuickAdd product={cartItem(product)} />
           </div>
           <Button asChild variant="outline" size="sm">
             <Link href={`/produits/${product.slug}`}>Voir la fiche complète <ArrowUpRight aria-hidden /></Link>

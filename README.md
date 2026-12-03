@@ -107,7 +107,7 @@ L'application est conçue autour d'un processus commercial sur devis. Le visiteu
 - **Pages éditoriales** : pages CMS, blog, FAQ, témoignages, mentions légales et conditions générales.
 - **Navigation administrable** : menus principal et pied de page.
 - **Contact flottant** : configuration des moyens et plages de contact depuis les paramètres.
-- **Assistant en ligne** : chat écrit avec l'assistant sur la page plein écran `/assistant` et dans un chat flottant ouvert depuis chaque fiche produit (bouton « Poser une question à … »), qui pose des questions de clarification avant de conseiller (voir [Assistant écrit des visiteurs](#assistant-écrit-des-visiteurs)).
+- **Assistant en ligne** : chat écrit avec l'assistant sur la page plein écran `/assistant` et dans un chat flottant ouvert depuis chaque fiche produit (bouton « Poser une question à … »), qui pose des questions de clarification avant de conseiller. La page `/assistant` ajoute l'arrêt et la régénération des réponses, les relances, l'ajout au panier depuis les cartes produit, un récapitulatif de l'événement et la dictée vocale (voir [Assistant écrit des visiteurs](#assistant-écrit-des-visiteurs)).
 - **SEO technique** : métadonnées, URL canoniques, Open Graph, sitemap et robots ; données structurées `LocalBusiness`, `WebSite` (recherche interne), `Product` (prix à la journée, catégorie, mots-clés) et `BreadcrumbList` ; pages de recherche, tri et filtres en `noindex, follow` ; titre et URL canonique propres à chaque page de pagination.
 
 ### Authentification et espace client
@@ -370,7 +370,18 @@ Quand « Activer le chat public » est coché dans les réglages, les visiteurs 
 - **Questions de clarification** : quand une information manque (type d'événement, date, nombre de personnes, intérieur ou extérieur), le modèle appelle le pseudo-outil `poser_question` (`ERIC_QUESTION_TOOL`, hors `ERIC_TOOLS`). Le serveur valide la question (`ericQuestionSchema` : 2 à 6 réponses courtes), arrête le tour et la renvoie au navigateur ; une carte (`EricQuestionCard`) propose les réponses en un clic (ou en cases à cocher pour un choix multiple), le champ de saisie restant libre. Trois questions au plus par conversation : au-delà, l'outil est retiré.
 - **Réponse garantie** : la boucle d'outils est limitée à 6 étapes ; la dernière se fait sans outils, pour que le modèle réponde toujours avec ce qu'il a trouvé (même règle dans le chat admin).
 - **Consignes** : `buildEricPublicInstructions` (`src/lib/eric/server.ts`) — rôle, méthode (comprendre, clarifier, chercher, recommander 2 à 5 produits par poste, proposer une prochaine étape), ce que l'assistant peut dire (prix par jour indicatif, disponibilité sans quantités, pas de coordonnées demandées), sécurité et forme. Les consignes saisies dans « Consignes pour les visiteurs » sont placées en tête, sans pouvoir modifier ces règles.
-- **Vie privée et limites** : rien n'est enregistré sur le serveur ; les conversations restent dans le navigateur (20 au plus, 60 messages chacune, reprise de la dernière pendant 30 minutes), partagées entre la page et le chat flottant. Le nombre de messages par visiteur est limité sur 10 minutes (réglage `public_messages_per_10min`).
+- **Page `/assistant`** (`PublicAssistant`) : en plus du chat flottant, elle offre :
+  - **Arrêter** une réponse en cours (bouton ■ ou Échap ; le texte déjà écrit est gardé, suivi de « … ») ;
+  - **Régénérer** la dernière réponse ;
+  - **👍 / 👎** sur chaque réponse ;
+  - **relances** proposées sous la dernière réponse (`followUps`, `src/lib/eric/follow-ups.ts`), masquées quand l'assistant vient de poser une question ;
+  - **ajout au panier en un clic** depuis les cartes produit citées, avec la quantité déjà au panier (prop `cart` d'`EricProductCards`) ;
+  - **récapitulatif de l'événement** (type, invités, date, lieu, budget) avec un lien vers la demande de devis (`eventBrief`, `src/lib/eric/event-brief.ts`) ;
+  - **dictée vocale** en français (`useDictation`, Web Speech API ; le bouton micro n'apparaît que si le navigateur la gère, et c'est le navigateur qui traite l'audio) ;
+  - défilement qui ne suit la réponse que si le visiteur est en bas, avec un bouton ↓ pour y revenir.
+
+  Les relances et le récapitulatif sont déduits de mots-clés en français, sans appel supplémentaire au modèle. Tests : `tests/unit/eric-follow-ups.test.ts`, `tests/unit/eric-event-brief.test.ts`.
+- **Vie privée et limites** : rien n'est enregistré sur le serveur ; les conversations restent dans le navigateur (20 au plus, 60 messages chacune, reprise de la dernière pendant 30 minutes), partagées entre la page et le chat flottant. Les votes 👍/👎 sont aussi gardés dans le navigateur uniquement (clé `eric-public-feedback`). Le nombre de messages par visiteur est limité sur 10 minutes (réglage `public_messages_per_10min`).
 
 ### Sécurité, réglages et confidentialité
 
