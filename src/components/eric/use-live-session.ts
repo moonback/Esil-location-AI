@@ -4,9 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { LiveServerMessage, Session } from "@google/genai";
 import { endEricSession, runEricToolAction } from "@/app/actions/eric";
+import { ERIC_TOOLS, isEricToolName } from "@/lib/eric/config";
 
 export type EricStatus = "idle" | "connecting" | "listening" | "speaking" | "error";
-export type EricLine = { role: "admin" | "eric"; text: string };
+export type EricLine = { role: "admin" | "eric" | "tool"; text: string };
 type EndReason = "user" | "timeout" | "error" | "disconnected";
 
 function toBase64(buffer: ArrayBuffer): string {
@@ -157,6 +158,9 @@ export function useEricSession() {
       const sessionId = sessionIdRef.current;
       const responses = await Promise.all(calls.map(async (call) => {
         toolsRef.current.push(call.name ?? "");
+        // Show each action in the transcript as it happens (details are logged server-side).
+        const label = call.name && isEricToolName(call.name) ? ERIC_TOOLS[call.name].label : call.name ?? "Outil";
+        setLines((current) => [...current, { role: "tool" as const, text: label }].slice(-30));
         const output: Record<string, unknown> = await runEricToolAction(sessionId, call.name ?? "", call.args ?? {}).catch(() => ({ erreur: "Outil indisponible." }));
         return { id: call.id, name: call.name, response: output };
       }));

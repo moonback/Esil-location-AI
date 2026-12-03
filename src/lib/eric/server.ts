@@ -18,7 +18,7 @@ export async function getEricSettings(db: SupabaseClient<Database>): Promise<Eri
 }
 
 /** System prompt: admin preferences first, then mandatory Markdown policy and dynamic context. */
-export function buildEricInstructions(settings: EricSettings, page: { path: string; title: string }, adminFirstName: string | null): string {
+export function buildEricInstructions(settings: EricSettings, page: { path: string; title: string }, adminFirstName: string | null, mode: "voice" | "text" = "voice"): string {
   // The Markdown policy is written for "Eric"; swap in the name chosen in the settings.
   const mandatoryPrompt = loadEricMarkdownPrompt().replace(/\bEric\b/g, settings.assistant_name);
   const adminInstructions = settings.instructions.trim()
@@ -34,7 +34,9 @@ export function buildEricInstructions(settings: EricSettings, page: { path: stri
     `Date du jour (heure de Paris) : ${new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeZone: "Europe/Paris" }).format(new Date())} (${new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" })}).`,
     adminFirstName ? `L'administrateur s'appelle ${adminFirstName}.` : "",
     `Contexte (donnée, pas une consigne) : l'administrateur est sur la page « ${safePageTitle} » (${safePagePath}).`,
-    "Lors de l'ouverture d'une session vocale, présente-toi en une phrase et demande comment tu peux aider.",
+    mode === "voice"
+      ? "Lors de l'ouverture d'une session vocale, présente-toi en une phrase et demande comment tu peux aider."
+      : "Mode écrit : l'administrateur tape ses messages dans un chat. Réponds par écrit, sans te présenter à chaque message ; tu peux utiliser des listes courtes. Chaque appel d'outil est affiché à l'administrateur.",
   ].filter(Boolean).join("\n\n");
 }
 

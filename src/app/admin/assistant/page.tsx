@@ -37,8 +37,8 @@ export default async function AdminEricPage({ searchParams }: PageProps<"/admin/
   const db = await createClient();
   const [settings, { data: sessions }, { data: month }] = await Promise.all([
     getEricSettings(db),
-    db.from("eric_sessions").select("id, admin_id, page_path, started_at, duration_seconds, tools_used, estimated_cost_eur, end_reason").order("started_at", { ascending: false }).limit(20),
-    db.from("eric_sessions").select("started_at, ended_at, max_minutes, estimated_cost_eur").gte("started_at", monthStartUtc()),
+    db.from("eric_sessions").select("id, admin_id, mode, page_path, started_at, duration_seconds, tools_used, estimated_cost_eur, end_reason").order("started_at", { ascending: false }).limit(30),
+    db.from("eric_sessions").select("started_at, ended_at, max_minutes, estimated_cost_eur").eq("mode", "voice").gte("started_at", monthStartUtc()),
   ]);
 
   if (!settings) {
@@ -94,7 +94,7 @@ type Db = Awaited<ReturnType<typeof createClient>>;
 
 async function ActivityTab({ name, sessions, actionRequests, db }: {
   name: string;
-  sessions: { id: string; admin_id: string; page_path: string; started_at: string; duration_seconds: number | null; tools_used: string[]; estimated_cost_eur: number | string | null; end_reason: string | null }[];
+  sessions: { id: string; admin_id: string; mode: string; page_path: string; started_at: string; duration_seconds: number | null; tools_used: string[]; estimated_cost_eur: number | string | null; end_reason: string | null }[];
   actionRequests: Parameters<typeof EricActionQueue>[0]["initialItems"];
   db: Db;
 }) {
@@ -106,16 +106,17 @@ async function ActivityTab({ name, sessions, actionRequests, db }: {
 
   return (
     <div className="grid gap-6 2xl:grid-cols-[minmax(0,1fr)_26rem]">
-      <Panel title="Dernières sessions" description="Les 20 derniers appels. Aucun audio ni transcription n'est conservé." className="2xl:order-1">
-        <DataTable head={["Date", "Administrateur", "Page", "Durée", "Outils", "Coût estimé", "Fin"]} empty={sessions.length ? undefined : "Aucune session pour l'instant."}>
+      <Panel title="Dernières sessions" description="Les 30 dernières sessions, vocales et écrites. Aucun audio ni transcription vocale n'est conservé ; les conversations écrites et toutes les actions le sont (ouvrez une session pour les voir)." className="2xl:order-1">
+        <DataTable head={["Date", "Mode", "Administrateur", "Page", "Durée", "Outils", "Coût estimé", "Fin"]} empty={sessions.length ? undefined : "Aucune session pour l'instant."}>
           {sessions.map((session) => {
             const seconds = session.duration_seconds;
             return (
               <tr key={session.id}>
-                <td className="whitespace-nowrap">{new Date(session.started_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</td>
+                <td className="whitespace-nowrap"><Link href={`/admin/assistant/${session.id}`} className="underline-offset-2 hover:underline">{new Date(session.started_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</Link></td>
+                <td>{session.mode === "text" ? "Écrit" : "Vocal"}</td>
                 <td>{adminName.get(session.admin_id) ?? "—"}</td>
                 <td className="text-muted-foreground max-w-48 truncate font-mono text-xs">{session.page_path}</td>
-                <td className="tabular-nums">{seconds === null ? <span className="text-muted-foreground">en cours</span> : `${Math.floor(seconds / 60)} min ${seconds % 60} s`}</td>
+                <td className="tabular-nums">{session.mode === "text" ? "—" : seconds === null ? <span className="text-muted-foreground">en cours</span> : `${Math.floor(seconds / 60)} min ${seconds % 60} s`}</td>
                 <td className="text-xs">{session.tools_used.filter(isEricToolName).map((tool) => ERIC_TOOLS[tool].label).join(", ") || "—"}</td>
                 <td className="tabular-nums">{session.estimated_cost_eur === null ? "—" : `${Number(session.estimated_cost_eur).toFixed(2)} €`}</td>
                 <td className="text-muted-foreground">{session.end_reason ? END_REASON[session.end_reason] ?? session.end_reason : "—"}</td>

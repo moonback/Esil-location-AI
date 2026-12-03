@@ -28,8 +28,9 @@ export async function POST(request: Request) {
   if (!ericApiKeyConfigured()) return deny(503, "La clé GEMINI_API_KEY n'est pas configurée sur le serveur.");
 
   const [{ count: today, error: todayError }, { data: month, error: monthError }] = await Promise.all([
-    db.from("eric_sessions").select("id", { count: "exact", head: true }).eq("admin_id", session.user.id).gte("started_at", dayStartUtc()),
-    db.from("eric_sessions").select("started_at, ended_at, max_minutes, estimated_cost_eur").gte("started_at", monthStartUtc()),
+    // Written chat sessions never close and are not billed per minute: only voice counts.
+    db.from("eric_sessions").select("id", { count: "exact", head: true }).eq("admin_id", session.user.id).eq("mode", "voice").gte("started_at", dayStartUtc()),
+    db.from("eric_sessions").select("started_at, ended_at, max_minutes, estimated_cost_eur").eq("mode", "voice").gte("started_at", monthStartUtc()),
   ]);
   if (todayError || monthError) return deny(500, "Impossible de vérifier les quotas.");
   if ((today ?? 0) >= settings.max_sessions_per_day) return deny(429, `Limite de ${settings.max_sessions_per_day} sessions par jour atteinte.`);

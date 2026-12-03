@@ -124,6 +124,7 @@ async function AssistantTab() {
         allowed_tools: settings.allowed_tools.filter(isEricToolName),
         show_transcript: settings.show_transcript,
         search_model: settings.search_model ?? "",
+        chat_model: settings.chat_model,
       }}
       searchModels={catalog.models}
       fallbackSearchModel={company?.cms_ai_model ?? seo?.openrouter_model ?? ""}

@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { ERIC_DEFAULT_INSTRUCTIONS, ERIC_TOOLS, ERIC_TOOL_GROUPS, type EricToolName } from "@/lib/eric/config";
+import { ERIC_CHAT_FALLBACK_MODEL, ERIC_CHAT_MODEL_SUGGESTIONS, ERIC_DEFAULT_CHAT_MODEL, ERIC_DEFAULT_INSTRUCTIONS, ERIC_TOOLS, ERIC_TOOL_GROUPS, type EricToolName } from "@/lib/eric/config";
 import { cn } from "@/lib/utils";
 
 const SECTIONS = [
@@ -133,6 +133,10 @@ export function EricSettingsForm({ defaults, searchModels, fallbackSearchModel, 
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label="Modèle Gemini Live" hint="Par défaut : gemini-3.8-live."><Input className="font-mono text-[0.85rem]" value={values.model} onChange={(e) => set("model", e.target.value)} /></Field>
               <Field label="Langue" hint="Code de langue, ex. fr-FR."><Input className="font-mono text-[0.85rem]" value={values.language_code} onChange={(e) => set("language_code", e.target.value)} /></Field>
+              <Field label="Modèle du chat écrit" hint={`Modèle Gemini du mode Écrit (avec outils). Par défaut : ${ERIC_DEFAULT_CHAT_MODEL} ; s'il est saturé, ${ERIC_CHAT_FALLBACK_MODEL} prend le relais.`}>
+                <Input list="eric-chat-models" className="font-mono text-[0.85rem]" value={values.chat_model} onChange={(e) => set("chat_model", e.target.value.trim())} autoComplete="off" spellCheck={false} />
+              </Field>
+              <datalist id="eric-chat-models">{ERIC_CHAT_MODEL_SUGGESTIONS.map((model) => <option key={model} value={model} />)}</datalist>
             </div>
             <EricVoicePicker name={name} value={values.voice} onChange={(v) => set("voice", v)} />
           </div>

@@ -150,6 +150,11 @@ export const ERIC_TOOL_GROUPS = {
 export const ERIC_TOOL_NAMES = Object.keys(ERIC_TOOLS) as EricToolName[];
 export const isEricToolName = (value: string): value is EricToolName => Object.hasOwn(ERIC_TOOLS, value);
 export const ERIC_DEFAULT_MODEL = "gemini-3.8-live";
+/** Written chat (generateContent + function calling): default and suggestions for the admin setting. */
+export const ERIC_DEFAULT_CHAT_MODEL = "gemini-flash-latest";
+/** Tried when the chosen chat model is overloaded or retired. */
+export const ERIC_CHAT_FALLBACK_MODEL = "gemini-3.5-flash-lite";
+export const ERIC_CHAT_MODEL_SUGGESTIONS = ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-pro-latest", "gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-pro-preview"];
 export type EricVoice = { name: string; style: string; timbre: "grave" | "aiguë" };
 /** The 30 prebuilt Gemini voices, with Google's style keyword translated. All of them speak French. */
 export const ERIC_VOICES: EricVoice[] = [

@@ -3,11 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
-import { Headset, Loader2, Mic, MicOff, Minus, PhoneOff, RotateCcw, X } from "lucide-react";
+import { ArrowLeft, Headset, History, Loader2, MessageSquareText, Mic, MicOff, Minus, PhoneOff, Plus, RotateCcw, SendHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { useEricSession, type EricStatus } from "@/components/eric/use-live-session";
+import { useEricChat } from "@/components/eric/use-eric-chat";
 import { EricApprovalDialog } from "@/components/eric/eric-approval-dialog";
+import { EricMessageList } from "@/components/eric/eric-message-list";
 
 const STATUS_LABEL: Record<EricStatus, string> = {
   idle: "Conversation terminée",
@@ -17,15 +20,23 @@ const STATUS_LABEL: Record<EricStatus, string> = {
   error: "Problème de connexion",
 };
 
+type Mode = "voice" | "text";
+const MODE_KEY = "eric-mode";
+
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.max(0, seconds) % 60).padStart(2, "0")}`;
 
-/** Mounted once by the root layout so the call survives navigation; the launcher is portaled into the current header. */
+/** Mounted once by the root layout so the call and the chat survive navigation; the launcher is portaled into the current header. */
 export function EricButton({ showOnSite = false, name = "Eric" }: { showOnSite?: boolean; name?: string }) {
   const pathname = usePathname();
   const isAdmin = pathname.startsWith("/admin");
   const eric = useEricSession();
+  const chat = useEricChat();
   const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<Mode>("voice");
+  const [draft, setDraft] = useState("");
   const transcriptRef = useRef<HTMLOListElement>(null);
+  const chatRef = useRef<HTMLOListElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   // Both headers render <span id="eric-header-slot">; look it up again after each navigation (layout swap).
@@ -40,6 +51,12 @@ export function EricButton({ showOnSite = false, name = "Eric" }: { showOnSite?:
     setOpen(false);
   };
 
+  const switchMode = (next: Mode) => {
+    setMode(next);
+    try { localStorage.setItem(MODE_KEY, next); } catch { /* private mode */ }
+    if (next === "text") chat.ensureLoaded();
+  };
+
   useEffect(() => {
     if (open) wasOpenRef.current = true;
     else if (wasOpenRef.current) launcherRef.current?.focus();
@@ -47,7 +64,8 @@ export function EricButton({ showOnSite = false, name = "Eric" }: { showOnSite?:
 
   useEffect(() => {
     if (!open) return;
-    panelRef.current?.focus();
+    if (mode === "text") inputRef.current?.focus();
+    else panelRef.current?.focus();
     // Escape only minimises: the call keeps running while the admin browses.
     const onKey = (event: KeyboardEvent) => {
       // Escape belongs to the authorisation dialog while it is open.
@@ -55,14 +73,22 @@ export function EricButton({ showOnSite = false, name = "Eric" }: { showOnSite?:
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [open, mode]);
 
   useEffect(() => {
     transcriptRef.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
   }, [eric.lines]);
 
+  useEffect(() => {
+    chatRef.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
+  }, [chat.messages, chat.sending, open, mode]);
+
   // Keep the session mounted at the root, but respect the public-site visibility setting.
   if (!isAdmin && !showOnSite) return null;
+
+  const submit = async () => {
+    if (await chat.send(draft)) setDraft("");
+  };
 
   const launcher = (
       <button
@@ -70,13 +96,18 @@ export function EricButton({ showOnSite = false, name = "Eric" }: { showOnSite?:
         type="button"
         onClick={() => {
           if (open) return setOpen(false);
+          let saved: Mode = mode;
+          try { saved = localStorage.getItem(MODE_KEY) === "text" ? "text" : "voice"; } catch { /* private mode */ }
+          setMode(saved);
           setOpen(true);
-          if (!active) void eric.start();
+          if (saved === "text") chat.ensureLoaded();
+          // Voice must start inside the click so iOS Safari allows audio output.
+          else if (!active) void eric.start();
         }}
         aria-expanded={open}
         aria-controls={open ? "eric-panel" : undefined}
         className={cn("focus-visible:ring-brass flex h-10 shrink-0 items-center gap-2 rounded-full border px-3 text-sm font-medium transition-[background-color,border-color,transform] duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none", active || open ? "border-[#c7a45b]/60 bg-white/10 text-white" : "border-white/15 text-white/80 [@media(hover:hover)]:hover:bg-white/10 [@media(hover:hover)]:hover:text-white")}
-        aria-label={active ? `Afficher l'appel en cours avec ${name}` : eric.status === "error" ? `${name} : l'appel a été interrompu, rappeler` : `Appeler ${name}, le technicien vocal`}
+        aria-label={active ? `Afficher l'appel en cours avec ${name}` : eric.status === "error" ? `${name} : l'appel a été interrompu, rouvrir` : `Ouvrir ${name}, l'assistant (vocal ou écrit)`}
       >
         <span className="relative">
           <Headset className="text-brass size-[18px]" aria-hidden />
@@ -89,12 +120,31 @@ export function EricButton({ showOnSite = false, name = "Eric" }: { showOnSite?:
       </button>
   );
 
+  const proposalId = eric.proposalId ?? chat.proposalId;
+  const tab = (value: Mode, label: string, Icon: typeof Headset) => (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={mode === value}
+      onClick={() => switchMode(value)}
+      className={cn("focus-visible:ring-brass flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium transition-[background-color,color] duration-150 focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none", mode === value ? "text-foreground bg-white shadow-sm" : "text-muted-foreground [@media(hover:hover)]:hover:text-foreground")}
+    >
+      <Icon className="size-3.5" aria-hidden /> {label}
+    </button>
+  );
+
   // shortcut: pages without a header (auth) show no launcher; an open call keeps its panel.
   return (
     <>
     {slot ? createPortal(launcher, slot) : null}
-    {eric.proposalId ? (
-      <EricApprovalDialog key={eric.proposalId} proposalId={eric.proposalId} name={name} onClose={eric.clearProposal} onDecision={eric.reportDecision} />
+    {proposalId ? (
+      <EricApprovalDialog
+        key={proposalId}
+        proposalId={proposalId}
+        name={name}
+        onClose={eric.proposalId ? eric.clearProposal : chat.clearProposal}
+        onDecision={eric.proposalId ? eric.reportDecision : chat.reportDecision}
+      />
     ) : null}
     {open ? (
     <div
@@ -104,7 +154,7 @@ export function EricButton({ showOnSite = false, name = "Eric" }: { showOnSite?:
       aria-modal="false"
       aria-labelledby="eric-title"
       tabIndex={-1}
-      className="fixed inset-x-0 bottom-0 z-50 flex max-h-[80dvh] flex-col rounded-t-2xl border bg-white shadow-2xl outline-none sm:inset-x-auto sm:top-[4.75rem] sm:right-4 sm:bottom-auto sm:max-h-[calc(100dvh-6rem)] sm:w-96 sm:rounded-2xl"
+      className="fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-2xl border bg-white shadow-2xl outline-none sm:inset-x-auto sm:top-[4.75rem] sm:right-4 sm:bottom-auto sm:max-h-[calc(100dvh-6rem)] sm:w-[26rem] sm:rounded-2xl"
     >
       <div className="flex items-center gap-3 border-b px-4 py-3">
         <span className={cn("bg-ink relative flex size-10 shrink-0 items-center justify-center rounded-full", eric.status === "speaking" && "ring-brass ring-4 ring-offset-2 transition-shadow")}>
@@ -114,53 +164,136 @@ export function EricButton({ showOnSite = false, name = "Eric" }: { showOnSite?:
         <div className="min-w-0 flex-1">
           <p id="eric-title" className="font-semibold leading-tight">{name} <span className="text-muted-foreground text-xs font-normal">· technicien</span></p>
           <p className="text-muted-foreground flex items-center gap-1.5 text-xs" role="status" aria-live="polite">
-            {eric.status === "connecting" ? <Loader2 className="size-3 animate-spin" aria-hidden /> : null}
-            {eric.muted && active ? "Micro coupé" : eric.status === "speaking" ? `${name} ${STATUS_LABEL.speaking}` : STATUS_LABEL[eric.status]}
-            {eric.remaining !== null ? <span className={cn("tabular-nums", eric.remaining <= 60 && "font-semibold text-amber-800")}> · {clock(eric.remaining)}</span> : null}
+            {mode === "text" ? (
+              chat.sending ? <><Loader2 className="size-3 animate-spin" aria-hidden /> {name} rédige…</> : "Chat écrit"
+            ) : (
+              <>
+                {eric.status === "connecting" ? <Loader2 className="size-3 animate-spin" aria-hidden /> : null}
+                {eric.muted && active ? "Micro coupé" : eric.status === "speaking" ? `${name} ${STATUS_LABEL.speaking}` : STATUS_LABEL[eric.status]}
+                {eric.remaining !== null ? <span className={cn("tabular-nums", eric.remaining <= 60 && "font-semibold text-amber-800")}> · {clock(eric.remaining)}</span> : null}
+              </>
+            )}
           </p>
         </div>
-        {active ? <Button type="button" variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="Réduire (l'appel continue)"><Minus /></Button> : null}
+        <Button type="button" variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label={active ? "Réduire (l'appel continue)" : "Réduire"}><Minus /></Button>
         <Button type="button" variant="ghost" size="icon" onClick={close} aria-label={active ? "Fermer et raccrocher" : "Fermer"}><X /></Button>
       </div>
 
-      <div className="min-h-24 flex-1 overflow-y-auto px-4 py-3 text-sm">
-        {eric.error ? (
-          <p className="text-red-700">{eric.error.replace(/\bEric\b/g, name) /* session messages are written for "Eric" */}</p>
-        ) : eric.showTranscript && eric.lines.length ? (
-          <ol ref={transcriptRef} className="space-y-2" aria-label="Transcription de la conversation">
-            {eric.lines.map((line, index) => (
-              <li key={index} className={cn("rounded-lg px-3 py-2 leading-5", line.role === "eric" ? "bg-muted/60 mr-6" : "bg-brass/10 ml-6 text-right")}>
-                <span className="sr-only">{line.role === "eric" ? `${name} : ` : "Vous : "}</span>
-                {line.text}
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="text-muted-foreground">
-            {eric.status === "connecting"
-              ? "Autorisez le micro si votre navigateur le demande."
-              : eric.status === "idle"
-                ? "La conversation est terminée."
-                : `Parlez naturellement : vous pouvez interrompre ${name} à tout moment.`}
-          </p>
-        )}
+      <div className="border-b px-4 py-2">
+        <div role="tablist" aria-label="Mode de conversation" className="bg-muted flex gap-1 rounded-lg p-1">
+          {tab("voice", "Vocal", Headset)}
+          {tab("text", "Écrit", MessageSquareText)}
+        </div>
       </div>
 
-      <div className="flex items-center gap-2 border-t px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:pb-3">
-        {active ? (
-          <>
-            <Button type="button" variant="outline" size="sm" onClick={eric.toggleMute} aria-pressed={eric.muted} disabled={eric.status === "connecting"}>
-              {eric.muted ? <MicOff /> : <Mic />} {eric.muted ? "Réactiver le micro" : "Couper le micro"}
-            </Button>
-            <Button type="button" variant="destructive" size="sm" className="ml-auto" onClick={eric.stop}><PhoneOff /> Terminer</Button>
-          </>
-        ) : (
-          <>
-            <Button type="button" size="sm" onClick={() => void eric.start()}>{eric.error ? <><RotateCcw /> Réessayer</> : <><Headset /> Rappeler {name}</>}</Button>
-            <Button type="button" variant="ghost" size="sm" className="ml-auto" onClick={close}>Fermer</Button>
-          </>
-        )}
-      </div>
+      {mode === "voice" ? (
+        <>
+          <div className="min-h-24 flex-1 overflow-y-auto px-4 py-3 text-sm">
+            {eric.error ? (
+              <p className="text-red-700">{eric.error.replace(/\bEric\b/g, name) /* session messages are written for "Eric" */}</p>
+            ) : eric.showTranscript && eric.lines.length ? (
+              <ol ref={transcriptRef} className="space-y-2" aria-label="Transcription de la conversation">
+                {eric.lines.map((line, index) => line.role === "tool" ? (
+                  <li key={index} className="text-muted-foreground text-xs"><span className="sr-only">Action : </span>⚙ {line.text}</li>
+                ) : (
+                  <li key={index} className={cn("rounded-lg px-3 py-2 leading-5", line.role === "eric" ? "bg-muted/60 mr-6" : "bg-brass/10 ml-6 text-right")}>
+                    <span className="sr-only">{line.role === "eric" ? `${name} : ` : "Vous : "}</span>
+                    {line.text}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="text-muted-foreground">
+                {eric.status === "connecting"
+                  ? "Autorisez le micro si votre navigateur le demande."
+                  : eric.status === "idle"
+                    ? `Appelez ${name} pour lui parler, ou passez en mode Écrit.`
+                    : `Parlez naturellement : vous pouvez interrompre ${name} à tout moment.`}
+              </p>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 border-t px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:pb-3">
+            {active ? (
+              <>
+                <Button type="button" variant="outline" size="sm" onClick={eric.toggleMute} aria-pressed={eric.muted} disabled={eric.status === "connecting"}>
+                  {eric.muted ? <MicOff /> : <Mic />} {eric.muted ? "Réactiver le micro" : "Couper le micro"}
+                </Button>
+                <Button type="button" variant="destructive" size="sm" className="ml-auto" onClick={eric.stop}><PhoneOff /> Terminer</Button>
+              </>
+            ) : (
+              <>
+                <Button type="button" size="sm" onClick={() => void eric.start()}>{eric.error ? <><RotateCcw /> Réessayer</> : <><Headset /> Appeler {name}</>}</Button>
+                <Button type="button" variant="ghost" size="sm" className="ml-auto" onClick={close}>Fermer</Button>
+              </>
+            )}
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="flex items-center gap-1 border-b px-2 py-1">
+            {chat.history ? (
+              <Button type="button" variant="ghost" size="sm" onClick={chat.hideHistory}><ArrowLeft /> Retour</Button>
+            ) : (
+              <Button type="button" variant="ghost" size="sm" onClick={() => void chat.showHistory()}><History /> Historique</Button>
+            )}
+            <Button type="button" variant="ghost" size="sm" className="ml-auto" onClick={() => { chat.newChat(); inputRef.current?.focus(); }} disabled={chat.sending}><Plus /> Nouvelle conversation</Button>
+          </div>
+
+          <div className="min-h-40 flex-1 overflow-y-auto px-4 py-3">
+            {chat.history ? (
+              chat.history.length ? (
+                <ul className="space-y-1" aria-label="Conversations précédentes">
+                  {chat.history.map((item) => (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        onClick={() => void chat.open(item.id)}
+                        aria-current={item.id === chat.sessionId ? "true" : undefined}
+                        className={cn("focus-visible:ring-brass w-full rounded-lg px-3 py-2 text-left text-sm transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none [@media(hover:hover)]:hover:bg-muted", item.id === chat.sessionId && "bg-muted")}
+                      >
+                        <span className="block truncate">{item.preview}</span>
+                        <span className="text-muted-foreground text-xs">{new Date(item.started_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="text-muted-foreground text-sm">Aucune conversation écrite pour l&apos;instant.</p>
+            ) : chat.messages.length ? (
+              <>
+                <EricMessageList messages={chat.messages} name={name} listRef={chatRef} />
+                {chat.sending ? <p className="text-muted-foreground mt-2 flex items-center gap-1.5 text-xs"><Loader2 className="size-3 animate-spin" aria-hidden /> {name} travaille…</p> : null}
+              </>
+            ) : (
+              <p className="text-muted-foreground text-sm">Écrivez à {name} : il consulte le catalogue, les demandes, devis et locations, et prépare des actions que vous validez. Chaque action s&apos;affiche ici et reste dans l&apos;historique.</p>
+            )}
+            {chat.error ? <p className="mt-2 text-sm text-red-700" role="alert">{chat.error}</p> : null}
+          </div>
+
+          <form
+            className="flex items-end gap-2 border-t px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:pb-3"
+            onSubmit={(event) => { event.preventDefault(); void submit(); }}
+          >
+            <Textarea
+              ref={inputRef}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  void submit();
+                }
+              }}
+              placeholder={`Votre message à ${name}…`}
+              aria-label={`Message à ${name}`}
+              maxLength={4000}
+              rows={1}
+              className="max-h-32 min-h-10 resize-none text-base sm:text-sm"
+            />
+            <Button type="submit" size="icon" disabled={chat.sending || !draft.trim()} aria-label="Envoyer"><SendHorizontal /></Button>
+          </form>
+        </>
+      )}
     </div>
     ) : null}
     </>
