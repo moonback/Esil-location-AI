@@ -53,9 +53,17 @@ export default async function AdminEricPage({ searchParams }: PageProps<"/admin/
   }
 
   await db.rpc("expire_eric_action_requests");
-  const { data: actionRequests } = await db.from("eric_action_requests")
-    .select("id,action_type,summary,payload,status,created_at,expires_at,result,error")
-    .order("created_at", { ascending: false }).limit(50);
+  const [pendingActions, processedActions] = await Promise.all([
+    db.from("eric_action_requests")
+      .select("id,action_type,summary,payload,status,created_at,expires_at,result,error")
+      .in("status", ["pending", "executing"])
+      .order("created_at", { ascending: false }).limit(50),
+    db.from("eric_action_requests")
+      .select("id,action_type,summary,payload,status,created_at,expires_at,result,error")
+      .not("status", "in", "(pending,executing)")
+      .order("created_at", { ascending: false }).limit(20),
+  ]);
+  const actionRequests = [...(pendingActions.data ?? []), ...(processedActions.data ?? [])];
 
   const keyConfigured = ericApiKeyConfigured();
   const spent = monthlySpend(month ?? [], Number(settings.cost_per_minute_eur));
@@ -118,7 +126,7 @@ async function ActivityTab({ name, sessions, actionRequests, db, activeTab }: {
         {tabs.map((tab) => (
           <Link
             key={tab.id}
-            href={tab.id === "sessions" ? "/admin/assistant" : "/admin/assistant?onglet=actions"}
+            href={tab.id === "sessions" ? "/admin/assistant?onglet=sessions" : "/admin/assistant"}
             scroll={false}
             aria-current={activeTab === tab.id ? "page" : undefined}
             className={cn(
