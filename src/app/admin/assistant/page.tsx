@@ -143,13 +143,13 @@ async function ActivityTab({ name, sessions, actionRequests, db, activeTab }: {
               const seconds = session.duration_seconds;
               return (
                 <tr key={session.id}>
-                  <td className="whitespace-nowrap"><Link href={\`/admin/assistant/\${session.id}\`} className="underline-offset-2 hover:underline">{new Date(session.started_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</Link></td>
+                  <td className="whitespace-nowrap"><Link href={`/admin/assistant/${session.id}`} className="underline-offset-2 hover:underline">{new Date(session.started_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</Link></td>
                   <td>{session.mode === "text" ? "Écrit" : "Vocal"}</td>
                   <td>{adminName.get(session.admin_id) ?? "—"}</td>
                   <td className="text-muted-foreground max-w-48 truncate font-mono text-xs">{session.page_path}</td>
-                  <td className="tabular-nums">{session.mode === "text" ? "—" : seconds === null ? <span className="text-muted-foreground">en cours</span> : \`\${Math.floor(seconds / 60)} min \${seconds % 60} s\`}</td>
+                  <td className="tabular-nums">{session.mode === "text" ? "—" : seconds === null ? <span className="text-muted-foreground">en cours</span> : `${Math.floor(seconds / 60)} min ${seconds % 60} s`}</td>
                   <td className="text-xs">{session.tools_used.filter(isEricToolName).map((tool) => ERIC_TOOLS[tool].label).join(", ") || "—"}</td>
-                  <td className="tabular-nums">{session.estimated_cost_eur === null ? "—" : \`\${Number(session.estimated_cost_eur).toFixed(2)} €\`}</td>
+                  <td className="tabular-nums">{session.estimated_cost_eur === null ? "—" : `${Number(session.estimated_cost_eur).toFixed(2)} €`}</td>
                   <td className="text-muted-foreground">{session.end_reason ? END_REASON[session.end_reason] ?? session.end_reason : "—"}</td>
                 </tr>
               );
@@ -158,7 +158,7 @@ async function ActivityTab({ name, sessions, actionRequests, db, activeTab }: {
           <p className="text-muted-foreground mt-3 text-xs">Une session non clôturée (onglet fermé brutalement) est comptée à sa durée maximale dans le budget.</p>
         </Panel>
       ) : (
-        <Panel title="Actions à valider" description={\`\${name} prépare, vous validez. Expiration après 15 minutes ; le stock est revérifié à la confirmation.\`}>
+        <Panel title="Actions à valider" description={`${name} prépare, vous validez. Expiration après 15 minutes ; le stock est revérifié à la confirmation.`}>
           <EricActionQueue initialItems={actionRequests} />
         </Panel>
       )}
