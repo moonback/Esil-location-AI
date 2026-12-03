@@ -14,7 +14,9 @@ const STATIONS = {
   effets: { label: "Effets", match: /fumee|brouillard|bulles|etincelle|confettis|laser/, ask: "Quels effets spéciaux me conseillez-vous ?" },
   photo: { label: "Photobooth", match: /photo/, ask: "Avez-vous un photobooth à me conseiller ?" },
   video: { label: "Vidéo", match: /ecran|video|mur de led/, ask: "Quel matériel vidéo me conseillez-vous pour une présentation ?" },
-  jeux: { label: "Animations", match: /jeux?\b|arcade|baby-foot|gonflable|quiz|simulateur|petanque|molkky/, ask: "Quelles animations me conseillez-vous ?" },
+  // "jeux de lumière" is lighting, not a game.
+  jeux: { label: "Jeux", match: /\bjeux?\b(?! de lumiere)|arcade|air hockey|flechette|baby-foot|gonflable|quiz|simulateur|petanque|molkky/, ask: "Quels jeux et animations me conseillez-vous ?" },
+  deco: { label: "Déco", match: /decoration|boule lumineuse|cube|fauteuil|mat d.eclairage|tetris|rubik|piste de dan/, ask: "Quelle décoration me conseillez-vous ?" },
   scene: { label: "Scène", match: /scene|structure/, ask: "Quelle scène ou structure me conseillez-vous ?" },
 } satisfies Record<string, Station>;
 
@@ -22,11 +24,11 @@ type StationKey = keyof typeof STATIONS;
 
 /** Stations usually needed, by type as read by eventBrief (keys must match its labels). */
 const BY_TYPE: Record<string, StationKey[]> = {
-  "Mariage": ["son", "micro", "lumiere", "effets", "photo"],
-  "Anniversaire": ["son", "lumiere", "jeux", "photo"],
-  "Cérémonie": ["son", "micro", "lumiere"],
-  "Événement pro": ["son", "micro", "video", "lumiere"],
-  "Soirée": ["son", "dj", "lumiere", "effets"],
+  "Mariage": ["son", "micro", "lumiere", "effets", "photo", "jeux", "deco"],
+  "Anniversaire": ["son", "lumiere", "jeux", "deco", "photo"],
+  "Cérémonie": ["son", "micro", "lumiere", "deco"],
+  "Événement pro": ["son", "micro", "video", "lumiere", "jeux"],
+  "Soirée": ["son", "dj", "lumiere", "effets", "jeux", "deco"],
   "Concert / festival": ["son", "lumiere", "scene", "effets"],
 };
 

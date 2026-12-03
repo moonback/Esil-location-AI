@@ -20,6 +20,12 @@ function visitorHistory(messages: EricMessage[], text: string) {
   return turns;
 }
 
+/** What the assistant may know of the visitor's cart: no internal IDs or stock. */
+function visitorCart() {
+  const { items, startDate, endDate, deliveryMode } = cartActions.read();
+  return { items: items.slice(0, 50).map(({ name, slug, quantity, dailyPriceCents }) => ({ name, slug, quantity, dailyPriceCents })), startDate, endDate, deliveryMode };
+}
+
 /** Written conversation with Eric: persisted server-side, streamed, tools run on the server and shown as they happen. A visitor's chat is kept in the page only. */
 export function useEricChat(visitor = false) {
   const router = useRouter();
@@ -103,7 +109,7 @@ export function useEricChat(visitor = false) {
         headers: { "Content-Type": "application/json" },
         signal: controller.signal,
         body: JSON.stringify(visitor
-          ? { history: visitorHistory(base ?? messages, trimmed), path: window.location.pathname, title: document.title }
+          ? { history: visitorHistory(base ?? messages, trimmed), path: window.location.pathname, title: document.title, cart: visitorCart() }
           : { sessionId, text: trimmed, path: window.location.pathname, title: document.title }),
       });
       if (!response.ok || !response.body) {

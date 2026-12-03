@@ -17,6 +17,13 @@ const bodySchema = z.object({
     .refine((turns) => turns.at(-1)?.role === "user", "Message vide."),
   path: z.string().trim().startsWith("/").max(300),
   title: z.string().trim().max(200).default(""),
+  // Client state, shown to the model as data only; prices are re-read by the server on quote request.
+  cart: z.object({
+    items: z.array(z.object({ name: z.string().max(200), slug: z.string().max(200), quantity: z.number().int().min(1).max(9999), dailyPriceCents: z.number().int().min(0) })).max(50),
+    startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+    endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+    deliveryMode: z.enum(["delivery", "pickup"]),
+  }).optional(),
 });
 
 const MAX_STEPS = 6;
@@ -55,7 +62,7 @@ export async function POST(request: Request) {
   }
   const chat = createChatEngine({
     model: settings.public_chat_model || settings.chat_model,
-    system: buildEricPublicInstructions(settings, { path: parsed.data.path, title: parsed.data.title }),
+    system: buildEricPublicInstructions(settings, { path: parsed.data.path, title: parsed.data.title }, parsed.data.cart),
     history,
     // The prompt's "3 questions at most" is not always followed: after 3, the tool is simply withdrawn.
     // shortcut: a past question is recognised by its stored form (a lone bold line); upgrade if questions get stored with text before them.

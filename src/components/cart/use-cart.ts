@@ -115,6 +115,8 @@ const clampQuantity = (quantity: number, stock: number) =>
   Math.max(1, Math.min(Math.floor(quantity), Math.max(stock, 1)));
 
 export const cartActions = {
+  /** Current cart, for code outside React (the assistant sends it with each message). */
+  read: current,
   add(item: Omit<CartItem, "quantity">, quantity: number) {
     const existing = current().items.find((i) => i.productId === item.productId);
     const items = existing
