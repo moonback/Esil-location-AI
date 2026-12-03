@@ -418,8 +418,9 @@
 .cms-anim__float { display: inline-block; }
 .cms-anim[data-inview="false"] :is(.cms-anim__word, .cms-anim__in) { opacity: 0; }
 .cms-anim[data-inview="true"] .cms-anim__word {
-  animation: cms-anim-word 1s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(150ms + var(--i) * 70ms);
+  /* Short and blur-light: a long blurred fade reads as grey text on the dark photo. */
+  animation: cms-anim-word 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(80ms + var(--i) * 40ms);
 }
 .cms-anim[data-inview="true"] .cms-anim__in {
   animation: cms-anim-in 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -430,7 +431,11 @@
 /* Continuous life: each word floats on its own phase, so the title moves like a slow wave. */
 .cms-anim__float { animation: cms-anim-float 5s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -0.4s); }
 
+/* Keeps the white title legible over bright spots of the hero photo. */
+.cms-anim__title { text-shadow: 0 2px 24px color-mix(in srgb, var(--ink) 60%, transparent); }
+
 .cms-anim__title .text-brass {
+  text-shadow: none; /* a shadow would show through the transparent, gradient-clipped fill */
   background: linear-gradient(110deg, var(--brass) 35%, var(--paper) 50%, var(--brass) 65%) 0 0 / 250% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -459,7 +464,7 @@
 @keyframes cms-anim-shine { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0 0; } }
 @keyframes cms-anim-marquee { to { transform: translate3d(-50%, 0, 0); } }
 @keyframes cms-anim-word {
-  from { opacity: 0; transform: translate3d(0, 0.7em, 0) rotate(6deg); filter: blur(10px); }
+  from { opacity: 0; transform: translate3d(0, 0.35em, 0); filter: blur(3px); }
   to { opacity: 1; transform: none; filter: blur(0); }
 }
 @keyframes cms-anim-in {
