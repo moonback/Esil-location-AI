@@ -18,6 +18,7 @@ const bodySchema = z.object({
   title: z.string().trim().max(200).default(""),
 });
 
+const MAX_STEPS = 6;
 const deny = (status: number, error: string) => Response.json({ error }, { status });
 
 // shortcut: in-memory, per server instance (reset on cold start, not shared between instances); move to a shared store if the public chat gets abused.
@@ -55,7 +56,9 @@ export async function POST(request: Request) {
     model: settings.public_chat_model || settings.chat_model,
     system: buildEricPublicInstructions(settings, { path: parsed.data.path, title: parsed.data.title }),
     history,
-    tools: [...tools.map((name) => ERIC_TOOLS[name].declaration), ERIC_QUESTION_TOOL],
+    // The prompt's "3 questions at most" is not always followed: after 3, the tool is simply withdrawn.
+    // shortcut: a past question is recognised by its stored form (a lone bold line); upgrade if questions get stored with text before them.
+    tools: [...tools.map((name) => ERIC_TOOLS[name].declaration), ...(history.filter((turn) => turn.role === "assistant" && /^\*\*[^*\n]+\*\*$/.test(turn.text.trim())).length < 3 ? [ERIC_QUESTION_TOOL] : [])],
   });
   if ("error" in chat) return deny(503, "L'assistant est momentanément indisponible.");
   const db = await createClient();
@@ -71,11 +74,12 @@ export async function POST(request: Request) {
       let question: EricQuestion | null = null;
       try {
         // Same bound as the admin chat: 4 steps often ended in tool calls with no answer.
-        for (let step = 0; step < 6; step++) {
+        for (let step = 0; step < MAX_STEPS; step++) {
+          // Last step: no more tools, the model must answer with what it found (otherwise the turn could end with no text at all).
           const result = await chat.step((text) => {
             reply += text;
             emit({ type: "delta", text });
-          });
+          }, { final: step === MAX_STEPS - 1 });
           if (!result.calls.length) break;
           // A valid clarifying question ends the turn: the visitor's answer is the next message (the engine is rebuilt from history each turn).
           const asked = result.calls.find((call) => call.name === ERIC_QUESTION_TOOL.name);

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { ApiError, GoogleGenAI, type Content, type FunctionDeclaration, type Part } from "@google/genai";
+import { ApiError, FunctionCallingConfigMode, GoogleGenAI, type Content, type FunctionDeclaration, type Part } from "@google/genai";
 import { ERIC_CHAT_FALLBACK_MODEL } from "@/lib/eric/config";
 
 /** Written chat history as stored (admin/eric turns, tool results replayed as data). */
@@ -10,7 +10,8 @@ export type StepResult = { calls: ToolCall[]; inputTokens: number; outputTokens:
 
 /** One provider behind the chat loop: stream a step (text through onText), then feed back the tool results. */
 export type ChatEngine = {
-  step(onText: (text: string) => void): Promise<StepResult>;
+  /** final: tools stay declared (the history holds their calls) but may not be called, so the model has to write its answer. */
+  step(onText: (text: string) => void, options?: { final?: boolean }): Promise<StepResult>;
   addResults(results: { call: ToolCall; output: Record<string, unknown> }[]): void;
 };
 
@@ -31,11 +32,12 @@ function geminiEngine(apiKey: string, { model, system, history, tools }: { model
   const contents: Content[] = history.map((turn) => ({ role: turn.role === "assistant" ? "model" : "user", parts: [{ text: turn.text }] }));
   const config = { systemInstruction: system, tools: tools.length ? [{ functionDeclarations: tools }] : undefined };
 
-  const open = async () => {
+  const open = async (final: boolean) => {
     let lastError: unknown;
+    const stepConfig = final && config.tools ? { ...config, toolConfig: { functionCallingConfig: { mode: FunctionCallingConfigMode.NONE } } } : config;
     for (const candidate of new Set([model, ERIC_CHAT_FALLBACK_MODEL])) {
       try {
-        return await ai.models.generateContentStream({ model: candidate, contents, config });
+        return await ai.models.generateContentStream({ model: candidate, contents, config: stepConfig });
       } catch (error) {
         lastError = error;
         // Overloaded, rate-limited or retired model: try the fallback; anything else is a real failure.
@@ -46,11 +48,11 @@ function geminiEngine(apiKey: string, { model, system, history, tools }: { model
   };
 
   return {
-    async step(onText) {
+    async step(onText, { final = false } = {}) {
       const parts: Part[] = [];
       let inputTokens = 0;
       let outputTokens = 0;
-      for await (const chunk of await open()) {
+      for await (const chunk of await open(final)) {
         inputTokens = chunk.usageMetadata?.promptTokenCount ?? inputTokens;
         outputTokens = chunk.usageMetadata?.candidatesTokenCount ?? outputTokens;
         for (const part of chunk.candidates?.[0]?.content?.parts ?? []) {
@@ -84,7 +86,7 @@ function openRouterEngine(apiKey: string, { model, system, history, tools }: { m
   const toolDefinitions = tools.map((tool) => ({ type: "function", function: { name: tool.name, description: tool.description, parameters: tool.parametersJsonSchema ?? { type: "object", properties: {} } } }));
 
   return {
-    async step(onText) {
+    async step(onText, { final = false } = {}) {
       const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         headers: {
@@ -98,6 +100,7 @@ function openRouterEngine(apiKey: string, { model, system, history, tools }: { m
           messages,
           stream: true,
           tools: toolDefinitions.length ? toolDefinitions : undefined,
+          tool_choice: final && toolDefinitions.length ? "none" : undefined,
           // Reasoning models keep their thinking out of the answer shown to the admin.
           reasoning: { exclude: true },
           usage: { include: true },

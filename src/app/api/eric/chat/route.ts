@@ -24,6 +24,7 @@ const bodySchema = z.object({
   title: z.string().trim().max(200).default(""),
 });
 
+const MAX_STEPS = 6;
 const deny = (status: number, error: string) => Response.json({ error }, { status });
 
 /** Written chat turn: stores the message, streams the model's answer (Gemini or OpenRouter), runs the allowed tools server-side and stores everything. */
@@ -91,11 +92,12 @@ export async function POST(request: Request) {
       let outputTokens = 0;
       try {
         // Bounded tool loop: Eric may chain a few lookups, never loop forever.
-        for (let step = 0; step < 6; step++) {
+        for (let step = 0; step < MAX_STEPS; step++) {
+          // Last step: no more tools, the model must answer with what it found (otherwise the turn could end with no text at all).
           const result = await chat.step((text) => {
             reply += text;
             emit({ type: "delta", text });
-          });
+          }, { final: step === MAX_STEPS - 1 });
           inputTokens += result.inputTokens;
           outputTokens += result.outputTokens;
           if (!result.calls.length) break;
