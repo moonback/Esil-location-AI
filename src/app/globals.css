@@ -327,9 +327,25 @@
   .assistant-stage[data-state="listening"]::before { animation: stage-sway 6s ease-in-out infinite alternate, stage-pulse 1.2s ease-in-out infinite; }
   .assistant-stage[data-state="error"]::before { animation-play-state: paused; opacity: 0.7; }
 
+  /* Rented gear drawings: drift at rest, light up one after another while thinking, pulse while listening, dim on error. */
+  .stage-gear {
+    color: var(--stage-color);
+    opacity: 0.32;
+    translate: -50% -50%;
+    rotate: var(--tilt);
+    animation: gear-float 7s ease-in-out infinite alternate;
+    animation-delay: calc(var(--i) * -0.9s);
+  }
+  @media (max-width: 639px) { .stage-gear { opacity: 0.2; } }
+  .assistant-stage[data-state="thinking"] .stage-gear { animation: gear-chase 2.1s ease-in-out infinite; animation-delay: calc(var(--i) * 0.15s); }
+  .assistant-stage[data-state="answering"] .stage-gear { animation-duration: 2.5s; }
+  .assistant-stage[data-state="listening"] .stage-gear { animation: gear-chase 1.2s ease-in-out infinite; }
+  .assistant-stage[data-state="error"] .stage-gear { animation: none; opacity: 0.18; }
+
   @media (prefers-reduced-motion: reduce) {
     .assistant-stage::before,
-    .assistant-stage[data-state]::before { animation: none; }
+    .assistant-stage[data-state]::before,
+    .assistant-stage[data-state] .stage-gear { animation: none; }
   }
 
   .cms-cta {
@@ -348,6 +364,16 @@
 @keyframes stage-sway {
   from { --beam-l: 130deg; --beam-r: 202deg; }
   to { --beam-l: 148deg; --beam-r: 184deg; }
+}
+
+@keyframes gear-float {
+  from { translate: -50% -50%; }
+  to { translate: -50% calc(-50% - 10px); }
+}
+
+@keyframes gear-chase {
+  0%, 100% { opacity: 0.25; scale: 1; }
+  30% { opacity: 0.7; scale: 1.08; }
 }
 
 @keyframes stage-pulse {

@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, ArrowUpRight, Building2, CalendarDays, Check, Clock, CornerDownRight, History, ImageOff, MapPin, Mic, Music, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen,PartyPopper, Plus, RotateCcw, ShoppingBag, Sparkles, Square, ThumbsDown, ThumbsUp, Trash2, TriangleAlert, Users, Wallet, Wrench } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpRight, Balloon, Building2, CalendarDays, Check, Clock, CornerDownRight, Dices, Disc3, Flower2, Gamepad2, Headphones, History, ImageOff, Lightbulb, MapPin, Mic, MicVocal, Music, SlidersVertical, Speaker, Spotlight, type LucideIcon, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen,PartyPopper, Plus, RotateCcw, ShoppingBag, Sparkles, Square, ThumbsDown, ThumbsUp, Trash2, TriangleAlert, Users, Wallet, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,6 +22,42 @@ import { useProductMention } from "@/components/eric/use-product-mention";
 import { useCart } from "@/components/cart/use-cart";
 import { trackQuoteClick, useTrackCartAdds } from "@/components/eric/assistant-tracking";
 import { formatEuros } from "@/lib/pricing";
+
+// The rental catalogue around the edges (sound, light, games, decor), clear of the centred content.
+// [icon, left %, top %, size px, tilt deg, shown on phones]
+const STAGE_GEAR: [LucideIcon, number, number, number, number, boolean][] = [
+  [Speaker, 5, 16, 64, -6, true],
+  [Spotlight, 13, 38, 52, 12, false],
+  [MicVocal, 6, 60, 48, -12, true],
+  [Gamepad2, 13, 80, 46, 8, false],
+  [Balloon, 5, 92, 50, -8, false],
+  [Disc3, 24, 7, 40, 0, false],
+  [Flower2, 24, 94, 40, 10, false],
+  [Spotlight, 88, 11, 56, -14, true],
+  [SlidersVertical, 94, 33, 46, 6, false],
+  [Speaker, 86, 54, 60, 5, false],
+  [Dices, 94, 74, 44, -14, true],
+  [Balloon, 86, 91, 52, 8, false],
+  [Headphones, 75, 6, 40, -6, false],
+  [Lightbulb, 74, 95, 38, 12, false],
+];
+
+/** Faint line drawings of the rented gear; they take the assistant's state colour and motion from .assistant-stage. */
+function StageGear() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+      {STAGE_GEAR.map(([Icon, left, top, size, tilt, phone], i) => (
+        <span
+          key={i}
+          className={cn("stage-gear absolute", !phone && "max-sm:hidden")}
+          style={{ left: `${left}%`, top: `${top}%`, "--i": i, "--tilt": `${tilt}deg` } as CSSProperties}
+        >
+          <Icon style={{ width: size, height: size }} strokeWidth={1.25} />
+        </span>
+      ))}
+    </div>
+  );
+}
 
 /** Visitors' written chat with the assistant: catalogue help only, nothing stored, no voice and no actions. */
 // The emblem comes from the server page: logo.tsx imports server-only settings.
@@ -200,7 +236,10 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
           </div>
         )}
       </aside>
-      <div className="assistant-stage flex min-h-0 min-w-0 flex-1" data-state={dictation.listening ? "listening" : chat.error ? "error" : chat.sending ? (chat.live?.text ? "answering" : "thinking") : "idle"}>{page}</div>
+      <div className="assistant-stage flex min-h-0 min-w-0 flex-1" data-state={dictation.listening ? "listening" : chat.error ? "error" : chat.sending ? (chat.live?.text ? "answering" : "thinking") : "idle"}>
+        <StageGear />
+        {page}
+      </div>
     </div>
   );
 
