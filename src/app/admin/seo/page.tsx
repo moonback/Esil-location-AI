@@ -5,6 +5,8 @@ import { ActionButton } from "@/components/admin/action-button";
 import { Button } from "@/components/ui/button";
 import { SeoAuditLauncher } from "@/components/admin/seo-audit-launcher";
 import { SearchConsolePanel } from "@/components/admin/seo-search-console";
+import { getWebVitalsSummary } from "@/lib/seo/web-vitals";
+import { WEB_VITAL_LABELS, WEB_VITAL_TARGETS } from "@/lib/seo/web-vitals-core";
 import { AdminHeader, DataTable, Panel } from "@/components/admin/ui";
 import { publicEnv } from "@/lib/env";
 import { cn } from "@/lib/utils";
@@ -117,7 +119,7 @@ function liveValue(product: ProductRow | undefined, isTitle: boolean): string | 
 export default async function AdminSeoPage() {
   const db = await createClient();
   const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
-  const [catalog, { data: settings }, { data: runs }, { data: proposals }, { count: pendingCount }, { count: productCount }, { data: monthUsage }] = await Promise.all([
+  const [catalog, { data: settings }, { data: runs }, { data: proposals }, { count: pendingCount }, { count: productCount }, { data: monthUsage }, webVitals] = await Promise.all([
     getOpenRouterModels(),
     db.from("seo_settings").select("*").eq("id", 1).maybeSingle(),
     db.from("seo_runs").select("id, status, trigger_source, created_at, started_at, finished_at, products_audited, findings_count, proposals_count, error_message").order("created_at", { ascending: false }).limit(10),
@@ -240,6 +242,7 @@ export default async function AdminSeoPage() {
             { href: "#seo-propositions", label: "Propositions", count: pendingCount ?? 0 },
             ...(shownToImprove.length ? [{ href: "#seo-fiches", label: "Fiches à améliorer", count: toImprove.length }] : []),
             ...(otherAudits.length ? [{ href: "#seo-pages", label: "Catégories et pages", count: otherToImprove.length }] : []),
+            { href: "#seo-core-web-vitals", label: "Performance terrain", count: webVitals.sampleCount },
             { href: "#seo-search-console", label: "Search Console", count: null },
             { href: "#seo-historique", label: "Historique", count: runs?.length ?? 0 },
           ].map((item) => (
@@ -446,9 +449,63 @@ export default async function AdminSeoPage() {
         </Panel>
       ) : null}
 
+      <Panel id="seo-core-web-vitals" title="Core Web Vitals — mesures terrain" className="mt-6 scroll-mt-32">
+        <p className="mb-4 text-xs text-muted-foreground">
+          Mesures réelles des visiteurs sur les pages publiques, sur les 28 derniers jours (jusqu’aux 5 000 événements les plus récents). Les valeurs affichées sont les 75e percentiles (p75), calculés sur les échantillons collectés ; elles ne remplacent pas le rapport CrUX de Google.
+        </p>
+        {!webVitals.available ? (
+          <div className="rounded-lg border border-dashed p-4 text-sm">
+            <p className="font-medium">Collecte non disponible.</p>
+            <p className="mt-1 text-muted-foreground">Appliquez la migration <code>20261203000052_seo_web_vitals.sql</code>, puis redéployez. La collecte démarre automatiquement sur les pages publiques.</p>
+          </div>
+        ) : webVitals.sampleCount === 0 ? (
+          <div className="rounded-lg border border-dashed p-4 text-sm">
+            <p className="font-medium">En attente des premières mesures.</p>
+            <p className="mt-1 text-muted-foreground">Le tableau se remplit à mesure que des visiteurs consultent les pages publiques après déploiement. Aucun score n’est estimé artificiellement.</p>
+          </div>
+        ) : (
+          <>
+            <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+              {webVitals.metrics.map((metric) => (
+                <div key={metric.name} className="rounded-lg border p-3">
+                  <p className="text-xs text-muted-foreground">{WEB_VITAL_LABELS[metric.name]} · cible {WEB_VITAL_TARGETS[metric.name]}</p>
+                  <p className="mt-1 text-xl font-semibold tabular-nums">
+                    {metric.mobileP75 === null ? "—" : metric.name === "CLS" ? metric.mobileP75.toFixed(3) : `${Math.round(metric.mobileP75).toLocaleString("fr-FR")} ms`}
+                  </p>
+                  <p className="text-xs text-muted-foreground">Mobile : {metric.mobileSamples} mesure(s) · tous appareils : {metric.samples} · {metric.rating ? (metric.rating === "good" ? "Bon" : metric.rating === "poor" ? "Mauvais" : "À améliorer") : "—"}</p>
+                  <p className="text-[11px] text-muted-foreground">Tous appareils p75 : {metric.p75 === null ? "—" : metric.name === "CLS" ? metric.p75.toFixed(3) : `${Math.round(metric.p75).toLocaleString("fr-FR")} ms`}</p>
+                </div>
+              ))}
+            </div>
+            <p className="mb-3 text-xs text-muted-foreground">{webVitals.sampleCount} événements de mesure reçus. Seules les pages publiques sont suivies ; aucune adresse IP, query string ou donnée de formulaire n’est enregistrée.</p>
+            {webVitals.pages.length ? (
+              <DataTable head={["Page publique", "Échantillons LCP mobile", "LCP p75 mobile"]}>
+                {webVitals.pages.map((page) => (
+                  <tr key={page.pathname}>
+                    <td className="max-w-[22rem] truncate" title={page.pathname}>{page.pathname}</td>
+                    <td className="tabular-nums">{page.mobileSamples}</td>
+                    <td className="tabular-nums">{page.mobileLcpP75 === null ? "—" : `${Math.round(page.mobileLcpP75).toLocaleString("fr-FR")} ms`}</td>
+                  </tr>
+                ))}
+              </DataTable>
+            ) : <p className="text-xs text-muted-foreground">Pas encore assez de mesures LCP pour classer les pages.</p>}
+          </>
+        )}
+      </Panel>
+
       <div id="seo-search-console" className="scroll-mt-32">
         <SearchConsolePanel />
       </div>
+
+      <Panel id="seo-ai-discovery" title="Visibilité auprès des assistants IA" className="mt-6">
+        <div className="space-y-2 text-sm">
+          <p>Le guide public <code>/llms.txt</code> aide les moteurs de réponse et assistants IA à découvrir les pages, catégories et fiches publiées. Il est généré depuis les données publiques du catalogue, sans exposer les brouillons ni les données clients.</p>
+          <p>Le document rappelle le fonctionnement réel d’ESIL-LOCATION : demande de devis, sans paiement en ligne ni réservation ferme automatique. Il est mis en cache et se régénère à partir des contenus publiés.</p>
+          <Link href="/llms.txt" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-brass-deep hover:underline">
+            <ExternalLink className="size-3.5" aria-hidden /> Consulter le guide IA public
+          </Link>
+        </div>
+      </Panel>
 
       <Panel
         id="seo-historique"
