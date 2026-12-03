@@ -7,6 +7,7 @@ import { findGuide } from "@/lib/eric/guides";
 import { categoryTree } from "@/lib/categories";
 import { plainText } from "@/lib/seo/audit";
 import { searchProductsSemantically } from "@/lib/products/semantic-search";
+import { rankByTerms, searchTerms } from "@/lib/products/text-search";
 import { slugify } from "@/lib/slug";
 import { searchTheWeb } from "@/lib/eric/web-search";
 import { generateProductCopy } from "@/lib/eric/product-copy";
@@ -72,21 +73,28 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
           conseil: "Ce sont les meilleurs résultats, pas tout le catalogue : pour un inventaire complet, utilise lister_produits. La pertinence ne garantit pas la disponibilité : utilise disponibilite pour les dates demandées.",
         };
       } catch {
-        const escaped = args.requete!.replace(/[%_\\]/g, (character) => `\\${character}`);
+        // Semantic search unavailable (embedding API down, or migration 054 not applied yet for visitors): match each keyword, not the whole sentence.
+        // shortcut: ilike is accent-sensitive ("eclairage" misses "éclairage"); use unaccent in SQL if visitors type without accents.
+        const terms = searchTerms(args.requete!);
+        if (!terms.length) return { modeRecherche: "mots-clés (secours)", resultats: [], conseil: "Aucun mot-clé exploitable : relance avec un nom de matériel (ex. « enceinte »)." };
         const { data, error } = await db.from("products")
-          .select("name,slug,short_description,stock_quantity,daily_price_cents,is_active,categories(name)")
-          .or(`name.ilike.%${escaped}%,short_description.ilike.%${escaped}%,description.ilike.%${escaped}%`)
-          .order("is_active", { ascending: false }).limit(12);
+          .select("name,slug,short_description,description,stock_quantity,daily_price_cents,is_active,categories(name)")
+          .or(terms.flatMap((term) => [`name.ilike.%${term}%`, `short_description.ilike.%${term}%`, `description.ilike.%${term}%`]).join(","))
+          .order("is_active", { ascending: false }).limit(300);
         if (error) return { erreur: "Recherche du catalogue impossible pour le moment." };
+        const ranked = rankByTerms(data ?? [], terms, (product) => ({ name: product.name, text: `${product.short_description ?? ""} ${product.description ?? ""}` })).slice(0, 12);
         return {
-          modeRecherche: "textuelle (secours)",
-          resultats: (data ?? []).map((product) => ({
+          modeRecherche: "mots-clés (secours)",
+          motsCles: terms,
+          resultats: ranked.map((product) => ({
             nom: product.name, slug: product.slug,
             categorie: (Array.isArray(product.categories) ? product.categories[0] : product.categories)?.name ?? null,
             stock: product.stock_quantity,
             prixParJour: product.daily_price_cents > 0 ? euros(product.daily_price_cents) : "sur devis",
             visibleSurLeSite: product.is_active,
+            resume: plainText(product.short_description ?? product.description ?? "").slice(0, 350),
           })),
+          conseil: "Résultats classés par nombre de mots-clés trouvés. Si rien ne convient, relance avec un autre nom de matériel (un appel par poste).",
         };
       }
     }
