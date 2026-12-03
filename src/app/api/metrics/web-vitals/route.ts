@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { webVitalRating } from "@/lib/seo/web-vitals-core";
@@ -23,11 +23,11 @@ const payloadSchema = z.object({
 const requests = new Map<string, { count: number; resetAt: number }>();
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS = 30;
+const rateLimitSecret = process.env.SUPABASE_SECRET_KEY || randomBytes(32);
 
 function rateLimitKey(request: NextRequest): string {
-  const address = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  const secret = process.env.SUPABASE_SECRET_KEY || publicEnv.supabaseKey;
-  return createHmac("sha256", secret).update(address).digest("hex");
+  const address = request.headers.get("x-real-ip") || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  return createHmac("sha256", rateLimitSecret).update(address).digest("hex");
 }
 
 function isRateLimited(key: string): boolean {
