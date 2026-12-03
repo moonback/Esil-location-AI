@@ -1,6 +1,6 @@
-# Prompts système d'Eric
+# Prompt système d'Eric — mode administrateur
 
-Les fichiers de ce répertoire constituent le prompt système par défaut d'Eric. Ils sont chargés exclusivement côté serveur par `src/lib/eric/prompts.ts`.
+Les fichiers de ce répertoire constituent exclusivement le prompt système du mode administrateur d'Eric. Le chat public des visiteurs utilise un prompt indépendant dans prompts/eric-public/. Ils sont chargés exclusivement côté serveur par `src/lib/eric/prompts.ts`.
 
 ## Ordre de chargement
 
