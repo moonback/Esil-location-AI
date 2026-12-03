@@ -8,6 +8,37 @@ export type ChatTurn = { role: "user" | "assistant"; text: string };
 export type ToolCall = { id: string; name: string; args: Record<string, unknown> };
 export type StepResult = { calls: ToolCall[]; inputTokens: number; outputTokens: number };
 
+/** Parse tool calls emitted as visible XML-like text by models that ignore OpenRouter native tool_calls. */
+export function parseSerializedToolCalls(text: string, allowedNames: readonly string[]) {
+  const calls: ToolCall[] = [];
+  const cleanedText = text.replace(/<tool_call\b[^>]*>([\s\S]*?)<\/tool_call>/gi, (whole, body: string) => {
+    const jsonMatch = body.trim().match(/^\{[\s\S]*\}$/);
+    if (jsonMatch) {
+      try {
+        const parsed = JSON.parse(jsonMatch[0]) as { name?: unknown; arguments?: unknown; args?: unknown };
+        if (typeof parsed.name === "string" && allowedNames.includes(parsed.name)) {
+          const args = parsed.arguments ?? parsed.args ?? {};
+          calls.push({ id: "text-call-" + calls.length, name: parsed.name, args: args && typeof args === "object" && !Array.isArray(args) ? args as Record<string, unknown> : {} });
+          return "";
+        }
+      } catch { /* fall through to the tagged format */ }
+    }
+    const name = body.match(/<function\s*=\s*([^>\s]+)\s*>/i)?.[1];
+    if (!name || !allowedNames.includes(name)) return whole;
+    const args: Record<string, unknown> = {};
+    const parameterPattern = /<parameter\s*=\s*([^>\s]+)\s*>([\s\S]*?)<\/parameter\s*>/gi;
+    for (const match of body.matchAll(parameterPattern)) {
+      const key = match[1];
+      const value = match[2].trim();
+      if (!key) continue;
+      try { args[key] = JSON.parse(value); } catch { args[key] = value; }
+    }
+    calls.push({ id: "text-call-" + calls.length, name, args });
+    return "";
+  });
+  return { calls, text: cleanedText.replace(/\n{3,}/g, "\n\n").trim() };
+}
+
 /** One provider behind the chat loop: stream a step (text through onText), then feed back the tool results. */
 export type ChatEngine = {
   /** final: tools stay declared (the history holds their calls) but may not be called, so the model has to write its answer. */
@@ -138,10 +169,7 @@ function openRouterEngine(apiKey: string, { model, system, history, tools }: { m
             outputTokens = chunk.usage.completion_tokens ?? outputTokens;
           }
           const delta = chunk.choices?.[0]?.delta;
-          if (delta?.content) {
-            text += delta.content;
-            onText(delta.content);
-          }
+          if (delta?.content) text += delta.content;
           // Tool calls arrive in fragments keyed by index: name first, arguments piece by piece.
           for (const fragment of delta?.tool_calls ?? []) {
             const call = pending.get(fragment.index) ?? { id: "", name: "", arguments: "" };
@@ -153,13 +181,19 @@ function openRouterEngine(apiKey: string, { model, system, history, tools }: { m
         }
       }
 
-      const raw = [...pending.values()].map((call, index) => ({ ...call, id: call.id || `call-${index}` }));
-      if (raw.length) messages.push({ role: "assistant", content: text || null, tool_calls: raw.map((call) => ({ id: call.id, type: "function", function: { name: call.name, arguments: call.arguments || "{}" } })) });
-      const calls = raw.map((call) => {
-        let args: Record<string, unknown> = {};
-        try { args = JSON.parse(call.arguments || "{}") as Record<string, unknown>; } catch { /* invalid JSON: the tool's own validation reports it */ }
-        return { id: call.id, name: call.name, args };
-      });
+      const nativeCalls = [...pending.values()].map((call, index) => ({ ...call, id: call.id || "call-" + index }));
+      const parsedText = parseSerializedToolCalls(text, tools.map((tool) => tool.name ?? ""));
+      const calls: ToolCall[] = [
+        ...nativeCalls.map((call) => {
+          let args: Record<string, unknown> = {};
+          try { args = JSON.parse(call.arguments || "{}") as Record<string, unknown>; } catch { /* invalid JSON: the tool's own validation reports it */ }
+          return { id: call.id, name: call.name, args };
+        }),
+        ...parsedText.calls,
+      ];
+      if (calls.length) messages.push({ role: "assistant", content: parsedText.text || null, tool_calls: calls.map((call) => ({ id: call.id, type: "function", function: { name: call.name, arguments: JSON.stringify(call.args) } })) });
+      else if (parsedText.text) messages.push({ role: "assistant", content: parsedText.text });
+      if (parsedText.text) onText(parsedText.text);
       return { calls, inputTokens, outputTokens };
     },
     addResults(results) {
