@@ -3,6 +3,7 @@ import type { EricMessage } from "@/app/actions/eric";
 import type { EricChatEvent } from "@/app/api/eric/chat/route";
 import { createChatEngine, type ChatTurn, type ToolCall } from "@/lib/eric/chat-engines";
 import { ERIC_PUBLIC_TOOLS, ERIC_QUESTION_TOOL, ERIC_TOOLS, ericQuestionSchema, isEricToolName, type EricQuestion, type EricToolName } from "@/lib/eric/config";
+import { ericPublicPromptVersion, logEricPublicEvents, type EricPublicEvent } from "@/lib/eric/analytics";
 import { buildEricPublicInstructions, getEricSettings } from "@/lib/eric/server";
 import { runEricTool } from "@/lib/eric/tools";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -32,7 +33,7 @@ function allowTurn(ip: string, max: number): boolean {
   return true;
 }
 
-/** Visitor chat: nothing is stored, the client sends the short history, only public catalogue tools run, under the visitor's own RLS. */
+/** Visitor chat: no conversation is stored (only anonymous counts, see analytics.ts), the client sends the short history, only public catalogue tools run, under the visitor's own RLS. */
 export async function POST(request: Request) {
   // x-real-ip is set by the proxy; the first x-forwarded-for value can be forged by the client.
   const ip = request.headers.get("x-real-ip") || request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "unknown";
@@ -63,6 +64,8 @@ export async function POST(request: Request) {
   if ("error" in chat) return deny(503, "L'assistant est momentanément indisponible.");
   const db = await createClient();
   const userText = parsed.data.history.at(-1)!.text;
+  const promptVersion = ericPublicPromptVersion(settings);
+  const events: EricPublicEvent[] = [];
 
   const encoder = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
@@ -101,6 +104,12 @@ export async function POST(request: Request) {
             const output: Record<string, unknown> = name
               ? await runEricTool(db, name, call.args).catch(() => ({ erreur: "Outil indisponible." }))
               : { erreur: "Outil non disponible sur le site public." };
+            if (name === "chercher_produit" && Array.isArray(output.resultats)) {
+              // Best relevance in %: semantic results carry it; the keyword fallback only says whether anything matched.
+              const scores = (output.resultats as { pertinence?: unknown }[]).map((result) => result.pertinence).filter((score): score is number => typeof score === "number");
+              const query = (call.args as { requete?: unknown } | undefined)?.requete;
+              events.push({ kind: "search", prompt_version: promptVersion, query: typeof query === "string" ? query : null, relevance: scores.length ? Math.min(100, Math.max(0, ...scores)) : output.resultats.length ? null : 0 });
+            }
             if (typeof output.navigateTo === "string" && output.navigateTo.startsWith("/") && !output.navigateTo.startsWith("//") && !output.navigateTo.startsWith("/admin")) navigateTo = output.navigateTo;
             // Keep the cart payload out of the model context: stock and internal product IDs are client state, not answer content.
             const { cartItem, ...modelOutput } = output;
@@ -121,6 +130,8 @@ export async function POST(request: Request) {
       if (failed) emit({ type: "error", error: "L'assistant n'a pas répondu. Réessayez dans un instant." });
       const answer = reply.trim() ? { ...row("eric", reply.trim().slice(0, 8000)), ...(question && !failed ? { tool_name: ERIC_QUESTION_TOOL.name, tool_args: question } : {}) } : null;
       emit({ type: "done", messages: [row("admin", userText), ...(answer ? [answer] : [])], proposalId: null, navigateTo, ...(cartItems.length && !failed ? { cartItems } : {}) });
+      // After "done": the visitor already has the answer. Counts and the assistant's own queries only, never the visitor's text.
+      await logEricPublicEvents(failed ? events : [{ kind: "turn", prompt_version: promptVersion }, ...events]);
       controller.close();
     },
   });

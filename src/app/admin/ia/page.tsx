@@ -4,7 +4,8 @@ import { getProductEmbeddingModels, getProductEmbeddingStats } from "@/app/actio
 import { EricProductVectorIndexer } from "@/components/admin/eric-product-vector-indexer";
 import { EricSettingsForm } from "@/components/admin/eric-settings-form";
 import { OpenRouterModelSettings } from "@/components/admin/openrouter-model-settings";
-import { AdminHeader, Panel } from "@/components/admin/ui";
+import { AdminHeader, DataTable, Panel } from "@/components/admin/ui";
+import { ericPublicPromptVersion } from "@/lib/eric/analytics";
 import { ERIC_PUBLIC_TOOLS, isEricToolName } from "@/lib/eric/config";
 import { ericApiKeyConfigured, getEricSettings, getGeminiChatModels } from "@/lib/eric/server";
 import { getOpenRouterModels } from "@/lib/openrouter-models";
@@ -17,6 +18,7 @@ const TABS = [
   { value: "modeles", label: "Modèles" },
   { value: "assistant", label: "Assistant vocal" },
   { value: "catalogue", label: "Recherche catalogue" },
+  { value: "performance", label: "Performance" },
 ] as const;
 type Tab = (typeof TABS)[number]["value"];
 
@@ -68,6 +70,7 @@ export default async function AdminAiPage({ searchParams }: PageProps<"/admin/ia
       {tab === "modeles" ? <ModelsTab /> : null}
       {tab === "assistant" ? <AssistantTab /> : null}
       {tab === "catalogue" ? <CatalogueTab /> : null}
+      {tab === "performance" ? <PerformanceTab /> : null}
     </>
   );
 }
@@ -149,5 +152,82 @@ async function CatalogueTab() {
     <Panel title="Recherche vectorielle du catalogue" description="Permet à l'assistant vocal de retrouver du matériel à partir d'un usage, d'un besoin ou de synonymes, même sans le nom exact du produit.">
       <EricProductVectorIndexer stats={vectorStats} models={embeddingModels.models} modelsError={embeddingModels.ok ? undefined : embeddingModels.error} />
     </Panel>
+  );
+}
+
+type VersionStats = { prompt_version: string | null; first_seen: string | null; turns: number; votes_up: number; votes_down: number; cart_adds: number; quote_clicks: number };
+type WeakSearch = { query: string; searches: number; best_relevance: number; last_at: string };
+
+const percent = (part: number, total: number) => (total ? `${Math.round((part / total) * 100)} %` : "—");
+const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("fr-FR", { dateStyle: "medium" }) : "—");
+
+/** Public assistant over 30 days: answers, votes and conversions per prompt version, weakest searches, latest 👎 answers. */
+async function PerformanceTab() {
+  const db = await createClient();
+  // Untyped RPCs: they come with migration 057, after the generated types.
+  const rpc = db as unknown as { rpc: (name: string, args: Record<string, number>) => PromiseLike<{ data: unknown; error: { message: string } | null }> };
+  const [settings, stats, weak, { data: downs }] = await Promise.all([
+    getEricSettings(db),
+    rpc.rpc("eric_public_stats", { p_days: 30 }),
+    rpc.rpc("eric_public_weak_searches", { p_days: 30, p_limit: 15 }),
+    db.from("eric_answer_feedback").select("answer, updated_at").eq("vote", "down").order("updated_at", { ascending: false }).limit(5),
+  ]);
+  if (stats.error) {
+    return <Panel><p className="text-sm">Le suivi de l&apos;assistant public n&apos;est pas encore en place : appliquez la migration <code>20261203000057_eric_public_analytics.sql</code>.</p></Panel>;
+  }
+  const versions = (stats.data ?? []) as VersionStats[];
+  const searches = (weak.data ?? []) as WeakSearch[];
+  const current = settings ? ericPublicPromptVersion(settings) : null;
+
+  return (
+    <div className="space-y-6">
+      <Panel title="Versions du prompt · 30 derniers jours" description="Une version change à chaque modification du prompt, des préférences publiques ou du modèle. Comparez-les à volume suffisant (quelques centaines de messages).">
+        <DataTable head={["Version", "En ligne depuis", "Messages", "Avis 👍 / 👎", "Satisfaction", "Ajouts panier", "Clics devis", "Devis / message"]} empty={versions.length ? undefined : "Aucune conversation enregistrée pour l'instant."}>
+          {versions.map((version) => (
+            <tr key={version.prompt_version ?? "inconnue"}>
+              <td className="whitespace-nowrap">
+                <code className="text-[0.8rem]">{version.prompt_version ?? "avant suivi"}</code>
+                {version.prompt_version === current ? <span className="bg-ink text-brass ml-2 rounded px-1.5 py-0.5 text-[10px]">Actuelle</span> : null}
+              </td>
+              <td className="whitespace-nowrap">{day(version.first_seen)}</td>
+              <td className="tabular-nums">{version.turns}</td>
+              <td className="tabular-nums">{version.votes_up} / {version.votes_down}</td>
+              <td className="tabular-nums">{percent(Number(version.votes_up), Number(version.votes_up) + Number(version.votes_down))}</td>
+              <td className="tabular-nums">{version.cart_adds}</td>
+              <td className="tabular-nums">{version.quote_clicks}</td>
+              <td className="tabular-nums">{percent(Number(version.quote_clicks), Number(version.turns))}</td>
+            </tr>
+          ))}
+        </DataTable>
+      </Panel>
+
+      <Panel title="Recherches les moins bien servies" description="Les requêtes de l'assistant dont le meilleur produit trouvé correspondait le moins : du matériel demandé que le catalogue n'a pas, ou des fiches à mieux décrire.">
+        <DataTable head={["Recherche", "Fois", "Meilleure pertinence", "Dernière fois"]} empty={searches.length ? undefined : "Aucune recherche enregistrée pour l'instant."}>
+          {searches.map((search) => (
+            <tr key={search.query}>
+              <td className="font-medium">{search.query}</td>
+              <td className="tabular-nums">{search.searches}</td>
+              <td className="tabular-nums">{search.best_relevance} %</td>
+              <td className="whitespace-nowrap">{day(search.last_at)}</td>
+            </tr>
+          ))}
+        </DataTable>
+      </Panel>
+
+      <Panel title="Dernières réponses jugées peu utiles" description="À relire pour comprendre ce qui manque : produit introuvable, réponse trop longue, mauvaise question…">
+        {downs?.length ? (
+          <ul className="divide-y divide-[#efebe3]">
+            {downs.map((down, index) => (
+              <li key={index} className="py-3 first:pt-0 last:pb-0">
+                <p className="text-muted-foreground text-xs">{day(down.updated_at)}</p>
+                <p className="mt-1 line-clamp-4 text-sm whitespace-pre-line">{down.answer}</p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-muted-foreground text-sm">Aucun avis négatif pour l&apos;instant.</p>
+        )}
+      </Panel>
+    </div>
   );
 }

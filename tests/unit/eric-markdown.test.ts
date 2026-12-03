@@ -15,6 +15,12 @@ describe("Eric chat markdown", () => {
     ]);
   });
 
+  it("keeps a bolded link parseable (the component parses strong text again)", () => {
+    const [strong] = parseInline("**[1 × JBL Eon 206 P](/produits/jbl-eon)**");
+    expect(strong).toEqual({ type: "strong", text: "[1 × JBL Eon 206 P](/produits/jbl-eon)" });
+    expect(parseInline(strong.text)).toEqual([{ type: "link", text: "1 × JBL Eon 206 P", href: "/produits/jbl-eon" }]);
+  });
+
   it("never links dangerous URLs", () => {
     expect(parseInline("[clic](javascript:alert(1))")[0]).toMatchObject({ type: "text" });
     expect(safeHref("//evil.example")).toBeNull();

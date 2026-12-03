@@ -104,6 +104,13 @@ const getSnapshot = () => {
 };
 const getServerSnapshot = () => EMPTY;
 
+const addListeners = new Set<() => void>();
+/** Notified on every cartActions.add: the assistant counts the adds made while it is open. Returns the unsubscribe. */
+export function onCartAdd(listener: () => void): () => void {
+  addListeners.add(listener);
+  return () => { addListeners.delete(listener); };
+}
+
 const clampQuantity = (quantity: number, stock: number) =>
   Math.max(1, Math.min(Math.floor(quantity), Math.max(stock, 1)));
 
@@ -118,6 +125,7 @@ export const cartActions = {
         )
       : [...current().items, { ...item, quantity: clampQuantity(quantity, item.stock) }];
     commit({ ...current(), items });
+    addListeners.forEach((listener) => listener());
   },
   setQuantity(productId: string, quantity: number) {
     commit({

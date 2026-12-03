@@ -5,8 +5,9 @@ const linkClass = "text-brass font-medium underline underline-offset-2";
 
 function InlineText({ text }: { text: string }) {
   return parseInline(text).map((token, index) => {
-    if (token.type === "strong") return <strong key={index} className="font-semibold">{token.text}</strong>;
-    if (token.type === "em") return <em key={index}>{token.text}</em>;
+    // Parsed again inside: the model often bolds a whole product link (**[Nom](/produits/slug)**).
+    if (token.type === "strong") return <strong key={index} className="font-semibold"><InlineText text={token.text} /></strong>;
+    if (token.type === "em") return <em key={index}><InlineText text={token.text} /></em>;
     if (token.type === "code") return <code key={index} className="bg-muted rounded px-1 py-0.5 font-mono text-[0.85em]">{token.text}</code>;
     if (token.type === "link") {
       return token.href.startsWith("/")

@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { EricMarkdown } from "@/components/eric/eric-markdown";
 import { EricMessageList } from "@/components/eric/eric-message-list";
 import { EricQuestionCard } from "@/components/eric/eric-question-card";
+import { trackQuoteClick, useTrackCartAdds } from "@/components/eric/assistant-tracking";
 import { useEricChat } from "@/components/eric/use-eric-chat";
 import { useProductMention } from "@/components/eric/use-product-mention";
 import { readVisitorChats, saveVisitorChat } from "@/components/eric/visitor-chats";
@@ -80,6 +81,9 @@ export function VisitorChatPanel({ name }: { name: string }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
+  // Counted only while the panel is open (an add made on the product page behind it counts too).
+  useTrackCartAdds(open && pathname !== "/assistant");
+
   // The full page has its own chat; the panel stays closed there.
   if (!open || pathname === "/assistant") return null;
 
@@ -102,6 +106,7 @@ export function VisitorChatPanel({ name }: { name: string }) {
   return (
     <section
       role="dialog"
+      onClickCapture={trackQuoteClick}
       aria-label={`Discussion avec ${name}`}
       className="fixed inset-0 z-40 flex origin-bottom-right flex-col bg-white transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] starting:translate-y-2 starting:scale-[0.98] starting:opacity-0 motion-reduce:transition-[opacity] motion-reduce:starting:translate-y-0 motion-reduce:starting:scale-100 sm:inset-auto sm:right-4 sm:bottom-4 sm:h-[min(640px,calc(100dvh-6rem))] sm:w-[400px] sm:rounded-2xl sm:border sm:shadow-[0_20px_60px_-20px_rgba(0,0,0,0.35)]"
     >

@@ -3,13 +3,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, ArrowUpRight, CalendarDays, CornerDownRight, History, ImageOff, MapPin, Mic, PartyPopper, Plus, RotateCcw, ShoppingBag, Sparkles, Square, ThumbsDown, ThumbsUp, Trash2, Users, Wallet, Wrench } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpRight, CalendarDays, Check, CornerDownRight, History, ImageOff, MapPin, Mic, PartyPopper, Plus, RotateCcw, ShoppingBag, Sparkles, Square, ThumbsDown, ThumbsUp, Trash2, Users, Wallet, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { deleteVisitorChat, readFeedback, readVisitorChats, saveFeedback, saveVisitorChat, type AnswerFeedback, type VisitorChat } from "@/components/eric/visitor-chats";
 import { followUps } from "@/lib/eric/follow-ups";
 import { eventBrief } from "@/lib/eric/event-brief";
+import { briefPhrase, eventChecklist } from "@/lib/eric/event-checklist";
 import { useDictation } from "@/components/eric/use-dictation";
 import { cn } from "@/lib/utils";
 import { EricMarkdown } from "@/components/eric/eric-markdown";
@@ -19,6 +20,7 @@ import { ERIC_QUESTION_TOOL, ericQuestionSchema } from "@/lib/eric/config";
 import { useEricChat } from "@/components/eric/use-eric-chat";
 import { useProductMention } from "@/components/eric/use-product-mention";
 import { useCart } from "@/components/cart/use-cart";
+import { trackQuoteClick, useTrackCartAdds } from "@/components/eric/assistant-tracking";
 import { formatEuros } from "@/lib/pricing";
 
 /** Visitors' written chat with the assistant: catalogue help only, nothing stored, no voice and no actions. */
@@ -30,6 +32,8 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
   const [chatId, setChatId] = useState(() => crypto.randomUUID());
   const [historyOpen, setHistoryOpen] = useState(false);
   const [chats, setChats] = useState<VisitorChat[]>([]);
+  // Last conversation older than the 30-minute auto-resume: offered on the welcome screen instead.
+  const [resume, setResume] = useState<VisitorChat | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   // Auto-scroll follows the answer only while the visitor is at the bottom; scrolling up to read stops it.
@@ -37,6 +41,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
   const [atBottom, setAtBottom] = useState(true);
   const [feedback, setFeedback] = useState<Record<string, AnswerFeedback>>({});
   const mention = useProductMention(draft, setDraft, inputRef);
+  useTrackCartAdds(true);
   // Dictated words are appended to what was typed before the microphone was turned on.
   const dictationBaseRef = useRef("");
   const dictation = useDictation((text) => {
@@ -69,7 +74,8 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only readable after mount.
     setFeedback(readFeedback());
     const latest = readVisitorChats()[0];
-    if (!latest || Date.now() - Date.parse(latest.updatedAt) > 30 * 60_000) return;
+    if (!latest) return;
+    if (Date.now() - Date.parse(latest.updatedAt) > 30 * 60_000) return setResume(latest);
     setChatId(latest.id);
     restore(latest.messages);
   }, [restore]);
@@ -82,6 +88,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
   const startNew = () => {
     chat.newChat();
     setChatId(crypto.randomUUID());
+    setResume(null);
     setDraft("");
     mention.reset();
     follow();
@@ -199,9 +206,10 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
     brief.budget && { icon: Wallet, label: `Budget ${brief.budget}` },
   ].filter((item) => !!item);
   const cart = useCart();
+  const checklist = eventChecklist(brief.type, cart.items.map((item) => item.name));
   // xl+: messages et saisie laissent la place aux colonnes (largeur + 1.5rem d'écart)
-  // avec les deux colonnes, w-auto laisse la largeur suivre les marges (w-full + max-w-3xl déborderait sous le panier)
-  const sideOffset = cn(briefItems.length > 0 && "xl:ml-[17.5rem]", cart.count > 0 && "xl:mr-[21.5rem]", briefItems.length > 0 && cart.count > 0 && "xl:w-auto");
+  // dès qu'une colonne est affichée, w-auto laisse la largeur suivre les marges (w-full + marge débordait de la page)
+  const sideOffset = cn(briefItems.length > 0 && "xl:ml-[17.5rem]", cart.count > 0 && "xl:mr-[21.5rem]", (briefItems.length > 0 || cart.count > 0) && "xl:w-auto");
 
   const composer = (
     <form
@@ -282,7 +290,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
 
   if (!started) {
     return (
-      <section data-app-page className="relative isolate mx-auto flex min-h-0 w-full max-w-12xl flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-12 sm:px-6">
+      <section data-app-page onClickCapture={trackQuoteClick} className="relative isolate mx-auto flex min-h-0 w-full max-w-12xl flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-12 sm:px-6">
         {/* Decorative brass halo behind the greeting. */}
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[28rem] bg-[radial-gradient(ellipse_at_50%_30%,color-mix(in_srgb,var(--brass)_16%,transparent),transparent_65%)]" />
         <Button type="button" variant="ghost" size="sm" className="absolute top-4 left-2 rounded-full sm:left-4" onClick={showHistory}><History aria-hidden /> Historique</Button>
@@ -301,7 +309,18 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
             {greeting}
           </h1>
           <p className="text-muted-foreground mx-auto mt-4 max-w-xl text-center text-pretty">Je suis {name}, je vous aide à trouver le bon matériel et à vérifier sa disponibilité.</p>
-          <div className="mt-8">{composer}</div>
+          {resume ? (
+            <div className="border-brass/30 bg-brass/5 mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border px-4 py-3 text-sm motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
+              <History className="text-brass size-4 shrink-0" aria-hidden />
+              <p className="min-w-0 flex-1">
+                Bon retour ! On reprend{" "}
+                {briefPhrase(eventBrief(resume.messages.filter((message) => message.kind === "admin").map((message) => message.content))) ?? <>« {resume.title} »</>} ?
+              </p>
+              <Button type="button" size="sm" className="rounded-full" onClick={() => { setChatId(resume.id); restore(resume.messages); setResume(null); follow(); }}>Reprendre</Button>
+              <Button type="button" variant="ghost" size="sm" className="text-muted-foreground rounded-full" onClick={() => setResume(null)}>Non merci</Button>
+            </div>
+          ) : null}
+          <div className={resume ? "mt-4" : "mt-8"}>{composer}</div>
         </div>
         <ul className="mx-auto mt-5 flex max-w-3xl flex-wrap justify-center gap-2" aria-label="Suggestions">
           {suggestions.map((suggestion, index) => (
@@ -328,7 +347,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
   }
 
   return (
-    <section data-app-page className="mx-auto flex min-h-0 w-full max-w-12xl flex-1 flex-col px-4 sm:px-6">
+    <section data-app-page onClickCapture={trackQuoteClick} className="mx-auto flex min-h-0 w-full max-w-12xl flex-1 flex-col px-4 sm:px-6">
       <div className="flex shrink-0 items-center gap-3 border-b border-black/5 py-3">
         {/* <span className="size-7 shrink-0 [&>svg]:size-full">{emblem}</span> */}
         <span aria-hidden className="bg-ink text-brass relative grid size-9 shrink-0 place-items-center rounded-full font-heading text-base">
@@ -354,6 +373,31 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
                 <Icon className="text-brass size-3.5" aria-hidden /> {label}
               </span>
             ))}
+            {checklist.length ? (
+              <div className="flex w-full flex-wrap items-center gap-1.5 xl:mt-2 xl:flex-col xl:items-start xl:border-t xl:border-brass/20 xl:pt-3">
+                <span className="text-brass-deep text-xs font-medium xl:mb-1">À prévoir</span>
+                <ul className="flex flex-wrap gap-1.5 xl:flex-col" aria-label="Postes de votre événement">
+                  {checklist.map((station) => (
+                    <li key={station.label}>
+                      {station.covered ? (
+                        <span className="flex items-center gap-1 rounded-full px-2 py-0.5 text-xs text-emerald-700">
+                          <Check className="size-3.5" aria-hidden /> {station.label}<span className="sr-only"> : dans votre panier</span>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={chat.sending}
+                          onClick={() => submit(station.ask)}
+                          className="focus-visible:ring-brass text-ink flex items-center gap-1 rounded-full border border-dashed border-brass/40 px-2 py-0.5 text-xs transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none [@media(hover:hover)]:hover:bg-white"
+                        >
+                          <Plus className="text-brass size-3.5" aria-hidden /> {station.label}<span className="sr-only"> : demander conseil</span>
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             <Link href="/demande-de-devis" className="text-brass-deep focus-visible:ring-brass ml-auto flex items-center gap-0.5 rounded-full px-1.5 text-xs xl:mt-1 xl:ml-0 xl:px-0 font-medium underline-offset-2 focus-visible:ring-2 focus-visible:outline-none [@media(hover:hover)]:hover:underline">
               Demander un devis <ArrowUpRight className="size-3.5" aria-hidden />
             </Link>

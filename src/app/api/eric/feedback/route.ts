@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { publicEnv } from "@/lib/env";
+import { ericPublicPromptVersion } from "@/lib/eric/analytics";
+import { getEricSettings } from "@/lib/eric/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -41,9 +43,18 @@ export async function POST(request: Request) {
 
   const db = createAdminClient();
   if (!db) return new Response(null, { status: 503 });
-  const { error } = vote
-    ? await db.from("eric_answer_feedback").upsert({ message_id: messageId, vote, answer, pathname, updated_at: new Date().toISOString() }, { onConflict: "message_id" })
-    : await db.from("eric_answer_feedback").delete().eq("message_id", messageId);
+  let error;
+  if (!vote) ({ error } = await db.from("eric_answer_feedback").delete().eq("message_id", messageId));
+  else {
+    const row = { message_id: messageId, vote, answer, pathname, updated_at: new Date().toISOString() };
+    // shortcut: the version live when the vote arrives, not when the answer was written (they differ only for votes cast across a deploy).
+    const settings = await getEricSettings(db);
+    // Untyped insert: prompt_version comes with migration 057, after the generated types.
+    const versioned = settings ? { ...row, prompt_version: ericPublicPromptVersion(settings) } as typeof row : row;
+    ({ error } = await db.from("eric_answer_feedback").upsert(versioned, { onConflict: "message_id" }));
+    // Before migration 057 the column does not exist: keep the vote without it.
+    if (error && versioned !== row && /prompt_version/.test(error.message)) ({ error } = await db.from("eric_answer_feedback").upsert(row, { onConflict: "message_id" }));
+  }
   if (error) {
     console.error("[eric-feedback] Unable to save the vote.", error.message);
     return new Response(null, { status: 503 });
