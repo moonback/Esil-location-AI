@@ -1,4 +1,4 @@
-# Plan d'action — Eric, technicien vocal (Gemini Live)
+# Plan d'action — Eric, assistant vocal (Gemini Live)
 
 1er décembre 2026 · statut : **version 1 implémentée** (lots 1 à 5 ; la recette multi-navigateurs du lot 6 reste à faire) · roadmap n° 51
 

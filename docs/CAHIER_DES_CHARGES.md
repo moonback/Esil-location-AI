@@ -222,7 +222,7 @@ Le rôle `admin` est attribué par la commande `npm run admin:create` ; aucune a
 | EF-SEO-07 | Synchronisation Google Search Console en lecture seule (clics, impressions, CTR, position par date, page, requête et appareil). | C |
 | EF-SEO-08 | Réinitialisation du module (historique, scores, propositions) avec confirmation, sans toucher aux métadonnées appliquées ni au suivi du budget. | C |
 
-### 7.5 Eric, technicien vocal
+### 7.5 Eric, assistant vocal
 
 | ID | Exigence | Prio. |
 | --- | --- | --- |

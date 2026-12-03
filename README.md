@@ -34,7 +34,7 @@
 - [Périmètre fonctionnel](#-périmètre-fonctionnel)
 - [Fonctionnalités](#-fonctionnalités)
 - [SEO intelligent](#-seo-intelligent)
-- [Eric, technicien vocal](#-eric-technicien-vocal)
+- [assistant, assistant vocal](#-assistant-technicien-vocal)
 - [Parcours métier](#-parcours-métier)
 - [Architecture technique](#-architecture-technique)
 - [Structure du dépôt](#-structure-du-dépôt)
@@ -161,7 +161,7 @@ L'interface d'administration est protégée par le rôle `admin`. Elle comprend 
 | Paramètres | Identité, coordonnées, informations légales, devis, livraison, grille des coefficients de durée (tarif dégressif), modèle IA de l'éditeur de pages, notifications et annonce |
 | Apparence | Logo, palette, typographies et paramètres visuels du thème |
 | SEO intelligent | Audits des fiches produits, catégories et pages CMS en arrière-plan, scores, constats, propositions à valider, aperçu Google, budget IA, données Google Search Console, réinitialisation (voir [SEO intelligent](#-seo-intelligent)) |
-| Assistant vocal (`/admin/assistant`) | Nom de l'assistant, réglages du technicien vocal Gemini Live, test de connexion, budget et historique des sessions (voir [Eric](#-eric-technicien-vocal)) |
+| Assistant vocal (`/admin/assistant`) | Nom de l'assistant, réglages du assistant vocal Gemini Live, test de connexion, budget et historique des sessions (voir [assistant](#-assistant-technicien-vocal)) |
 
 Les fonctionnalités exactes proposées dans chaque écran sont celles implémentées dans les pages et Server Actions correspondantes.
 
@@ -284,7 +284,7 @@ Facultatif. Lorsque `GSC_SERVICE_ACCOUNT_EMAIL`, `GSC_SERVICE_ACCOUNT_PRIVATE_KE
 - Synchronisation quotidienne par la tâche `/api/cron/seo`, ou manuelle depuis `/admin/seo`.
 - Les données sont celles renvoyées par l'API, jamais estimées. Seuls les administrateurs peuvent les lire.
 
-## 🎧 Eric, technicien vocal
+## 🎧 assistant, assistant vocal
 
 Assistant vocal **réservé aux administrateurs** : un bouton dans l'en-tête (back-office et, si activé, site public) ouvre une conversation vocale bidirectionnelle en temps réel avec Gemini Live (`gemini-3.8-live` par défaut). Eric est le nom par défaut : il se change dans **Réglages › Personnalité › Nom de l'assistant** ; le bouton, la fenêtre d'appel, le menu d'administration et la présentation vocale (les « Eric » des prompts sont remplacés au moment de l'appel) reprennent ce nom. Eric aide à utiliser l'administration, à consulter les données métier et à préparer certaines opérations. Il peut être interrompu à tout moment.
 
