@@ -74,7 +74,7 @@ export default async function AdminEricPage({ searchParams }: PageProps<"/admin/
   return (
     <>
       <AdminHeader
-        title={`${settings.assistant_name} — technicien vocal`}
+        title={`${settings.assistant_name} — assistant vocal`}
         description="Assistant vocal Gemini Live réservé aux administrateurs : bouton flottant en bas à droite du back-office et en bas à gauche du site."
         actions={<Button asChild variant="outline" size="lg"><Link href="/admin/ia?onglet=assistant"><Settings2 className="size-4" /> Réglages</Link></Button>}
       />
