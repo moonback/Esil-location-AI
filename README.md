@@ -373,7 +373,7 @@ Quand « Activer le chat public » est coché dans les réglages, les visiteurs 
 - **Page `/assistant`** (`PublicAssistant`) : en plus du chat flottant, elle offre :
   - **Arrêter** une réponse en cours (bouton ■ ou Échap ; le texte déjà écrit est gardé, suivi de « … ») ;
   - **Régénérer** la dernière réponse ;
-  - **👍 / 👎** sur chaque réponse ;
+  - **👍 / 👎** sur chaque réponse, enregistrés dans `eric_answer_feedback` via `POST /api/eric/feedback` (un vote par réponse, modifiable ou retiré ; seule la réponse de l'assistant est stockée, jamais le texte du visiteur ; lecture réservée aux administrateurs). Migration : `20261203000053_eric_answer_feedback.sql` ;
   - **relances** proposées sous la dernière réponse (`followUps`, `src/lib/eric/follow-ups.ts`), masquées quand l'assistant vient de poser une question ;
   - **ajout au panier en un clic** depuis les cartes produit citées, avec la quantité déjà au panier (prop `cart` d'`EricProductCards`) ;
   - **récapitulatif de l'événement** (type, invités, date, lieu, budget) avec un lien vers la demande de devis (`eventBrief`, `src/lib/eric/event-brief.ts`) ;
@@ -381,7 +381,7 @@ Quand « Activer le chat public » est coché dans les réglages, les visiteurs 
   - défilement qui ne suit la réponse que si le visiteur est en bas, avec un bouton ↓ pour y revenir.
 
   Les relances et le récapitulatif sont déduits de mots-clés en français, sans appel supplémentaire au modèle. Tests : `tests/unit/eric-follow-ups.test.ts`, `tests/unit/eric-event-brief.test.ts`.
-- **Vie privée et limites** : rien n'est enregistré sur le serveur ; les conversations restent dans le navigateur (20 au plus, 60 messages chacune, reprise de la dernière pendant 30 minutes), partagées entre la page et le chat flottant. Les votes 👍/👎 sont aussi gardés dans le navigateur uniquement (clé `eric-public-feedback`). Le nombre de messages par visiteur est limité sur 10 minutes (réglage `public_messages_per_10min`).
+- **Vie privée et limites** : les conversations ne sont pas enregistrées sur le serveur ; elles restent dans le navigateur (20 au plus, 60 messages chacune, reprise de la dernière pendant 30 minutes), partagées entre la page et le chat flottant. Seuls les votes 👍/👎 partent au serveur, avec la réponse notée ; ils sont aussi gardés dans le navigateur (clé `eric-public-feedback`). Le nombre de messages par visiteur est limité sur 10 minutes (réglage `public_messages_per_10min`).
 
 ### Sécurité, réglages et confidentialité
 

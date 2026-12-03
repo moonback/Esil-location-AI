@@ -143,9 +143,21 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
     inputRef.current?.focus();
   };
 
-  const vote = (id: string, value: AnswerFeedback) => setFeedback(saveFeedback(id, feedback[id] === value ? null : value));
+  const vote = (message: { id: string; content: string }, value: AnswerFeedback) => {
+    const next = feedback[message.id] === value ? null : value;
+    setFeedback(saveFeedback(message.id, next));
+    // Best-effort copy for the team; the vote stays in the browser even if this fails. Interrupted answers have no server id: not sent.
+    if (/^[0-9a-f-]{36}$/i.test(message.id)) {
+      void fetch("/api/eric/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        keepalive: true,
+        body: JSON.stringify({ messageId: message.id, vote: next, answer: message.content.slice(0, 8000), pathname: window.location.pathname }),
+      }).catch(() => undefined);
+    }
+  };
 
-  const answerActions = (message: { id: string }, isLast: boolean) => (
+  const answerActions = (message: { id: string; content: string }, isLast: boolean) => (
     <>
       {(["up", "down"] as const).map((value) => {
         const Icon = value === "up" ? ThumbsUp : ThumbsDown;
@@ -159,7 +171,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
             className={cn("text-muted-foreground transition-transform duration-150 ease-out active:scale-[0.9] motion-reduce:transition-none", active && "text-brass-deep bg-brass/10")}
             aria-label={value === "up" ? "Réponse utile" : "Réponse peu utile"}
             aria-pressed={active}
-            onClick={() => vote(message.id, value)}
+            onClick={() => vote(message, value)}
           >
             <Icon className={cn(active && "fill-current")} aria-hidden />
           </Button>

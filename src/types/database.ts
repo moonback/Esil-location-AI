@@ -322,6 +322,12 @@ isOneToOne: false
                   Update: { "public_chat_model"?: string | null,"public_instructions"?: string,"public_greeting"?: string,"public_suggestions"?: (string)[],"public_allowed_tools"?: (string)[],"public_messages_per_10min"?: number,"allowed_tools"?: (string)[],"assistant_name"?: string,"chat_model"?: string,"search_model"?: string | null,"cost_per_minute_eur"?: number,"enabled"?: boolean,"id"?: number,"instructions"?: string,"language_code"?: string,"max_session_minutes"?: number,"max_sessions_per_day"?: number,"model"?: string,"monthly_budget_eur"?: number,"show_on_site"?: boolean,"show_transcript"?: boolean,"updated_at"?: string,"updated_by"?: string | null,"voice"?: string }
                   Relationships: []
                   },
+                "eric_answer_feedback": {
+                  Row: { "answer": string,"created_at": string,"id": number,"message_id": string,"pathname": string,"updated_at": string,"vote": "up" | "down" }
+                  Insert: { "answer": string,"created_at"?: string,"id"?: never,"message_id": string,"pathname"?: string,"updated_at"?: string,"vote": "up" | "down" }
+                  Update: { "answer"?: string,"created_at"?: string,"id"?: never,"message_id"?: string,"pathname"?: string,"updated_at"?: string,"vote"?: "up" | "down" }
+                  Relationships: []
+                  },
                 "eric_sessions": {
                   Row: { "admin_id": string,"duration_seconds": number | null,"end_reason": string | null,"ended_at": string | null,"estimated_cost_eur": number | null,"id": string,"input_tokens": number | null,"max_minutes": number,"mode": string,"model": string,"output_tokens": number | null,"page_path": string,"started_at": string,"title": string | null,"tools_used": (string)[] }
                   Insert: { "admin_id": string,"duration_seconds"?: number | null,"end_reason"?: string | null,"ended_at"?: string | null,"estimated_cost_eur"?: number | null,"id"?: string,"input_tokens"?: number | null,"max_minutes": number,"mode"?: string,"model": string,"output_tokens"?: number | null,"page_path"?: string,"started_at"?: string,"title"?: string | null,"tools_used"?: (string)[] }
