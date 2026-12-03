@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, ArrowUpRight, CalendarDays, Check, CornerDownRight, History, ImageOff, MapPin, Mic, PartyPopper, Plus, RotateCcw, ShoppingBag, Sparkles, Square, ThumbsDown, ThumbsUp, Trash2, Users, Wallet, Wrench } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpRight, CalendarDays, Check, CornerDownRight, History, ImageOff, MapPin, Mic, PanelLeftClose, PanelLeftOpen, PartyPopper, Plus, RotateCcw, ShoppingBag, Sparkles, Square, ThumbsDown, ThumbsUp, Trash2, Users, Wallet, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
@@ -31,6 +31,13 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
   const [draft, setDraft] = useState("");
   const [chatId, setChatId] = useState(() => crypto.randomUUID());
   const [historyOpen, setHistoryOpen] = useState(false);
+  // lg+ sidebar: folded state remembered in this browser.
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const toggleSidebar = () => {
+    const next = !sidebarOpen;
+    setSidebarOpen(next);
+    localStorage.setItem("eric:sidebar", next ? "open" : "closed");
+  };
   const [chats, setChats] = useState<VisitorChat[]>([]);
   // Last conversation older than the 30-minute auto-resume: offered on the welcome screen instead.
   const [resume, setResume] = useState<VisitorChat | null>(null);
@@ -73,7 +80,10 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only readable after mount.
     setFeedback(readFeedback());
-    const latest = readVisitorChats()[0];
+    setSidebarOpen(localStorage.getItem("eric:sidebar") !== "closed");
+    const saved = readVisitorChats();
+    setChats(saved);
+    const latest = saved[0];
     if (!latest) return;
     if (Date.now() - Date.parse(latest.updatedAt) > 30 * 60_000) return setResume(latest);
     setChatId(latest.id);
@@ -82,7 +92,11 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
 
   // Saved once each answer is complete (not on every streamed chunk).
   useEffect(() => {
-    if (!chat.sending && chat.messages.length) saveVisitorChat(chatId, chat.messages);
+    if (!chat.sending && chat.messages.length) {
+      saveVisitorChat(chatId, chat.messages);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- keeps the always-visible sidebar in step with localStorage.
+      setChats(readVisitorChats());
+    }
   }, [chat.sending, chat.messages, chatId]);
 
   const startNew = () => {
@@ -100,14 +114,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
     setHistoryOpen(true);
   };
 
-  const history = (
-    <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
-      <SheetContent side="left" className="w-full gap-0 p-0 sm:max-w-sm">
-        <div className="border-b px-5 py-4 pr-12">
-          <SheetTitle className="text-lg">Vos conversations</SheetTitle>
-          <SheetDescription className="text-xs">Gardées uniquement dans ce navigateur.</SheetDescription>
-        </div>
-        {chats.length ? (
+  const historyList = chats.length ? (
           <ul className="flex-1 divide-y overflow-y-auto">
             {chats.map((saved) => (
               <li key={saved.id} className={cn("group flex items-center gap-1 pr-2", saved.id === chatId && "bg-muted/60")}>
@@ -138,9 +145,49 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
           </ul>
         ) : (
           <p className="text-muted-foreground px-5 py-6 text-sm">Aucune conversation pour le moment.</p>
-        )}
+        );
+
+  // Below lg the history stays in a drawer opened by the "Historique" button.
+  const history = (
+    <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
+      <SheetContent side="left" className="w-full gap-0 p-0 sm:max-w-sm">
+        <div className="border-b px-5 py-4 pr-12">
+          <SheetTitle className="text-lg">Vos conversations</SheetTitle>
+          <SheetDescription className="text-xs">Gardées uniquement dans ce navigateur.</SheetDescription>
+        </div>
+        {historyList}
       </SheetContent>
     </Sheet>
+  );
+
+  // lg+: the history is always visible as a left sidebar beside the chat.
+  const withSidebar = (page: ReactNode) => (
+    <div className="flex min-h-0 w-full flex-1">
+      <aside
+        aria-label="Vos conversations"
+        className={cn("hidden shrink-0 flex-col overflow-hidden border-r border-black/5 bg-white/60 transition-[width] duration-200 ease-out motion-reduce:transition-none lg:flex", sidebarOpen ? "w-72" : "w-14")}
+      >
+        {sidebarOpen ? (
+          <>
+            <div className="flex items-start gap-1 border-b border-black/5 py-4 pr-2 pl-5">
+              <div className="min-w-0 flex-1">
+                <h2 className="font-sans text-sm font-semibold whitespace-nowrap">Vos conversations</h2>
+                <p className="text-muted-foreground text-xs">Gardées uniquement dans ce navigateur.</p>
+              </div>
+              <Button type="button" variant="outline" size="icon-sm" className="shrink-0 rounded-full" onClick={startNew} disabled={chat.sending} aria-label="Nouvelle conversation"><Plus aria-hidden /></Button>
+              <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground shrink-0 rounded-full" onClick={toggleSidebar} aria-label="Replier l’historique" aria-expanded="true"><PanelLeftClose aria-hidden /></Button>
+            </div>
+            <div className="min-w-72 flex-1 overflow-y-auto">{historyList}</div>
+          </>
+        ) : (
+          <div className="flex flex-col items-center gap-2 py-4">
+            <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground rounded-full" onClick={toggleSidebar} aria-label="Déplier l’historique" aria-expanded="false"><PanelLeftOpen aria-hidden /></Button>
+            <Button type="button" variant="outline" size="icon-sm" className="rounded-full" onClick={startNew} disabled={chat.sending} aria-label="Nouvelle conversation"><Plus aria-hidden /></Button>
+          </div>
+        )}
+      </aside>
+      {page}
+    </div>
   );
 
   const submit = (text = draft) => {
@@ -289,11 +336,11 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
   );
 
   if (!started) {
-    return (
-      <section data-app-page onClickCapture={trackQuoteClick} className="relative isolate mx-auto flex min-h-0 w-full max-w-12xl flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-12 sm:px-6">
+    return withSidebar(
+      <section data-app-page onClickCapture={trackQuoteClick} className="relative isolate mx-auto flex min-h-0 w-full min-w-0 max-w-12xl flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-12 sm:px-6">
         {/* Decorative brass halo behind the greeting. */}
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[28rem] bg-[radial-gradient(ellipse_at_50%_30%,color-mix(in_srgb,var(--brass)_16%,transparent),transparent_65%)]" />
-        <Button type="button" variant="ghost" size="sm" className="absolute top-4 left-2 rounded-full sm:left-4" onClick={showHistory}><History aria-hidden /> Historique</Button>
+        <Button type="button" variant="ghost" size="sm" className="absolute top-4 left-2 rounded-full sm:left-4 lg:hidden" onClick={showHistory}><History aria-hidden /> Historique</Button>
         {history}
         {/* Auto margins centre the block without clipping its top when the screen is short. */}
         <div className="mx-auto mt-auto w-full max-w-3xl motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500 motion-safe:ease-out">
@@ -346,8 +393,8 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
     );
   }
 
-  return (
-    <section data-app-page onClickCapture={trackQuoteClick} className="mx-auto flex min-h-0 w-full max-w-12xl flex-1 flex-col px-4 sm:px-6">
+  return withSidebar(
+    <section data-app-page onClickCapture={trackQuoteClick} className="mx-auto flex min-h-0 w-full min-w-0 max-w-12xl flex-1 flex-col px-4 sm:px-6">
       <div className="flex shrink-0 items-center gap-3 border-b border-black/5 py-3">
         {/* <span className="size-7 shrink-0 [&>svg]:size-full">{emblem}</span> */}
         <span aria-hidden className="bg-ink text-brass relative grid size-9 shrink-0 place-items-center rounded-full font-heading text-base">
@@ -358,7 +405,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
           <h1 className="truncate text-lg leading-tight">{name}</h1>
           <p className="text-muted-foreground text-xs" aria-live="polite">{chat.sending ? "Rédige une réponse…" : "Assistant · en ligne"}</p>
         </div>
-        <Button type="button" variant="ghost" size="sm" className="rounded-full" onClick={showHistory}><History aria-hidden /> <span className="hidden sm:inline">Historique</span></Button>
+        <Button type="button" variant="ghost" size="sm" className="rounded-full lg:hidden" onClick={showHistory}><History aria-hidden /> <span className="hidden sm:inline">Historique</span></Button>
         <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={startNew} disabled={chat.sending}><Plus aria-hidden /> <span className="hidden sm:inline">Nouvelle conversation</span></Button>
         {history}
       </div>
@@ -366,17 +413,77 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
       <div className="relative flex min-h-0 flex-1 flex-col">
         {/* xl+: événement en colonne à gauche des messages, panier à droite */}
         {briefItems.length ? (
-          <section aria-label="Votre événement" className="mx-auto mt-3 flex w-full max-w-3xl shrink-0 flex-wrap items-center gap-1.5 rounded-2xl border border-brass/25 bg-brass/5 px-3 py-2 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300 xl:absolute xl:top-6 xl:left-0 xl:mt-0 xl:max-h-[calc(100%-3rem)] xl:w-64 xl:flex-col xl:items-start xl:gap-2 xl:overflow-y-auto xl:p-4">
-            <span className="text-brass-deep mr-1 text-xs font-medium xl:mb-1">Votre événement</span>
+          <aside aria-label="Votre événement" className="absolute top-6 left-0 hidden max-h-[calc(100%-3rem)] w-64 flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-[0_18px_50px_-30px_rgba(0,0,0,0.35)] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-left-1 motion-safe:duration-300 xl:flex">
+            <header className="bg-ink text-paper relative overflow-hidden px-4 pt-3.5 pb-4">
+              <span aria-hidden className="bg-brass/25 pointer-events-none absolute -top-10 -right-8 size-28 rounded-full blur-2xl" />
+              <p className="text-brass text-[0.65rem] font-semibold tracking-[0.16em] uppercase">Votre événement</p>
+              <p className="font-heading mt-1 text-xl leading-tight">{brief.type ?? "Votre projet"}</p>
+            </header>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              {briefItems.some(({ label }) => label !== brief.type) ? (
+                <ul className="space-y-2.5 border-b border-black/5 px-4 py-3.5">
+                  {briefItems.filter(({ label }) => label !== brief.type).map(({ icon: Icon, label }) => (
+                    <li key={label} className="text-ink flex items-center gap-2.5 text-sm">
+                      <span className="bg-brass/10 text-brass-deep grid size-7 shrink-0 place-items-center rounded-lg"><Icon className="size-3.5" aria-hidden /></span>
+                      <span className="min-w-0 truncate first-letter:uppercase">{label}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {checklist.length ? (
+                <div className="px-4 py-3.5">
+                  <p className="flex items-baseline justify-between text-xs">
+                    <span className="text-ink font-semibold">À prévoir</span>
+                    <span className="text-muted-foreground tabular-nums">{checklist.filter((station) => station.covered).length}/{checklist.length} prêts</span>
+                  </p>
+                  <div className="mt-2 h-1 overflow-hidden rounded-full bg-black/5" aria-hidden>
+                    <div className="bg-brass h-full origin-left rounded-full transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${checklist.filter((station) => station.covered).length / checklist.length})` }} />
+                  </div>
+                  <ul className="mt-3 space-y-0.5" aria-label="Postes de votre événement">
+                    {checklist.map((station) => (
+                      <li key={station.label}>
+                        {station.covered ? (
+                          <span className="text-muted-foreground flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-sm">
+                            <span className="grid size-5 shrink-0 place-items-center rounded-full bg-emerald-500 text-white"><Check className="size-3" aria-hidden /></span>
+                            {station.label}<span className="sr-only"> : dans votre panier</span>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={chat.sending}
+                            onClick={() => submit(station.ask)}
+                            className="group/station focus-visible:ring-brass text-ink flex w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left text-sm transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none [@media(hover:hover)]:hover:bg-linen"
+                          >
+                            <span className="border-brass/50 text-brass grid size-5 shrink-0 place-items-center rounded-full border border-dashed"><Plus className="size-3" aria-hidden /></span>
+                            <span className="flex-1">{station.label}</span>
+                            <span className="text-brass-deep text-xs opacity-0 transition-opacity duration-150 group-focus-visible/station:opacity-100 [@media(hover:hover)]:group-hover/station:opacity-100" aria-hidden>Conseil</span>
+                            <span className="sr-only"> : demander conseil</span>
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </div>
+            <div className="border-t border-black/5 p-3">
+              <Button asChild size="sm" className="w-full rounded-full"><Link href="/demande-de-devis">Demander un devis <ArrowUpRight aria-hidden /></Link></Button>
+            </div>
+          </aside>
+        ) : null}
+        {/* Sous xl : bande compacte au-dessus des messages. */}
+        {briefItems.length ? (
+          <section aria-label="Votre événement" className="mx-auto mt-3 flex w-full max-w-3xl shrink-0 flex-wrap items-center gap-1.5 rounded-2xl border border-brass/25 bg-brass/5 px-3 py-2 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300 xl:hidden">
+            <span className="text-brass-deep mr-1 text-xs font-medium">Votre événement</span>
             {briefItems.map(({ icon: Icon, label }) => (
               <span key={label} className="text-ink flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs shadow-xs">
                 <Icon className="text-brass size-3.5" aria-hidden /> {label}
               </span>
             ))}
             {checklist.length ? (
-              <div className="flex w-full flex-wrap items-center gap-1.5 xl:mt-2 xl:flex-col xl:items-start xl:border-t xl:border-brass/20 xl:pt-3">
-                <span className="text-brass-deep text-xs font-medium xl:mb-1">À prévoir</span>
-                <ul className="flex flex-wrap gap-1.5 xl:flex-col" aria-label="Postes de votre événement">
+              <div className="flex w-full flex-wrap items-center gap-1.5">
+                <span className="text-brass-deep text-xs font-medium">À prévoir</span>
+                <ul className="flex flex-wrap gap-1.5" aria-label="Postes de votre événement">
                   {checklist.map((station) => (
                     <li key={station.label}>
                       {station.covered ? (
@@ -398,42 +505,47 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
                 </ul>
               </div>
             ) : null}
-            <Link href="/demande-de-devis" className="text-brass-deep focus-visible:ring-brass ml-auto flex items-center gap-0.5 rounded-full px-1.5 text-xs xl:mt-1 xl:ml-0 xl:px-0 font-medium underline-offset-2 focus-visible:ring-2 focus-visible:outline-none [@media(hover:hover)]:hover:underline">
+            <Link href="/demande-de-devis" className="text-brass-deep focus-visible:ring-brass ml-auto flex items-center gap-0.5 rounded-full px-1.5 text-xs font-medium underline-offset-2 focus-visible:ring-2 focus-visible:outline-none [@media(hover:hover)]:hover:underline">
               Demander un devis <ArrowUpRight className="size-3.5" aria-hidden />
             </Link>
           </section>
         ) : null}
         {/* Sous xl, le panier reste accessible par l'icône de l'en-tête */}
         {cart.count ? (
-          <section aria-label="Votre panier" className="hidden flex-col gap-2 rounded-2xl border border-black/10 bg-white p-4 shadow-xs motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300 xl:absolute xl:top-6 xl:right-0 xl:flex xl:max-h-[calc(100%-3rem)] xl:w-80 xl:overflow-y-auto">
-            <p className="text-brass-deep flex items-center justify-between text-xs font-medium">
-              <span className="flex items-center gap-1.5"><ShoppingBag className="size-3.5" aria-hidden /> Votre panier</span>
-              <span className="text-muted-foreground tabular-nums">{cart.count} article{cart.count > 1 ? "s" : ""}</span>
-            </p>
-            <ul className="space-y-1.5">
+          <aside aria-label="Votre panier" className="absolute top-6 right-0 hidden max-h-[calc(100%-3rem)] w-80 flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-[0_18px_50px_-30px_rgba(0,0,0,0.35)] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-1 motion-safe:duration-300 xl:flex">
+            <header className="flex items-center justify-between gap-2 border-b border-black/5 px-4 py-3">
+              <p className="text-ink flex items-center gap-2 text-sm font-semibold">
+                <span className="bg-ink text-brass grid size-7 place-items-center rounded-lg"><ShoppingBag className="size-3.5" aria-hidden /></span>
+                Votre panier
+              </p>
+              <span className="bg-brass/10 text-brass-deep rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums">{cart.count} article{cart.count > 1 ? "s" : ""}</span>
+            </header>
+            <ul className="min-h-0 flex-1 divide-y divide-black/5 overflow-y-auto px-4">
               {cart.items.map((item) => (
-                <li key={item.productId} className="flex items-center gap-2 text-sm">
-                  <span className="relative size-10 shrink-0 overflow-hidden rounded-lg border border-[#e9e4da] bg-[#f1eee8]">
+                <li key={item.productId} className="flex items-center gap-3 py-3">
+                  <span className="relative size-12 shrink-0 overflow-hidden rounded-xl border border-[#e9e4da] bg-[#f1eee8]">
                     {item.imageUrl ? (
-                      <Image src={item.imageUrl} alt="" fill sizes="40px" className="object-cover" />
+                      <Image src={item.imageUrl} alt="" fill sizes="48px" className="object-cover" />
                     ) : (
                       <ImageOff className="text-sand absolute inset-0 m-auto size-4" aria-hidden />
                     )}
                   </span>
-                  <span className="text-ink min-w-0 flex-1 leading-snug break-words">{item.name}</span>
-                  <span className="text-muted-foreground shrink-0 tabular-nums">×{item.quantity}</span>
-                  <span className="text-ink shrink-0 tabular-nums">{formatEuros(cart.itemTotalCents(item))}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-ink line-clamp-2 text-sm leading-snug" title={item.name}>{item.name}</p>
+                    <p className="text-muted-foreground mt-0.5 text-xs tabular-nums">Quantité : {item.quantity}</p>
+                  </div>
+                  <span className="text-ink shrink-0 text-sm font-medium whitespace-nowrap tabular-nums">{formatEuros(cart.itemTotalCents(item))}</span>
                 </li>
               ))}
             </ul>
-            <p className="flex items-baseline justify-between border-t border-black/5 pt-2 text-xs">
-              <span className="text-muted-foreground">{cart.estimateCents !== null ? `Estimation · ${cart.days} j` : "Par jour"}</span>
-              <span className="text-brass-deep text-sm font-semibold tabular-nums">{formatEuros(cart.estimateCents ?? cart.dailyTotalCents)}</span>
-            </p>
-            <Link href="/panier" className="text-brass-deep focus-visible:ring-brass flex items-center gap-0.5 rounded-full text-xs font-medium underline-offset-2 focus-visible:ring-2 focus-visible:outline-none [@media(hover:hover)]:hover:underline">
-              Voir le panier <ArrowUpRight className="size-3.5" aria-hidden />
-            </Link>
-          </section>
+            <div className="bg-linen/60 space-y-3 border-t border-black/5 p-4">
+              <p className="flex items-baseline justify-between">
+                <span className="text-muted-foreground text-xs">{cart.estimateCents !== null ? `Estimation · ${cart.days} j` : "Total par jour"}</span>
+                <span className="font-heading text-ink text-xl tabular-nums">{formatEuros(cart.estimateCents ?? cart.dailyTotalCents)}</span>
+              </p>
+              <Button asChild size="sm" variant="outline" className="w-full rounded-full bg-white"><Link href="/panier">Voir le panier <ArrowUpRight aria-hidden /></Link></Button>
+            </div>
+          </aside>
         ) : null}
 
         <div
