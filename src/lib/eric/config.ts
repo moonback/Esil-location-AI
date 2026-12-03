@@ -50,6 +50,11 @@ export const ERIC_TOOLS = {
     description: "Ouvre une section du back-office. Avec une référence, ouvre directement la fiche : numéro DEM-… pour demandes, DEV-… pour devis, LOC-… pour locations, slug pour produits, pages ou blog. Les autres sections s'ouvrent sans référence.",
     parametersJsonSchema: { type: "object", properties: { section: { type: "string", enum: Object.keys(ERIC_ADMIN_PAGES) }, reference: { type: "string" } }, required: ["section"] },
   }),
+  ajouter_au_panier: defineTool("Ajouter un produit au panier", {
+    name: "ajouter_au_panier",
+    description: "Ajoute au panier du visiteur un produit publié du catalogue, identifié par son slug, avec la quantité demandée. À utiliser uniquement quand le visiteur demande explicitement d’ajouter le produit ou souhaite préparer un devis avec ce produit. Ne prétends jamais l’avoir ajouté sans résultat positif de cet outil.",
+    parametersJsonSchema: { type: "object", properties: { slug: { type: "string", description: "Slug exact du produit retourné par chercher_produit ou fiche_produit." }, quantite: { type: "integer", description: "Quantité demandée, 1 par défaut." } }, required: ["slug"] },
+  }),
   disponibilite: defineTool("Vérifier une disponibilité", {
     name: "disponibilite",
     description: "Unités disponibles d'un produit sur une période.",
@@ -149,8 +154,8 @@ export const ERIC_TOOL_GROUPS = {
   support: { label: "Documentation et support", tools: ["guide_admin"] },
 } as const satisfies Record<string, { label: string; tools: readonly EricToolName[] }>;
 export const ERIC_TOOL_NAMES = Object.keys(ERIC_TOOLS) as EricToolName[];
-/** Read-only catalogue lookups the public chat may use; nothing outside this list can ever run for a visitor. No naviguer_site: leaving the page would drop the conversation (products open in the side panel instead). */
-export const ERIC_PUBLIC_TOOLS = ["chercher_produit", "lister_produits", "fiche_produit", "lister_categories", "disponibilite"] as const satisfies readonly EricToolName[];
+/** Public visitor tools: catalogue lookups plus the single explicit cart-add action. Nothing outside this list can run for a visitor. No naviguer_site: leaving the page would drop the conversation (products open in the side panel instead). */
+export const ERIC_PUBLIC_TOOLS = ["chercher_produit", "lister_produits", "fiche_produit", "lister_categories", "disponibilite", "ajouter_au_panier"] as const satisfies readonly EricToolName[];
 /** Public chat only, never run: the server stops the turn and the visitor answers through EricQuestionCard. Kept out of ERIC_TOOLS so it never shows in admin settings or the voice session. */
 export const ERIC_QUESTION_TOOL: FunctionDeclaration = {
   name: "poser_question",

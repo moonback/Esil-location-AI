@@ -2,6 +2,7 @@ import "server-only";
 
 import { ApiError, FunctionCallingConfigMode, GoogleGenAI, type Content, type FunctionDeclaration, type Part } from "@google/genai";
 import { ERIC_CHAT_FALLBACK_MODEL } from "@/lib/eric/config";
+import { parseSerializedToolCalls } from "@/lib/eric/tool-call-parser";
 
 /** Written chat history as stored (admin/eric turns, tool results replayed as data). */
 export type ChatTurn = { role: "user" | "assistant"; text: string };
@@ -138,10 +139,7 @@ function openRouterEngine(apiKey: string, { model, system, history, tools }: { m
             outputTokens = chunk.usage.completion_tokens ?? outputTokens;
           }
           const delta = chunk.choices?.[0]?.delta;
-          if (delta?.content) {
-            text += delta.content;
-            onText(delta.content);
-          }
+          if (delta?.content) text += delta.content;
           // Tool calls arrive in fragments keyed by index: name first, arguments piece by piece.
           for (const fragment of delta?.tool_calls ?? []) {
             const call = pending.get(fragment.index) ?? { id: "", name: "", arguments: "" };
@@ -153,13 +151,19 @@ function openRouterEngine(apiKey: string, { model, system, history, tools }: { m
         }
       }
 
-      const raw = [...pending.values()].map((call, index) => ({ ...call, id: call.id || `call-${index}` }));
-      if (raw.length) messages.push({ role: "assistant", content: text || null, tool_calls: raw.map((call) => ({ id: call.id, type: "function", function: { name: call.name, arguments: call.arguments || "{}" } })) });
-      const calls = raw.map((call) => {
-        let args: Record<string, unknown> = {};
-        try { args = JSON.parse(call.arguments || "{}") as Record<string, unknown>; } catch { /* invalid JSON: the tool's own validation reports it */ }
-        return { id: call.id, name: call.name, args };
-      });
+      const nativeCalls = [...pending.values()].map((call, index) => ({ ...call, id: call.id || "call-" + index }));
+      const parsedText = parseSerializedToolCalls(text, tools.map((tool) => tool.name ?? ""));
+      const calls: ToolCall[] = [
+        ...nativeCalls.map((call) => {
+          let args: Record<string, unknown> = {};
+          try { args = JSON.parse(call.arguments || "{}") as Record<string, unknown>; } catch { /* invalid JSON: the tool's own validation reports it */ }
+          return { id: call.id, name: call.name, args };
+        }),
+        ...parsedText.calls,
+      ];
+      if (calls.length) messages.push({ role: "assistant", content: parsedText.text || null, tool_calls: calls.map((call) => ({ id: call.id, type: "function", function: { name: call.name, arguments: JSON.stringify(call.args) } })) });
+      else if (parsedText.text) messages.push({ role: "assistant", content: parsedText.text });
+      if (parsedText.text) onText(parsedText.text);
       return { calls, inputTokens, outputTokens };
     },
     addResults(results) {

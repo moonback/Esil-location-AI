@@ -42,9 +42,9 @@ export async function POST(request: Request) {
   if (!allowTurn(ip, settings.public_messages_per_10min ?? 20)) return deny(429, "Trop de messages. Réessayez dans quelques minutes.");
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return deny(400, parsed.error.issues[0]?.message ?? "Message invalide.");
-  // The hard-coded read-only allowlist always wins over the stored setting (?? until migration 049 is applied).
+  // The hard-coded allowlist always wins over stored settings. Cart addition is a narrowly scoped public action and must remain available even for settings rows created before migration 050.
   const enabledTools: readonly string[] = settings.public_allowed_tools ?? ERIC_PUBLIC_TOOLS;
-  const tools: EricToolName[] = ERIC_PUBLIC_TOOLS.filter((name) => enabledTools.includes(name));
+  const tools: EricToolName[] = ERIC_PUBLIC_TOOLS.filter((name) => enabledTools.includes(name) || name === "ajouter_au_panier");
   // Consecutive same-role turns (a failed send leaves an unanswered message) are merged, as in the admin chat.
   const history: ChatTurn[] = [];
   for (const turn of parsed.data.history) {
@@ -72,6 +72,7 @@ export async function POST(request: Request) {
       let failed = false;
       let navigateTo: string | null = null;
       let question: EricQuestion | null = null;
+      const cartItems: { productId: string; slug: string; name: string; imageUrl: string | null; dailyPriceCents: number; quantity: number; stock: number; degressive?: boolean }[] = [];
       try {
         // Same bound as the admin chat: 4 steps often ended in tool calls with no answer.
         for (let step = 0; step < MAX_STEPS; step++) {
@@ -101,7 +102,10 @@ export async function POST(request: Request) {
               ? await runEricTool(db, name, call.args).catch(() => ({ erreur: "Outil indisponible." }))
               : { erreur: "Outil non disponible sur le site public." };
             if (typeof output.navigateTo === "string" && output.navigateTo.startsWith("/") && !output.navigateTo.startsWith("//") && !output.navigateTo.startsWith("/admin")) navigateTo = output.navigateTo;
-            outputs.push({ call, output });
+            // Keep the cart payload out of the model context: stock and internal product IDs are client state, not answer content.
+            const { cartItem, ...modelOutput } = output;
+            if (cartItem && typeof cartItem === "object" && "productId" in cartItem) cartItems.push(cartItem as (typeof cartItems)[number]);
+            outputs.push({ call, output: modelOutput });
           }
           chat.addResults(outputs);
           if (reply && !reply.endsWith("\n")) reply += "\n\n";
@@ -116,7 +120,7 @@ export async function POST(request: Request) {
       const row = (kind: string, content: string): EricMessage => ({ id: crypto.randomUUID(), session_id: "", kind, content, tool_name: null, tool_args: null, tool_result: null, created_at: now });
       if (failed) emit({ type: "error", error: "L'assistant n'a pas répondu. Réessayez dans un instant." });
       const answer = reply.trim() ? { ...row("eric", reply.trim().slice(0, 8000)), ...(question && !failed ? { tool_name: ERIC_QUESTION_TOOL.name, tool_args: question } : {}) } : null;
-      emit({ type: "done", messages: [row("admin", userText), ...(answer ? [answer] : [])], proposalId: null, navigateTo });
+      emit({ type: "done", messages: [row("admin", userText), ...(answer ? [answer] : [])], proposalId: null, navigateTo, ...(cartItems.length && !failed ? { cartItems } : {}) });
       controller.close();
     },
   });
