@@ -90,8 +90,11 @@ export function EricButton({ showOnSite = false, name = "Eric" }: { showOnSite?:
   // Keep the session mounted at the root, but respect the public-site visibility setting.
   if (!isAdmin && !showOnSite) return null;
 
-  const submit = async () => {
-    if (await chat.send(draft)) setDraft("");
+  const submit = () => {
+    if (chat.sending || !draft.trim()) return;
+    // Clear at once: send() resolves only after the whole streamed answer, and the message already shows in the list.
+    setDraft("");
+    void chat.send(draft);
   };
 
   const launcher = (
