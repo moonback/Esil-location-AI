@@ -159,7 +159,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
 
   if (!started) {
     return (
-      <section data-app-page className="relative mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-12 sm:px-6">
+      <section data-app-page className="relative mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-12 sm:px-6">
         <Button type="button" variant="ghost" size="sm" className="absolute top-4 left-2 sm:left-4" onClick={showHistory}><History aria-hidden /> Historique</Button>
         {history}
         {/* Auto margins centre the block without clipping its top when the screen is short. */}
