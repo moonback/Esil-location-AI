@@ -156,7 +156,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
         <Button type="button" variant="ghost" size="sm" className="absolute top-4 left-2 sm:left-4" onClick={showHistory}><History aria-hidden /> Historique</Button>
         {history}
         <h1 className="flex items-center justify-center gap-3 text-center text-3xl tracking-tight sm:text-4xl">
-          <span className="size-9 shrink-0 sm:size-11 [&>svg]:size-full">{emblem}</span>
+          {/* <span className="size-9 shrink-0 sm:size-11 [&>svg]:size-full">{emblem}</span> */}
           {greeting}
         </h1>
         <p className="text-muted-foreground mt-3 text-center">Je suis {name}, je vous aide à trouver le bon matériel et à vérifier sa disponibilité.</p>
@@ -181,9 +181,9 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
   }
 
   return (
-    <section className="mx-auto flex min-h-[calc(100dvh-4.5rem)] max-w-3xl flex-col px-4 sm:px-6">
+    <section className="mx-auto flex min-h-[calc(100dvh-4.5rem)] max-w-7xl flex-col px-4 sm:px-6">
       <div className="flex items-center gap-3 border-b py-3">
-        <span className="size-7 shrink-0 [&>svg]:size-full">{emblem}</span>
+        {/* <span className="size-7 shrink-0 [&>svg]:size-full">{emblem}</span> */}
         <h1 className="flex-1 text-lg">{name} <span className="text-muted-foreground font-sans text-sm">· Assistant</span></h1>
         <Button type="button" variant="ghost" size="sm" onClick={showHistory}><History aria-hidden /> <span className="hidden sm:inline">Historique</span></Button>
         <Button type="button" variant="ghost" size="sm" onClick={startNew} disabled={chat.sending}><Plus aria-hidden /> <span className="hidden sm:inline">Nouvelle conversation</span></Button>
