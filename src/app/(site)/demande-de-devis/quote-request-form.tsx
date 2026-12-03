@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { Check } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -43,6 +44,22 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
   const pickup = cart.deliveryMode === "pickup";
   useEffect(() => setValue("delivery_mode", cart.deliveryMode), [cart.deliveryMode, setValue]);
   const discount = cart.days && (cart.fullPriceCents ?? 0) > (cart.estimateCents ?? 0) ? durationDiscountLabel(cart.days, cart.billedDays) : null;
+
+  // On step change, bring the new step's title into view and focus it: otherwise mobile users stay
+  // scrolled at the bottom of the previous (longer) step and screen readers hear nothing.
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const firstRender = useRef(true);
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    const h = headingRef.current;
+    if (!h) return;
+    h.focus({ preventScroll: true });
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    h.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
+  }, [step]);
 
   if (cart.items.length === 0) {
     return (
@@ -95,15 +112,29 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
 
   return (
     <div className="mt-8 grid gap-6 lg:grid-cols-[13rem_1fr] lg:gap-8">
-      <ol className="flex gap-3 overflow-x-auto rounded-2xl border border-[#e9e4da] bg-[#f8f6f1] p-3 text-sm lg:flex-col lg:gap-4 lg:p-5" aria-label="Étapes">
-        {STEPS.map((label, i) => (
-          <li key={label} aria-current={i === step ? "step" : undefined} className={cn("flex items-center gap-3 whitespace-nowrap", i === step ? "text-foreground" : "text-muted-foreground")}>
-            <span className={cn("grid size-7 shrink-0 place-items-center rounded-full border text-xs", i === step && "border-brass bg-brass text-ink font-semibold", i < step && "bg-ink text-paper border-ink")}>
-              {i + 1}
-            </span>
-            {label}
-          </li>
-        ))}
+      <ol className="flex items-center gap-2 rounded-2xl border border-[#e9e4da] bg-[#f8f6f1] p-3 text-sm lg:flex-col lg:items-stretch lg:gap-4 lg:self-start lg:p-5" aria-label="Étapes">
+        {STEPS.map((label, i) => {
+          const content = (
+            <>
+              <span className={cn("grid size-7 shrink-0 place-items-center rounded-full border text-xs transition-colors duration-200", i === step && "border-brass bg-brass text-ink font-semibold", i < step && "bg-ink text-paper border-ink")}>
+                {i < step ? <Check className="size-3.5" aria-hidden /> : i + 1}
+              </span>
+              {/* Below lg only the current label shows, so all four steps fit without horizontal scroll. */}
+              <span className={cn(i !== step && "sr-only lg:not-sr-only")}>{label}{i < step && <span className="sr-only"> (terminée)</span>}</span>
+            </>
+          );
+          return (
+            <li key={label} aria-current={i === step ? "step" : undefined} className={cn("flex items-center whitespace-nowrap", i === step ? "text-foreground" : "text-muted-foreground")}>
+              {i < step && !pending ? (
+                <button type="button" onClick={() => setStep(i)} className="hover:text-foreground -m-1 flex min-h-9 items-center gap-3 rounded-lg p-1 text-left transition-[color,transform] duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:scale-[0.97]">
+                  {content}
+                </button>
+              ) : (
+                <span className="flex items-center gap-3">{content}</span>
+              )}
+            </li>
+          );
+        })}
       </ol>
 
       <form
@@ -115,7 +146,10 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
         }}
         className="space-y-7 rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-5 shadow-[0_8px_30px_rgba(27,24,18,0.045)] sm:p-8"
       >
-        <h2 className="text-[1.7rem] tracking-[-0.03em]">{STEPS[step]}</h2>
+        <div>
+          <p className="text-muted-foreground text-xs font-medium tracking-[0.14em] uppercase">Étape {step + 1} sur {STEPS.length}</p>
+          <h2 ref={headingRef} tabIndex={-1} className="mt-1 scroll-mt-28 text-[1.7rem] tracking-[-0.03em] outline-none">{STEPS[step]}</h2>
+        </div>
 
         {step === 0 && (
           <>
@@ -131,6 +165,18 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
               <Link href="/panier" className="underline underline-offset-4">Modifier le panier</Link>
             </p>
             <PeriodFields idPrefix="request-period" />
+            {cart.days ? (
+              <div className="bg-linen flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-xl px-4 py-3 text-sm">
+                <span>
+                  Estimation pour {cart.days} jour{cart.days > 1 ? "s" : ""}
+                  {discount && <span className="text-brass-deep ml-2 text-xs font-medium">Tarif dégressif appliqué</span>}
+                </span>
+                <span className="ml-auto text-right">
+                  <strong className="text-base font-semibold tabular-nums">{formatEuros(cart.estimateCents ?? 0)} TTC</strong>
+                  <span className="text-muted-foreground block text-xs">hors livraison, sans engagement</span>
+                </span>
+              </div>
+            ) : null}
           </>
         )}
 
@@ -190,10 +236,11 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
                 <p className="text-muted-foreground -mt-1 text-sm">Certains matériels sont volumineux et ne passent pas partout. Ces informations nous aident à prévoir le bon véhicule, l&apos;équipe et le temps d&apos;installation.</p>
                 <div className="grid gap-5 sm:grid-cols-2">
                   <Field label="Étage" hint="0 pour le rez-de-chaussée, -1 pour un sous-sol." error={e.access_floor?.message}>
-                    <Input type="number" inputMode="numeric" min={-5} max={99} {...register("access_floor")} />
+                    {/* No inputMode="numeric": the iOS digit pad has no minus key, and the hint asks for -1. */}
+                    <Input type="number" min={-5} max={99} {...register("access_floor")} />
                   </Field>
                   <Field label="Ascenseur ou monte-charge" error={e.access_lift?.message}>
-                    <select className="border-input h-9 w-full rounded-md border bg-transparent px-3 text-sm shadow-xs focus-visible:ring-2 focus-visible:ring-brass/40 focus-visible:outline-none" {...register("access_lift")}>
+                    <select className="border-input focus-visible:border-ring focus-visible:ring-ring/50 h-11 w-full rounded-lg border bg-transparent px-2.5 text-base transition-colors outline-none focus-visible:ring-3 md:h-9 md:text-sm" {...register("access_lift")}>
                       <option value="">Non précisé</option>
                       <option value="none">Aucun</option>
                       <option value="elevator">Ascenseur</option>
