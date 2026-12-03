@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadEricPublicMarkdownPrompt } from "../../src/lib/eric/prompts";
+import { ERIC_PUBLIC_TOOLS } from "../../src/lib/eric/config";
 
 describe("loadEricPublicMarkdownPrompt", () => {
   it("charge les sections Markdown du mode public dans un ordre complet", () => {
@@ -22,6 +23,13 @@ describe("loadEricPublicMarkdownPrompt", () => {
     expect(prompt).not.toContain("Politique obligatoire — autonomie et confirmation humaine");
     expect(prompt).not.toContain("copilote des administrateurs");
     expect(prompt).not.toContain("naviguer_backoffice");
+  });
+
+  it("autorise explicitement l’ajout au panier dans le mode public", () => {
+    expect(ERIC_PUBLIC_TOOLS).toContain("ajouter_au_panier");
+    const prompt = loadEricPublicMarkdownPrompt();
+    expect(prompt).toContain("ajouter_au_panier");
+    expect(prompt).toContain("N’annonce jamais qu’un produit est ajouté");
   });
 
   it("conserve les règles de clarification, disponibilité et confidentialité", () => {
