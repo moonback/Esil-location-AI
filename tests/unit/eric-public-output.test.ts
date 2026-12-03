@@ -19,6 +19,23 @@ describe("visitorToolOutput", () => {
     expect(JSON.stringify(visitorToolOutput("disponibilite", {}, { ...base, disponibles: 3 }))).not.toMatch(/\b[36]\b/);
   });
 
+  it("traduit une vérification groupée produit par produit", () => {
+    const output = visitorToolOutput("disponibilite", { produits: [] }, {
+      du: "2027-06-14", au: "2027-06-14",
+      produits: [
+        { produit: "Enceinte", slug: "enceinte", quantiteDemandee: 2, stockTotal: 8, disponibles: 5 },
+        { produit: "Micro", slug: "micro", quantiteDemandee: 3, stockTotal: 4, disponibles: 1 },
+        { slug: "inconnu", erreur: "Produit introuvable." },
+      ],
+    });
+    expect(output.produits).toEqual([
+      { produit: "Enceinte", slug: "enceinte", quantiteDemandee: 2, statut: "disponible à vos dates" },
+      { produit: "Micro", slug: "micro", quantiteDemandee: 3, statut: "la quantité souhaitée n'est pas disponible en totalité à ces dates" },
+      { slug: "inconnu", erreur: "Produit introuvable." },
+    ]);
+    expect(JSON.stringify(output)).not.toMatch(/stockTotal|disponibles/);
+  });
+
   it("écarte les produits masqués, même lus sous une session admin", () => {
     const list = visitorToolOutput("lister_produits", {}, { produits: [{ nom: "Publié", visibleSurLeSite: true }, { nom: "Masqué", visibleSurLeSite: false }] });
     expect(list).toEqual({ produits: [{ nom: "Publié" }] });

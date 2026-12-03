@@ -8,6 +8,7 @@ import { categoryTree } from "@/lib/categories";
 import { plainText } from "@/lib/seo/audit";
 import { searchProductsSemantically } from "@/lib/products/semantic-search";
 import { rankByTerms, searchTerms } from "@/lib/products/text-search";
+import { rentalDays } from "@/lib/pricing";
 import { slugify } from "@/lib/slug";
 import { searchTheWeb } from "@/lib/eric/web-search";
 import { generateProductCopy } from "@/lib/eric/product-copy";
@@ -22,8 +23,12 @@ const argsSchemas = {
   lister_categories: z.object({}),
   naviguer_site: z.object({ destination: z.enum(["accueil","catalogue","categories","categorie","contact","produit"]), slug: z.string().trim().min(1).max(160).optional() }),
   naviguer_backoffice: z.object({ section: z.enum(Object.keys(ERIC_ADMIN_PAGES) as [EricAdminPage, ...EricAdminPage[]]), reference: z.string().trim().min(1).max(160).optional() }),
-  disponibilite: z.object({ slug: z.string().trim().min(1).max(160), debut: isoDate, fin: isoDate, quantite: z.coerce.number().int().min(1).max(10_000).default(1) }),
+  disponibilite: z.object({
+    slug: z.string().trim().min(1).max(160).optional(), debut: isoDate, fin: isoDate, quantite: z.coerce.number().int().min(1).max(10_000).default(1),
+    produits: z.array(z.object({ slug: z.string().trim().min(1).max(160), quantite: z.coerce.number().int().min(1).max(10_000).default(1) })).min(1).max(10).optional(),
+  }).refine((value) => value.slug || value.produits, "Indique slug ou produits."),
   infos_pratiques: z.object({ sujet: z.string().trim().max(120).optional() }),
+  dates_du_panier: z.object({ debut: isoDate, fin: isoDate }),
   ajouter_au_panier: z.object({ slug: z.string().trim().min(1).max(160), quantite: z.coerce.number().int().min(1).max(1000).default(1) }),
   resume_tableau_de_bord: z.object({}),
   guide_admin: z.object({ sujet: z.string().trim().max(120).optional() }),
@@ -196,6 +201,13 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
       const detailBase = section === "blog" ? ERIC_ADMIN_PAGES.pages : base;
       return { section, reference: ref, navigateTo: `${detailBase}/${data.id}`, message: `Ouverture de la fiche ${ref}.` };
     }
+    case "dates_du_panier": {
+      // Same rules as the cart's own date picker: not in the past, both bounds inclusive, 366 days at most.
+      const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+      if (args.debut! < today) return { erreur: "La date de début est passée : demande au visiteur une date à venir." };
+      if (rentalDays(args.debut!, args.fin!) === null) return { erreur: "Période invalide : la fin doit suivre le début, sur 366 jours au plus." };
+      return { datesEnregistrees: true, du: args.debut, au: args.fin, cartPeriod: { startDate: args.debut, endDate: args.fin } };
+    }
     case "infos_pratiques": {
       const terms = args.sujet ? searchTerms(args.sujet) : [];
       // Explicit columns only: siret, VAT number and the admin notification address never reach the model.
@@ -245,6 +257,23 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
     }
     case "disponibilite": {
       if(args.fin!<args.debut!)return {erreur:"La date de fin précède la date de début."};
+      const { produits } = parsed.data as z.infer<typeof argsSchemas.disponibilite>;
+      if (produits) {
+        // Several products in one call: the RPC already takes a list.
+        const { data: found } = await db.from("products").select("id,name,slug").in("slug", produits.map((item) => item.slug));
+        const { data: rows, error: rpcError } = found?.length
+          ? await db.rpc("product_availability", { p_product_ids: found.map((product) => product.id), p_start: args.debut!, p_end: args.fin! })
+          : { data: [], error: null };
+        if (rpcError) return { erreur: "Disponibilité impossible à calculer." };
+        return {
+          du: args.debut, au: args.fin,
+          produits: produits.map(({ slug, quantite }) => {
+            const product = found?.find((item) => item.slug === slug);
+            const row = product && rows?.find((item) => item.product_id === product.id);
+            return row ? { produit: product.name, slug, quantiteDemandee: quantite, stockTotal: row.stock_quantity, disponibles: row.available } : { slug, erreur: "Produit introuvable." };
+          }),
+        };
+      }
       const {data:p}=await db.from("products").select("id,name").eq("slug",args.slug!).maybeSingle();
       if(!p)return {erreur:"Produit introuvable."};
       const {data,error}=await db.rpc("product_availability",{p_product_ids:[p.id],p_start:args.debut!,p_end:args.fin!});

@@ -55,6 +55,11 @@ export const ERIC_TOOLS = {
     description: "Ajoute au panier du visiteur un produit publié du catalogue, identifié par son slug, avec la quantité demandée. À utiliser uniquement quand le visiteur demande explicitement d’ajouter le produit ou souhaite préparer un devis avec ce produit. Ne prétends jamais l’avoir ajouté sans résultat positif de cet outil.",
     parametersJsonSchema: { type: "object", properties: { slug: { type: "string", description: "Slug exact du produit retourné par chercher_produit ou fiche_produit." }, quantite: { type: "integer", description: "Quantité demandée, 1 par défaut." } }, required: ["slug"] },
   }),
+  dates_du_panier: defineTool("Enregistrer les dates de location", {
+    name: "dates_du_panier",
+    description: "Enregistre la période de location dans le panier du visiteur (elle pré-remplit la demande de devis). Uniquement après son accord explicite sur ces dates.",
+    parametersJsonSchema: { type: "object", properties: { debut: { type: "string", description: "AAAA-MM-JJ" }, fin: { type: "string", description: "AAAA-MM-JJ (égale au début pour un seul jour)" } }, required: ["debut", "fin"] },
+  }),
   infos_pratiques: defineTool("Consulter les infos pratiques", {
     name: "infos_pratiques",
     description: "Informations pratiques publiques d'ESIL-LOCATION : livraison ou retrait, conditions de location (caution, annulation, paiement…), FAQ du site et coordonnées. Indique le sujet en quelques mots (« caution », « livraison », « installation »).",
@@ -62,8 +67,18 @@ export const ERIC_TOOLS = {
   }),
   disponibilite: defineTool("Vérifier une disponibilité", {
     name: "disponibilite",
-    description: "Unités disponibles d'un produit sur une période.",
-    parametersJsonSchema: { type: "object", properties: { slug: { type: "string" }, debut: { type: "string", description: "AAAA-MM-JJ" }, fin: { type: "string", description: "AAAA-MM-JJ (égale au début pour un seul jour)" }, quantite: { type: "integer", description: "Quantité souhaitée, 1 par défaut." } }, required: ["slug", "debut", "fin"] },
+    description: "Unités disponibles sur une période, pour un produit (slug) ou jusqu'à 10 produits en un seul appel (produits).",
+    parametersJsonSchema: {
+      type: "object",
+      properties: {
+        slug: { type: "string", description: "Un seul produit." },
+        quantite: { type: "integer", description: "Quantité souhaitée pour ce produit, 1 par défaut." },
+        produits: { type: "array", description: "Plusieurs produits à vérifier ensemble (à la place de slug).", items: { type: "object", properties: { slug: { type: "string" }, quantite: { type: "integer" } }, required: ["slug"] } },
+        debut: { type: "string", description: "AAAA-MM-JJ" },
+        fin: { type: "string", description: "AAAA-MM-JJ (égale au début pour un seul jour)" },
+      },
+      required: ["debut", "fin"],
+    },
   }),
   resume_tableau_de_bord: defineTool("Résumé du tableau de bord", {
     name: "resume_tableau_de_bord",
@@ -160,7 +175,7 @@ export const ERIC_TOOL_GROUPS = {
 } as const satisfies Record<string, { label: string; tools: readonly EricToolName[] }>;
 export const ERIC_TOOL_NAMES = Object.keys(ERIC_TOOLS) as EricToolName[];
 /** Public visitor tools: catalogue lookups plus the single explicit cart-add action. Nothing outside this list can run for a visitor. No naviguer_site: leaving the page would drop the conversation (products open in the side panel instead). */
-export const ERIC_PUBLIC_TOOLS = ["chercher_produit", "lister_produits", "fiche_produit", "lister_categories", "disponibilite", "infos_pratiques", "ajouter_au_panier"] as const satisfies readonly EricToolName[];
+export const ERIC_PUBLIC_TOOLS = ["chercher_produit", "lister_produits", "fiche_produit", "lister_categories", "disponibilite", "infos_pratiques", "ajouter_au_panier", "dates_du_panier"] as const satisfies readonly EricToolName[];
 /** Public chat only, never run: the server stops the turn and the visitor answers through EricQuestionCard. Kept out of ERIC_TOOLS so it never shows in admin settings or the voice session. */
 export const ERIC_QUESTION_TOOL: FunctionDeclaration = {
   name: "poser_question",

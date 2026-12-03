@@ -137,6 +137,15 @@ export function useEricChat(visitor = false) {
             action: { label: "Voir le panier", onClick: () => router.push("/panier") },
           });
         }
+        if (visitor && event.cartPeriod) {
+          const { startDate, endDate } = event.cartPeriod;
+          cartActions.setPeriod(startDate, endDate);
+          // Shown whatever the answer says: the model may move on to another question without mentioning it.
+          const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+          toast.success(startDate === endDate ? `Date de location enregistrée : le ${day(startDate)}` : `Dates de location enregistrées : du ${day(startDate)} au ${day(endDate)}`, {
+            action: { label: "Voir le panier", onClick: () => router.push("/panier") },
+          });
+        }
         // Visitors stay on the chat page: leaving it would drop the conversation.
         if (event.navigateTo && !visitor) router.push(event.navigateTo);
       }
