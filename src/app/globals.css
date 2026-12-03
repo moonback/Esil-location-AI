@@ -580,3 +580,19 @@
   animation-duration: 2.2s;
   animation-delay: 0s;
 }
+
+/* App-like pages (the assistant): the window never scrolls and there is no footer; the page scrolls its own panes (see public-assistant.tsx). */
+body:has([data-app-page]) {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+body:has([data-app-page]) > footer {
+  display: none;
+}
+
+body:has([data-app-page]) #contenu {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}

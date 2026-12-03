@@ -159,10 +159,11 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
 
   if (!started) {
     return (
-      <section className="relative mx-auto flex min-h-[calc(100dvh-4.5rem)] max-w-3xl flex-col justify-center px-4 py-12 sm:px-6">
+      <section data-app-page className="relative mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-12 sm:px-6">
         <Button type="button" variant="ghost" size="sm" className="absolute top-4 left-2 sm:left-4" onClick={showHistory}><History aria-hidden /> Historique</Button>
         {history}
-        <h1 className="flex items-center justify-center gap-3 text-center text-3xl tracking-tight sm:text-4xl">
+        {/* Auto margins centre the block without clipping its top when the screen is short. */}
+        <h1 className="mt-auto flex items-center justify-center gap-3 text-center text-3xl tracking-tight sm:text-4xl">
           {/* <span className="size-9 shrink-0 sm:size-11 [&>svg]:size-full">{emblem}</span> */}
           {greeting}
         </h1>
@@ -182,14 +183,14 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
           ))}
         </ul>
         {chat.error ? <p className="mt-4 text-center text-sm text-red-700" role="alert">{chat.error}</p> : null}
-        {notice}
+        <div className="mb-auto">{notice}</div>
       </section>
     );
   }
 
   return (
-    <section className="mx-auto flex min-h-[calc(100dvh-4.5rem)] max-w-7xl flex-col px-4 sm:px-6">
-      <div className="flex items-center gap-3 border-b py-3">
+    <section data-app-page className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col px-4 sm:px-6">
+      <div className="flex shrink-0 items-center gap-3 border-b py-3">
         {/* <span className="size-7 shrink-0 [&>svg]:size-full">{emblem}</span> */}
         <h1 className="flex-1 text-lg">{name} <span className="text-muted-foreground font-sans text-sm">· Assistant</span></h1>
         <Button type="button" variant="ghost" size="sm" onClick={showHistory}><History aria-hidden /> <span className="hidden sm:inline">Historique</span></Button>
@@ -197,7 +198,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
         {history}
       </div>
 
-      <div className="flex-1 py-6">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-6">
         <EricMessageList messages={chat.messages} name={name} onEdit={chat.sending ? undefined : (text) => { setDraft(mention.load(text)); inputRef.current?.focus(); }} />
         {chat.live ? (
           <div className="mt-2 space-y-2" aria-live="polite">
@@ -215,7 +216,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
         <div ref={endRef} />
       </div>
 
-      <div className="from-background via-background sticky bottom-0 bg-gradient-to-t from-60% pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+      <div className="shrink-0 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
         {pendingQuestion ? <EricQuestionCard key={lastMessage!.id} question={pendingQuestion} disabled={chat.sending} onAnswer={submit} /> : null}
         {composer}
         {notice}
