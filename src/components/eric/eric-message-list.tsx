@@ -1,5 +1,8 @@
-import type { Ref } from "react";
-import { Wrench } from "lucide-react";
+"use client";
+
+import { useState, type Ref } from "react";
+import { Check, Copy, Pencil, Wrench } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { EricMarkdown } from "@/components/eric/eric-markdown";
 import { ERIC_TOOLS, isEricToolName } from "@/lib/eric/config";
 import { cn } from "@/lib/utils";
@@ -11,8 +14,29 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: 
 const pretty = (value: Json | null) => JSON.stringify(value, null, 2);
 const failed = (result: Json | null) => typeof result === "object" && result !== null && !Array.isArray(result) && "erreur" in result;
 
-/** Conversation with every tool call shown inline and expandable (arguments and result). Used by the panel and the history page. */
-export function EricMessageList({ messages, name, listRef }: { messages: Message[]; name: string; listRef?: Ref<HTMLOListElement> }) {
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="xs"
+      className="text-muted-foreground"
+      onClick={() => {
+        void navigator.clipboard?.writeText(text).then(() => {
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+        });
+      }}
+    >
+      {copied ? <><Check aria-hidden /> Copié</> : <><Copy aria-hidden /> Copier</>}
+    </Button>
+  );
+}
+
+/** Conversation with every tool call shown inline and expandable (arguments and result). onEdit adds "Modifier" to the admin's last message. */
+export function EricMessageList({ messages, name, listRef, onEdit }: { messages: Message[]; name: string; listRef?: Ref<HTMLOListElement>; onEdit?: (text: string) => void }) {
+  const lastAdminId = messages.findLast((message) => message.kind === "admin" && !message.content.startsWith("(Information de l'interface"))?.id;
   return (
     <ol ref={listRef} className="space-y-2" aria-label="Conversation">
       {messages.map((message) => {
@@ -41,6 +65,12 @@ export function EricMessageList({ messages, name, listRef }: { messages: Message
           <li key={message.id} className={cn("rounded-lg px-3 py-2 text-sm leading-5 break-words", note ? "text-muted-foreground text-center text-xs italic" : fromEric ? "bg-muted/60 mr-6" : "bg-brass/10 ml-6 whitespace-pre-wrap")}>
             <span className="sr-only">{fromEric ? `${name} : ` : "Vous : "}</span>
             {fromEric ? <EricMarkdown text={message.content} /> : message.content}
+            {fromEric && !note ? <div className="-mb-1 -ml-2 mt-1"><CopyButton text={message.content} /></div> : null}
+            {onEdit && message.id === lastAdminId ? (
+              <div className="-mr-2 -mb-1 mt-1 flex justify-end">
+                <Button type="button" variant="ghost" size="xs" className="text-muted-foreground" onClick={() => onEdit(message.content)}><Pencil aria-hidden /> Modifier</Button>
+              </div>
+            ) : null}
           </li>
         );
       })}
