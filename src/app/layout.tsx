@@ -3,6 +3,7 @@ import { Cormorant_Garamond, DM_Serif_Display, Inter, Instrument_Sans, Lato, Pla
 import { Toaster } from "@/components/ui/sonner";
 import { EricButton } from "@/components/eric/eric-button";
 import { VisitorChatPanel } from "@/components/eric/visitor-chat-panel";
+import { WebVitalsReporter } from "@/components/seo/web-vitals-reporter";
 import { getSettings } from "@/lib/data/settings";
 import { getEricSettings } from "@/lib/eric/server";
 import { getCurrentUser } from "@/lib/auth";
