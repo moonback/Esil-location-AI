@@ -3,20 +3,20 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, ArrowUpRight, CalendarDays, Check, CornerDownRight, History, ImageOff, MapPin, Mic, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen,PartyPopper, Plus, RotateCcw, ShoppingBag, Sparkles, Square, ThumbsDown, ThumbsUp, Trash2, Users, Wallet, Wrench } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpRight, Building2, CalendarDays, Check, Clock, CornerDownRight, History, ImageOff, MapPin, Mic, Music, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen,PartyPopper, Plus, RotateCcw, ShoppingBag, Sparkles, Square, ThumbsDown, ThumbsUp, Trash2, TriangleAlert, Users, Wallet, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { deleteVisitorChat, readFeedback, readVisitorChats, saveFeedback, saveVisitorChat, type AnswerFeedback, type VisitorChat } from "@/components/eric/visitor-chats";
 import { followUps } from "@/lib/eric/follow-ups";
-import { eventBrief } from "@/lib/eric/event-brief";
+import { mergedEventBrief } from "@/lib/eric/event-brief";
 import { briefPhrase, eventChecklist } from "@/lib/eric/event-checklist";
 import { useDictation } from "@/components/eric/use-dictation";
 import { cn } from "@/lib/utils";
 import { EricMarkdown } from "@/components/eric/eric-markdown";
 import { EricMessageList } from "@/components/eric/eric-message-list";
 import { EricQuestionCard } from "@/components/eric/eric-question-card";
-import { ERIC_QUESTION_TOOL, ericQuestionSchema } from "@/lib/eric/config";
+import { ERIC_QUESTION_TOOL, ericQuestionSchema, type EricSuggestion } from "@/lib/eric/config";
 import { useEricChat, visitorChatId } from "@/components/eric/use-eric-chat";
 import { useProductMention } from "@/components/eric/use-product-mention";
 import { useCart } from "@/components/cart/use-cart";
@@ -25,7 +25,7 @@ import { formatEuros } from "@/lib/pricing";
 
 /** Visitors' written chat with the assistant: catalogue help only, nothing stored, no voice and no actions. */
 // The emblem comes from the server page: logo.tsx imports server-only settings.
-export function PublicAssistant({ name, emblem, greeting, suggestions }: { name: string; emblem: ReactNode; greeting: string; suggestions: string[] }) {
+export function PublicAssistant({ name, emblem, greeting, suggestions }: { name: string; emblem: ReactNode; greeting: string; suggestions: EricSuggestion[] }) {
   const chat = useEricChat(true);
   const { restore, chatId, setChatId } = chat;
   const [draft, setDraft] = useState("");
@@ -256,12 +256,17 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
 
   const lastAnswer = lastMessage?.kind === "eric" && !chat.sending && !pendingQuestion ? followUps(lastMessage.content) : [];
 
-  const brief = eventBrief(chat.messages.filter((message) => message.kind === "admin").map((message) => message.content));
+  const brief = mergedEventBrief(chat.messages);
   const briefItems = [
     brief.type && { icon: PartyPopper, label: brief.type },
     brief.guests && { icon: Users, label: `${brief.guests} invités` },
     brief.date && { icon: CalendarDays, label: brief.date },
     brief.place && { icon: MapPin, label: brief.place },
+    brief.venue && { icon: Building2, label: brief.venue },
+    brief.schedule && { icon: Clock, label: brief.schedule },
+    brief.mood && { icon: Sparkles, label: `Ambiance ${brief.mood}` },
+    brief.moments && { icon: Music, label: brief.moments },
+    brief.constraints && { icon: TriangleAlert, label: brief.constraints },
     brief.budget && { icon: Wallet, label: `Budget ${brief.budget}` },
   ].filter((item) => !!item);
   const cart = useCart();
@@ -375,7 +380,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
               <History className="text-brass size-4 shrink-0" aria-hidden />
               <p className="min-w-0 flex-1">
                 Bon retour ! On reprend{" "}
-                {briefPhrase(eventBrief(resume.messages.filter((message) => message.kind === "admin").map((message) => message.content))) ?? <>« {resume.title} »</>} ?
+                {briefPhrase(mergedEventBrief(resume.messages)) ?? <>« {resume.title} »</>} ?
               </p>
               <Button type="button" size="sm" className="rounded-full" onClick={() => { setChatId(resume.id); restore(resume.messages); setResume(null); follow(); }}>Reprendre</Button>
               <Button type="button" variant="ghost" size="sm" className="text-muted-foreground rounded-full" onClick={() => setResume(null)}>Non merci</Button>
@@ -386,17 +391,17 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
         <ul className="mx-auto mt-5 flex max-w-3xl flex-wrap justify-center gap-2" aria-label="Suggestions">
           {suggestions.map((suggestion, index) => (
             <li
-              key={suggestion}
+              key={suggestion.label}
               className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:[animation-fill-mode:both] motion-safe:duration-300 motion-safe:ease-out"
               style={{ animationDelay: `${200 + index * 50}ms` }}
             >
               <button
                 type="button"
-                onClick={() => submit(suggestion)}
+                onClick={() => submit(suggestion.prompt)}
                 className="focus-visible:ring-brass text-muted-foreground group flex items-center gap-1.5 rounded-full border border-black/10 bg-white/80 px-3.5 py-1.5 text-sm shadow-xs backdrop-blur transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none [@media(hover:hover)]:hover:border-brass/40 [@media(hover:hover)]:hover:text-ink [@media(hover:hover)]:hover:bg-white"
               >
                 <Sparkles className="text-brass size-3.5 shrink-0" aria-hidden />
-                {suggestion}
+                {suggestion.label}
               </button>
             </li>
           ))}
@@ -504,7 +509,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
                   {briefItems.filter(({ label }) => label !== brief.type).map(({ icon: Icon, label }) => (
                     <li key={label} className="text-ink flex items-center gap-2.5 text-sm">
                       <span className="bg-brass/10 text-brass-deep grid size-7 shrink-0 place-items-center rounded-lg"><Icon className="size-3.5" aria-hidden /></span>
-                      <span className="min-w-0 truncate first-letter:uppercase">{label}</span>
+                      <span className="min-w-0 leading-snug first-letter:uppercase">{label}</span>
                     </li>
                   ))}
                 </ul>
@@ -556,8 +561,8 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
           <section aria-label="Votre événement" className="mx-auto mt-3 flex w-full max-w-3xl shrink-0 flex-wrap items-center gap-1.5 rounded-2xl border border-brass/25 bg-brass/5 px-3 py-2 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300 xl:hidden">
             <span className="text-brass-deep mr-1 text-xs font-medium">Votre événement</span>
             {briefItems.map(({ icon: Icon, label }) => (
-              <span key={label} className="text-ink flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs shadow-xs">
-                <Icon className="text-brass size-3.5" aria-hidden /> {label}
+              <span key={label} title={label} className="text-ink flex max-w-full items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs shadow-xs">
+                <Icon className="text-brass size-3.5 shrink-0" aria-hidden /> <span className="truncate">{label}</span>
               </span>
             ))}
             {checklist.length ? (

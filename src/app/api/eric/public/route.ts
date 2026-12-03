@@ -5,6 +5,7 @@ import { createChatEngine, type ChatTurn, type ToolCall } from "@/lib/eric/chat-
 import { ERIC_PUBLIC_TOOLS, ERIC_QUESTION_TOOL, ERIC_TOOLS, ericQuestionSchema, isEricToolName, type EricQuestion, type EricToolName } from "@/lib/eric/config";
 import { ericPublicPromptVersion, logEricPublicEvents, type EricPublicEvent } from "@/lib/eric/analytics";
 import { buildEricPublicInstructions, getEricSettings } from "@/lib/eric/server";
+import { eventNotesSchema, type EventBrief } from "@/lib/eric/event-brief";
 import { runEricTool } from "@/lib/eric/tools";
 import { visitorToolOutput } from "@/lib/eric/public-output";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -25,6 +26,8 @@ const bodySchema = z.object({
     endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
     deliveryMode: z.enum(["delivery", "pickup"]),
   }).optional(),
+  // What the browser already knows about the event (its own reading plus earlier notes); client state, shown as data only.
+  brief: eventNotesSchema.optional().catch(undefined),
 });
 
 const MAX_STEPS = 6;
@@ -54,7 +57,7 @@ export async function POST(request: Request) {
   // The hard-coded allowlist always wins over stored settings. Cart addition is a narrowly scoped public action and must remain available even for settings rows created before migration 050.
   const enabledTools: readonly string[] = settings.public_allowed_tools ?? ERIC_PUBLIC_TOOLS;
   // infos_pratiques only reads public pages (FAQ, terms, contact): always on, like the cart, since stored allowlists predate it.
-  const tools: EricToolName[] = ERIC_PUBLIC_TOOLS.filter((name) => enabledTools.includes(name) || name === "ajouter_au_panier" || name === "dates_du_panier" || name === "infos_pratiques");
+  const tools: EricToolName[] = ERIC_PUBLIC_TOOLS.filter((name) => enabledTools.includes(name) || name === "ajouter_au_panier" || name === "dates_du_panier" || name === "infos_pratiques" || name === "noter_evenement");
   // Consecutive same-role turns (a failed send leaves an unanswered message) are merged, as in the admin chat.
   const history: ChatTurn[] = [];
   for (const turn of parsed.data.history) {
@@ -64,7 +67,7 @@ export async function POST(request: Request) {
   }
   const chat = createChatEngine({
     model: settings.public_chat_model || settings.chat_model,
-    system: buildEricPublicInstructions(settings, { path: parsed.data.path, title: parsed.data.title }, parsed.data.cart, parsed.data.history.filter((turn) => turn.role === "user").map((turn) => turn.text)),
+    system: buildEricPublicInstructions(settings, { path: parsed.data.path, title: parsed.data.title }, parsed.data.cart, parsed.data.history.filter((turn) => turn.role === "user").map((turn) => turn.text), parsed.data.brief),
     history,
     // The prompt's "3 questions at most" is not always followed: after 3, the tool is simply withdrawn.
     // shortcut: a past question is recognised by its stored form (a lone bold line); upgrade if questions get stored with text before them.
@@ -85,6 +88,7 @@ export async function POST(request: Request) {
       let navigateTo: string | null = null;
       let question: EricQuestion | null = null;
       let cartPeriod: { startDate: string; endDate: string } | null = null;
+      const eventNotes: EventBrief = {};
       const cartItems: { productId: string; slug: string; name: string; imageUrl: string | null; dailyPriceCents: number; quantity: number; stock: number; degressive?: boolean }[] = [];
       try {
         // Same bound as the admin chat: 4 steps often ended in tool calls with no answer.
@@ -122,7 +126,8 @@ export async function POST(request: Request) {
             }
             if (typeof output.navigateTo === "string" && output.navigateTo.startsWith("/") && !output.navigateTo.startsWith("//") && !output.navigateTo.startsWith("/admin")) navigateTo = output.navigateTo;
             // Keep the cart payload out of the model context: stock and internal product IDs are client state, not answer content.
-            const { cartItem, cartPeriod: period, ...modelOutput } = output;
+            const { cartItem, cartPeriod: period, evenement, ...modelOutput } = output;
+            if (evenement && typeof evenement === "object") Object.assign(eventNotes, evenement);
             if (cartItem && typeof cartItem === "object" && "productId" in cartItem) cartItems.push(cartItem as (typeof cartItems)[number]);
             if (period && typeof period === "object" && "startDate" in period) cartPeriod = period as { startDate: string; endDate: string };
             outputs.push({ call, output: name ? visitorToolOutput(name, call.args, modelOutput) : modelOutput });
@@ -139,7 +144,7 @@ export async function POST(request: Request) {
       const now = new Date().toISOString();
       const row = (kind: string, content: string): EricMessage => ({ id: crypto.randomUUID(), session_id: "", kind, content, tool_name: null, tool_args: null, tool_result: null, created_at: now });
       if (failed) emit({ type: "error", error: "L'assistant n'a pas répondu. Réessayez dans un instant." });
-      const answer = reply.trim() ? { ...row("eric", reply.trim().slice(0, 8000)), ...(question && !failed ? { tool_name: ERIC_QUESTION_TOOL.name, tool_args: question } : {}) } : null;
+      const answer = reply.trim() ? { ...row("eric", reply.trim().slice(0, 8000)), ...(question && !failed ? { tool_name: ERIC_QUESTION_TOOL.name, tool_args: question } : {}), ...(Object.keys(eventNotes).length && !failed ? { tool_result: { evenement: eventNotes } } : {}) } : null;
       emit({ type: "done", messages: [row("admin", userText), ...(answer ? [answer] : [])], proposalId: null, navigateTo, ...(cartItems.length && !failed ? { cartItems } : {}), ...(cartPeriod && !failed ? { cartPeriod } : {}) });
       // After "done": the visitor already has the answer. Counts and the assistant's own queries only, never the visitor's text.
       await logEricPublicEvents(failed ? events : [{ kind: "turn", prompt_version: promptVersion }, ...events]);

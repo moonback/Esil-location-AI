@@ -9,6 +9,7 @@ import { plainText } from "@/lib/seo/audit";
 import { searchProductsSemantically } from "@/lib/products/semantic-search";
 import { rankByTerms, searchTerms } from "@/lib/products/text-search";
 import { rentalDays } from "@/lib/pricing";
+import { eventNotesSchema } from "@/lib/eric/event-brief";
 import { slugify } from "@/lib/slug";
 import { searchTheWeb } from "@/lib/eric/web-search";
 import { generateProductCopy } from "@/lib/eric/product-copy";
@@ -29,6 +30,8 @@ const argsSchemas = {
   }).refine((value) => value.slug || value.produits, "Indique slug ou produits."),
   infos_pratiques: z.object({ sujet: z.string().trim().max(120).optional() }),
   dates_du_panier: z.object({ debut: isoDate, fin: isoDate }),
+  // Loose on purpose: each field is checked by eventNotesSchema below, so one bad field does not drop the others.
+  noter_evenement: z.record(z.string(), z.unknown()),
   ajouter_au_panier: z.object({ slug: z.string().trim().min(1).max(160), quantite: z.coerce.number().int().min(1).max(1000).default(1) }),
   resume_tableau_de_bord: z.object({}),
   guide_admin: z.object({ sujet: z.string().trim().max(120).optional() }),
@@ -207,6 +210,16 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
       if (args.debut! < today) return { erreur: "La date de début est passée : demande au visiteur une date à venir." };
       if (rentalDays(args.debut!, args.fin!) === null) return { erreur: "Période invalide : la fin doit suivre le début, sur 366 jours au plus." };
       return { datesEnregistrees: true, du: args.debut, au: args.fin, cartPeriod: { startDate: args.debut, endDate: args.fin } };
+    }
+    case "noter_evenement": {
+      const raw = parsed.data as Record<string, unknown>;
+      const fields = { type: raw.type, guests: raw.invites, date: raw.date, place: raw.interieur_exterieur, venue: raw.lieu, schedule: raw.horaires, mood: raw.ambiance, moments: raw.moments_cles, constraints: raw.contraintes, budget: raw.budget };
+      const evenement: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(fields)) {
+        const field = eventNotesSchema.shape[key as keyof typeof fields].safeParse(value);
+        if (value !== undefined && field.success && field.data !== undefined) evenement[key] = field.data;
+      }
+      return Object.keys(evenement).length ? { noteEnregistree: true, evenement } : { erreur: "Aucun détail valide à noter." };
     }
     case "infos_pratiques": {
       const terms = args.sujet ? searchTerms(args.sujet) : [];

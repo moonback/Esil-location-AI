@@ -154,7 +154,7 @@ export function EricSettingsForm({ defaults, searchModels, chatModels, geminiCon
               </Field>
             </div>
             <Field label="Suggestions" optional hint="Une par ligne, 6 au maximum. Vide = suggestions par défaut.">
-              <Textarea rows={4} placeholder={ERIC_PUBLIC_DEFAULT_SUGGESTIONS.join("\n")} value={values.public_suggestions.join("\n")} onChange={(e) => set("public_suggestions", e.target.value.split("\n").slice(0, 6))} />
+              <Textarea rows={4} placeholder={ERIC_PUBLIC_DEFAULT_SUGGESTIONS.map((suggestion) => suggestion.label).join("\n")} value={values.public_suggestions.join("\n")} onChange={(e) => set("public_suggestions", e.target.value.split("\n").slice(0, 6))} />
             </Field>
             <Field label="Consignes pour les visiteurs" optional hint="Ton, informations à mettre en avant… Elles s'ajoutent aux règles obligatoires (catalogue seulement, aucune donnée interne), qu'elles ne remplacent pas.">
               <Textarea rows={4} maxLength={2000} value={values.public_instructions} onChange={(e) => set("public_instructions", e.target.value)} />

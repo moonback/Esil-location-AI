@@ -97,3 +97,14 @@ describe("outil proposer_nouveau_produit d'Eric", () => {
     expect(inserts).toHaveLength(0);
   });
 });
+
+describe("outil noter_evenement d'Eric", () => {
+  it("traduit les champs en clés du résumé et écarte un champ invalide sans perdre les autres", async () => {
+    const output = await runEricTool({} as never, "noter_evenement", { type: "Piscine", invites: "120", lieu: " salle des fêtes à Lyon ", contraintes: "pas d'électricité" });
+    expect(output).toEqual({ noteEnregistree: true, evenement: { guests: 120, venue: "salle des fêtes à Lyon", constraints: "pas d'électricité" } });
+  });
+
+  it("refuse un appel sans détail valide", async () => {
+    expect(await runEricTool({} as never, "noter_evenement", { ambiance: "" })).toHaveProperty("erreur");
+  });
+});

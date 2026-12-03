@@ -22,7 +22,7 @@ export default async function AssistantPage() {
       name={settings.assistant_name}
       emblem={<Emblem />}
       greeting={settings.public_greeting?.trim() || ERIC_PUBLIC_DEFAULT_GREETING}
-      suggestions={settings.public_suggestions?.length ? settings.public_suggestions : ERIC_PUBLIC_DEFAULT_SUGGESTIONS}
+      suggestions={settings.public_suggestions?.length ? settings.public_suggestions.map((text) => ({ label: text, prompt: text })) : ERIC_PUBLIC_DEFAULT_SUGGESTIONS}
     />
   );
 }

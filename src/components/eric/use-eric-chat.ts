@@ -6,6 +6,7 @@ import { deleteEricChat, getEricChat, listEricChats, renameEricChat, type EricCh
 import type { EricChatEvent } from "@/app/api/eric/chat/route";
 import { cartActions } from "@/components/cart/use-cart";
 import { saveVisitorChat } from "@/components/eric/visitor-chats";
+import { mergedEventBrief } from "@/lib/eric/event-brief";
 import { toast } from "sonner";
 
 /** What is being streamed for the current turn, before the stored rows replace it. */
@@ -156,7 +157,7 @@ export function useEricChat(visitor = false) {
         headers: { "Content-Type": "application/json" },
         signal: controller.signal,
         body: JSON.stringify(visitor
-          ? { history: visitorHistory(base ?? messages, trimmed), path: window.location.pathname, title: document.title, cart: visitorCart() }
+          ? { history: visitorHistory(base ?? messages, trimmed), path: window.location.pathname, title: document.title, cart: visitorCart(), brief: mergedEventBrief([...(base ?? messages), pending]) }
           : { sessionId, text: trimmed, path: window.location.pathname, title: document.title }),
       });
       if (!response.ok || !response.body) {
