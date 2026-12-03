@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, ArrowUpRight, CalendarDays, CornerDownRight, History, MapPin, Mic, PartyPopper, Plus, RotateCcw, Sparkles, Square, ThumbsDown, ThumbsUp, Trash2, Users, Wallet, Wrench } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpRight, CalendarDays, CornerDownRight, History, MapPin, Mic, PartyPopper, Plus, RotateCcw, ShoppingBag, Sparkles, Square, ThumbsDown, ThumbsUp, Trash2, Users, Wallet, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,6 +17,8 @@ import { EricQuestionCard } from "@/components/eric/eric-question-card";
 import { ERIC_QUESTION_TOOL, ericQuestionSchema } from "@/lib/eric/config";
 import { useEricChat } from "@/components/eric/use-eric-chat";
 import { useProductMention } from "@/components/eric/use-product-mention";
+import { useCart } from "@/components/cart/use-cart";
+import { formatEuros } from "@/lib/pricing";
 
 /** Visitors' written chat with the assistant: catalogue help only, nothing stored, no voice and no actions. */
 // The emblem comes from the server page: logo.tsx imports server-only settings.
@@ -195,6 +197,10 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
     brief.place && { icon: MapPin, label: brief.place },
     brief.budget && { icon: Wallet, label: `Budget ${brief.budget}` },
   ].filter((item) => !!item);
+  const cart = useCart();
+  // xl+: messages et saisie laissent la place aux colonnes (largeur + 1.5rem d'écart)
+  // avec les deux colonnes, w-auto laisse la largeur suivre les marges (w-full + max-w-3xl déborderait sous le panier)
+  const sideOffset = cn(briefItems.length > 0 && "xl:ml-[17.5rem]", cart.count > 0 && "xl:mr-[21.5rem]", briefItems.length > 0 && cart.count > 0 && "xl:w-auto");
 
   const composer = (
     <form
@@ -321,7 +327,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
   }
 
   return (
-    <section data-app-page className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col px-4 sm:px-6">
+    <section data-app-page className="mx-auto flex min-h-0 w-full max-w-12xl flex-1 flex-col px-4 sm:px-6">
       <div className="flex shrink-0 items-center gap-3 border-b border-black/5 py-3">
         {/* <span className="size-7 shrink-0 [&>svg]:size-full">{emblem}</span> */}
         <span aria-hidden className="bg-ink text-brass relative grid size-9 shrink-0 place-items-center rounded-full font-heading text-base">
@@ -337,74 +343,102 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
         {history}
       </div>
 
-      {briefItems.length ? (
-        <section aria-label="Votre événement" className="mx-auto mt-3 flex w-full max-w-3xl shrink-0 flex-wrap items-center gap-1.5 rounded-2xl border border-brass/25 bg-brass/5 px-3 py-2 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
-          <span className="text-brass-deep mr-1 text-xs font-medium">Votre événement</span>
-          {briefItems.map(({ icon: Icon, label }) => (
-            <span key={label} className="text-ink flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs shadow-xs">
-              <Icon className="text-brass size-3.5" aria-hidden /> {label}
-            </span>
-          ))}
-          <Link href="/demande-de-devis" className="text-brass-deep focus-visible:ring-brass ml-auto flex items-center gap-0.5 rounded-full px-1.5 text-xs font-medium underline-offset-2 focus-visible:ring-2 focus-visible:outline-none [@media(hover:hover)]:hover:underline">
-            Demander un devis <ArrowUpRight className="size-3.5" aria-hidden />
-          </Link>
-        </section>
-      ) : null}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        {/* xl+: événement en colonne à gauche des messages, panier à droite */}
+        {briefItems.length ? (
+          <section aria-label="Votre événement" className="mx-auto mt-3 flex w-full max-w-3xl shrink-0 flex-wrap items-center gap-1.5 rounded-2xl border border-brass/25 bg-brass/5 px-3 py-2 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300 xl:absolute xl:top-6 xl:left-0 xl:mt-0 xl:max-h-[calc(100%-3rem)] xl:w-64 xl:flex-col xl:items-start xl:gap-2 xl:overflow-y-auto xl:p-4">
+            <span className="text-brass-deep mr-1 text-xs font-medium xl:mb-1">Votre événement</span>
+            {briefItems.map(({ icon: Icon, label }) => (
+              <span key={label} className="text-ink flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs shadow-xs">
+                <Icon className="text-brass size-3.5" aria-hidden /> {label}
+              </span>
+            ))}
+            <Link href="/demande-de-devis" className="text-brass-deep focus-visible:ring-brass ml-auto flex items-center gap-0.5 rounded-full px-1.5 text-xs xl:mt-1 xl:ml-0 xl:px-0 font-medium underline-offset-2 focus-visible:ring-2 focus-visible:outline-none [@media(hover:hover)]:hover:underline">
+              Demander un devis <ArrowUpRight className="size-3.5" aria-hidden />
+            </Link>
+          </section>
+        ) : null}
+        {/* Sous xl, le panier reste accessible par l'icône de l'en-tête */}
+        {cart.count ? (
+          <section aria-label="Votre panier" className="hidden flex-col gap-2 rounded-2xl border border-black/10 bg-white p-4 shadow-xs motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300 xl:absolute xl:top-6 xl:right-0 xl:flex xl:max-h-[calc(100%-3rem)] xl:w-80 xl:overflow-y-auto">
+            <p className="text-brass-deep flex items-center justify-between text-xs font-medium">
+              <span className="flex items-center gap-1.5"><ShoppingBag className="size-3.5" aria-hidden /> Votre panier</span>
+              <span className="text-muted-foreground tabular-nums">{cart.count} article{cart.count > 1 ? "s" : ""}</span>
+            </p>
+            <ul className="space-y-1.5">
+              {cart.items.map((item) => (
+                <li key={item.productId} className="flex items-baseline gap-2 text-sm">
+                  <span className="text-ink min-w-0 flex-1 leading-snug break-words">{item.name}</span>
+                  <span className="text-muted-foreground shrink-0 tabular-nums">×{item.quantity}</span>
+                  <span className="text-ink shrink-0 tabular-nums">{formatEuros(cart.itemTotalCents(item))}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="flex items-baseline justify-between border-t border-black/5 pt-2 text-xs">
+              <span className="text-muted-foreground">{cart.estimateCents !== null ? `Estimation · ${cart.days} j` : "Par jour"}</span>
+              <span className="text-brass-deep text-sm font-semibold tabular-nums">{formatEuros(cart.estimateCents ?? cart.dailyTotalCents)}</span>
+            </p>
+            <Link href="/panier" className="text-brass-deep focus-visible:ring-brass flex items-center gap-0.5 rounded-full text-xs font-medium underline-offset-2 focus-visible:ring-2 focus-visible:outline-none [@media(hover:hover)]:hover:underline">
+              Voir le panier <ArrowUpRight className="size-3.5" aria-hidden />
+            </Link>
+          </section>
+        ) : null}
 
-      <div
-        className="mx-auto min-h-0 w-full max-w-3xl flex-1 overflow-y-auto overscroll-contain py-6"
-        onScroll={(event) => {
-          const element = event.currentTarget;
-          const bottom = element.scrollHeight - element.scrollTop - element.clientHeight < 80;
-          atBottomRef.current = bottom;
-          if (bottom !== atBottom) setAtBottom(bottom);
-        }}
-      >
-        <EricMessageList messages={chat.messages} name={name} actions={answerActions} cart onEdit={chat.sending ? undefined : (text) => { setDraft(mention.load(text)); inputRef.current?.focus(); }} />
-        {lastAnswer.length ? (
-          <ul className="mt-3 flex flex-wrap gap-2" aria-label="Pour continuer">
-            {lastAnswer.map((prompt, index) => (
-              <li
-                key={prompt}
-                className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-300 motion-safe:ease-out motion-safe:[animation-fill-mode:both]"
-                style={{ animationDelay: `${index * 50}ms` }}
-              >
-                <button
-                  type="button"
-                  onClick={() => submit(prompt)}
-                  className="focus-visible:ring-brass text-muted-foreground flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3 py-1 text-xs transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none [@media(hover:hover)]:hover:border-brass/40 [@media(hover:hover)]:hover:text-ink"
+        <div
+          className={cn("mx-auto min-h-0 w-full max-w-12xl flex-1 overflow-y-auto overscroll-contain py-6", sideOffset)}
+          onScroll={(event) => {
+            const element = event.currentTarget;
+            const bottom = element.scrollHeight - element.scrollTop - element.clientHeight < 80;
+            atBottomRef.current = bottom;
+            if (bottom !== atBottom) setAtBottom(bottom);
+          }}
+        >
+          <EricMessageList messages={chat.messages} name={name} actions={answerActions} cart onEdit={chat.sending ? undefined : (text) => { setDraft(mention.load(text)); inputRef.current?.focus(); }} />
+          {lastAnswer.length ? (
+            <ul className="mt-3 flex flex-wrap gap-2" aria-label="Pour continuer">
+              {lastAnswer.map((prompt, index) => (
+                <li
+                  key={prompt}
+                  className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-300 motion-safe:ease-out motion-safe:[animation-fill-mode:both]"
+                  style={{ animationDelay: `${index * 50}ms` }}
                 >
-                  <CornerDownRight className="text-brass size-3.5 shrink-0" aria-hidden />
-                  {prompt}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {chat.live ? (
-          <div className="mt-2 space-y-2" aria-live="polite">
-            {chat.live.tools.map((label, index) => (
-              <p key={index} className="text-muted-foreground border-brass/25 bg-brass/5 flex w-fit items-center gap-2 rounded-full border px-3 py-1 text-xs motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200"><Wrench className="text-brass size-3.5" aria-hidden /> {label}</p>
-            ))}
-            {chat.live.text ? (
-              <div className="bg-muted/60 mr-6 rounded-lg px-3 py-2 text-sm leading-5 break-words"><EricMarkdown text={chat.live.text} /></div>
-            ) : (
-              <p className="text-muted-foreground bg-muted/60 flex w-fit items-center gap-2 rounded-2xl px-3 py-2 text-xs">
-                <span className="flex gap-1" aria-hidden>
-                  {[0, 150, 300].map((delay) => (
-                    <span key={delay} className="bg-brass size-1.5 rounded-full motion-safe:animate-bounce" style={{ animationDelay: `${delay}ms` }} />
-                  ))}
-                </span>
-                {name} réfléchit…
-              </p>
-            )}
-          </div>
-        ) : null}
-        {chat.error ? <p className="mt-3 text-sm text-red-700" role="alert">{chat.error}</p> : null}
-        <div ref={endRef} />
+                  <button
+                    type="button"
+                    onClick={() => submit(prompt)}
+                    className="focus-visible:ring-brass text-muted-foreground flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3 py-1 text-xs transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none [@media(hover:hover)]:hover:border-brass/40 [@media(hover:hover)]:hover:text-ink"
+                  >
+                    <CornerDownRight className="text-brass size-3.5 shrink-0" aria-hidden />
+                    {prompt}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {chat.live ? (
+            <div className="mt-2 space-y-2" aria-live="polite">
+              {chat.live.tools.map((label, index) => (
+                <p key={index} className="text-muted-foreground border-brass/25 bg-brass/5 flex w-fit items-center gap-2 rounded-full border px-3 py-1 text-xs motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200"><Wrench className="text-brass size-3.5" aria-hidden /> {label}</p>
+              ))}
+              {chat.live.text ? (
+                <div className="bg-muted/60 mr-6 rounded-lg px-3 py-2 text-sm leading-5 break-words"><EricMarkdown text={chat.live.text} /></div>
+              ) : (
+                <p className="text-muted-foreground bg-muted/60 flex w-fit items-center gap-2 rounded-2xl px-3 py-2 text-xs">
+                  <span className="flex gap-1" aria-hidden>
+                    {[0, 150, 300].map((delay) => (
+                      <span key={delay} className="bg-brass size-1.5 rounded-full motion-safe:animate-bounce" style={{ animationDelay: `${delay}ms` }} />
+                    ))}
+                  </span>
+                  {name} réfléchit…
+                </p>
+              )}
+            </div>
+          ) : null}
+          {chat.error ? <p className="mt-3 text-sm text-red-700" role="alert">{chat.error}</p> : null}
+          <div ref={endRef} />
+        </div>
       </div>
 
-      <div className="relative mx-auto w-full max-w-3xl shrink-0 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+      <div className={cn("relative mx-auto w-full max-w-3xl shrink-0 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]", sideOffset)}>
         {atBottom ? null : (
           <Button
             type="button"
