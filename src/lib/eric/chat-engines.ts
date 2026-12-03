@@ -2,42 +2,12 @@ import "server-only";
 
 import { ApiError, FunctionCallingConfigMode, GoogleGenAI, type Content, type FunctionDeclaration, type Part } from "@google/genai";
 import { ERIC_CHAT_FALLBACK_MODEL } from "@/lib/eric/config";
+import { parseSerializedToolCalls } from "@/lib/eric/tool-call-parser";
 
 /** Written chat history as stored (admin/eric turns, tool results replayed as data). */
 export type ChatTurn = { role: "user" | "assistant"; text: string };
 export type ToolCall = { id: string; name: string; args: Record<string, unknown> };
 export type StepResult = { calls: ToolCall[]; inputTokens: number; outputTokens: number };
-
-/** Parse tool calls emitted as visible XML-like text by models that ignore OpenRouter native tool_calls. */
-export function parseSerializedToolCalls(text: string, allowedNames: readonly string[]) {
-  const calls: ToolCall[] = [];
-  const cleanedText = text.replace(/<tool_call\b[^>]*>([\s\S]*?)<\/tool_call>/gi, (whole, body: string) => {
-    const jsonMatch = body.trim().match(/^\{[\s\S]*\}$/);
-    if (jsonMatch) {
-      try {
-        const parsed = JSON.parse(jsonMatch[0]) as { name?: unknown; arguments?: unknown; args?: unknown };
-        if (typeof parsed.name === "string" && allowedNames.includes(parsed.name)) {
-          const args = parsed.arguments ?? parsed.args ?? {};
-          calls.push({ id: "text-call-" + calls.length, name: parsed.name, args: args && typeof args === "object" && !Array.isArray(args) ? args as Record<string, unknown> : {} });
-          return "";
-        }
-      } catch { /* fall through to the tagged format */ }
-    }
-    const name = body.match(/<function\s*=\s*([^>\s]+)\s*>/i)?.[1];
-    if (!name || !allowedNames.includes(name)) return whole;
-    const args: Record<string, unknown> = {};
-    const parameterPattern = /<parameter\s*=\s*([^>\s]+)\s*>([\s\S]*?)<\/parameter\s*>/gi;
-    for (const match of body.matchAll(parameterPattern)) {
-      const key = match[1];
-      const value = match[2].trim();
-      if (!key) continue;
-      try { args[key] = JSON.parse(value); } catch { args[key] = value; }
-    }
-    calls.push({ id: "text-call-" + calls.length, name, args });
-    return "";
-  });
-  return { calls, text: cleanedText.replace(/\n{3,}/g, "\n\n").trim() };
-}
 
 /** One provider behind the chat loop: stream a step (text through onText), then feed back the tool results. */
 export type ChatEngine = {
