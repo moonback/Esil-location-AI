@@ -66,6 +66,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <style dangerouslySetInnerHTML={{ __html: themeCss(settings.theme) }} />
       </head>
       <body className="flex min-h-full flex-col">
+        <WebVitalsReporter />
         {children}
         {/* A single root-level instance survives client-side navigation between admin and public pages. */}
         {eric?.enabled ? <EricButton
