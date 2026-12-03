@@ -25,7 +25,7 @@ export async function getWebVitalsSummary() {
     .order("created_at", { ascending: false })
     .limit(5_000);
 
-  if (error) return { available: false, sampleCount: 0, metrics: [] as WebVitalSummary[], pages: [] as { pathname: string; samples: number; lcpP75: number | null }[] };
+  if (error) return { available: false, sampleCount: 0, metrics: [] as WebVitalSummary[], pages: [] as { pathname: string; samples: number; lcpP75: number | null; mobileLcpP75: number | null; mobileSamples: number }[] };
 
   const rows = data ?? [];
   const metrics = names.map((name) => {
