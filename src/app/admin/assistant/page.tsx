@@ -34,6 +34,7 @@ function Stat({ icon: Icon, label, value, hint, tone, children }: { icon: Lucide
 export default async function AdminEricPage({ searchParams }: PageProps<"/admin/assistant">) {
   const requested = (await searchParams).onglet;
   if (typeof requested === "string" && MOVED_TABS[requested]) redirect(MOVED_TABS[requested]);
+  const activeTab = requested === "actions" ? "actions" : "sessions";
   const db = await createClient();
   const [settings, { data: sessions }, { data: month }] = await Promise.all([
     getEricSettings(db),
@@ -84,7 +85,7 @@ export default async function AdminEricPage({ searchParams }: PageProps<"/admin/
       </div>
 
       <div className="mt-8">
-        <ActivityTab name={settings.assistant_name} sessions={sessions ?? []} actionRequests={actionRequests ?? []} db={db} />
+        <ActivityTab name={settings.assistant_name} sessions={sessions ?? []} actionRequests={actionRequests ?? []} db={db} activeTab={activeTab} />
       </div>
     </>
   );
@@ -92,43 +93,75 @@ export default async function AdminEricPage({ searchParams }: PageProps<"/admin/
 
 type Db = Awaited<ReturnType<typeof createClient>>;
 
-async function ActivityTab({ name, sessions, actionRequests, db }: {
+async function ActivityTab({ name, sessions, actionRequests, db, activeTab }: {
   name: string;
   sessions: { id: string; admin_id: string; mode: string; page_path: string; started_at: string; duration_seconds: number | null; tools_used: string[]; estimated_cost_eur: number | string | null; end_reason: string | null }[];
   actionRequests: Parameters<typeof EricActionQueue>[0]["initialItems"];
   db: Db;
+  activeTab: "sessions" | "actions";
 }) {
-  const adminIds = [...new Set(sessions.map((session) => session.admin_id))];
+  const tabs = [
+    { id: "sessions" as const, label: "Dernières sessions", count: sessions.length },
+    { id: "actions" as const, label: "Actions à valider", count: actionRequests.filter((item) => item.status === "pending").length },
+  ];
+
+  const adminIds = activeTab === "sessions" ? [...new Set(sessions.map((session) => session.admin_id))] : [];
   const { data: admins } = adminIds.length
     ? await db.from("profiles").select("id, first_name, last_name, email").in("id", adminIds)
     : { data: [] };
   const adminName = new Map((admins ?? []).map((admin) => [admin.id, [admin.first_name, admin.last_name].filter(Boolean).join(" ") || admin.email]));
 
   return (
-    <div className="grid gap-6 2xl:grid-cols-[minmax(0,1fr)_26rem]">
-      <Panel title="Dernières sessions" description="Les 30 dernières sessions, vocales et écrites. Aucun audio ni transcription vocale n'est conservé ; les conversations écrites et toutes les actions le sont (ouvrez une session pour les voir)." className="2xl:order-1">
-        <DataTable head={["Date", "Mode", "Administrateur", "Page", "Durée", "Outils", "Coût estimé", "Fin"]} empty={sessions.length ? undefined : "Aucune session pour l'instant."}>
-          {sessions.map((session) => {
-            const seconds = session.duration_seconds;
-            return (
-              <tr key={session.id}>
-                <td className="whitespace-nowrap"><Link href={`/admin/assistant/${session.id}`} className="underline-offset-2 hover:underline">{new Date(session.started_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</Link></td>
-                <td>{session.mode === "text" ? "Écrit" : "Vocal"}</td>
-                <td>{adminName.get(session.admin_id) ?? "—"}</td>
-                <td className="text-muted-foreground max-w-48 truncate font-mono text-xs">{session.page_path}</td>
-                <td className="tabular-nums">{session.mode === "text" ? "—" : seconds === null ? <span className="text-muted-foreground">en cours</span> : `${Math.floor(seconds / 60)} min ${seconds % 60} s`}</td>
-                <td className="text-xs">{session.tools_used.filter(isEricToolName).map((tool) => ERIC_TOOLS[tool].label).join(", ") || "—"}</td>
-                <td className="tabular-nums">{session.estimated_cost_eur === null ? "—" : `${Number(session.estimated_cost_eur).toFixed(2)} €`}</td>
-                <td className="text-muted-foreground">{session.end_reason ? END_REASON[session.end_reason] ?? session.end_reason : "—"}</td>
-              </tr>
-            );
-          })}
-        </DataTable>
-        <p className="text-muted-foreground mt-3 text-xs">Une session non clôturée (onglet fermé brutalement) est comptée à sa durée maximale dans le budget.</p>
-      </Panel>
-      <Panel title="Actions à valider" description={`${name} prépare, vous validez. Expiration après 15 minutes ; le stock est revérifié à la confirmation.`} className="2xl:order-2">
-        <EricActionQueue initialItems={actionRequests} />
-      </Panel>
+    <div>
+      <nav aria-label="Sections de l'assistant" className="mb-6 flex gap-1 overflow-x-auto border-b border-[#e9e4da]">
+        {tabs.map((tab) => (
+          <Link
+            key={tab.id}
+            href={tab.id === "sessions" ? "/admin/assistant" : "/admin/assistant?onglet=actions"}
+            scroll={false}
+            aria-current={activeTab === tab.id ? "page" : undefined}
+            className={cn(
+              "-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium whitespace-nowrap transition-colors",
+              activeTab === tab.id
+                ? "border-brass text-[#201e19]"
+                : "text-muted-foreground border-transparent hover:text-[#201e19]",
+            )}
+          >
+            {tab.label}
+            <span className={cn(
+              "rounded-full px-2 py-0.5 text-[0.68rem] tabular-nums",
+              activeTab === tab.id ? "bg-brass/10 text-[#6f5728]" : "bg-[#efebe3] text-[#817a6e]",
+            )}>{tab.count}</span>
+          </Link>
+        ))}
+      </nav>
+
+      {activeTab === "sessions" ? (
+        <Panel title="Dernières sessions" description="Les 30 dernières sessions, vocales et écrites. Aucun audio ni transcription vocale n'est conservé ; les conversations écrites et toutes les actions le sont (ouvrez une session pour les voir).">
+          <DataTable head={["Date", "Mode", "Administrateur", "Page", "Durée", "Outils", "Coût estimé", "Fin"]} empty={sessions.length ? undefined : "Aucune session pour l'instant."}>
+            {sessions.map((session) => {
+              const seconds = session.duration_seconds;
+              return (
+                <tr key={session.id}>
+                  <td className="whitespace-nowrap"><Link href={\`/admin/assistant/\${session.id}\`} className="underline-offset-2 hover:underline">{new Date(session.started_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</Link></td>
+                  <td>{session.mode === "text" ? "Écrit" : "Vocal"}</td>
+                  <td>{adminName.get(session.admin_id) ?? "—"}</td>
+                  <td className="text-muted-foreground max-w-48 truncate font-mono text-xs">{session.page_path}</td>
+                  <td className="tabular-nums">{session.mode === "text" ? "—" : seconds === null ? <span className="text-muted-foreground">en cours</span> : \`\${Math.floor(seconds / 60)} min \${seconds % 60} s\`}</td>
+                  <td className="text-xs">{session.tools_used.filter(isEricToolName).map((tool) => ERIC_TOOLS[tool].label).join(", ") || "—"}</td>
+                  <td className="tabular-nums">{session.estimated_cost_eur === null ? "—" : \`\${Number(session.estimated_cost_eur).toFixed(2)} €\`}</td>
+                  <td className="text-muted-foreground">{session.end_reason ? END_REASON[session.end_reason] ?? session.end_reason : "—"}</td>
+                </tr>
+              );
+            })}
+          </DataTable>
+          <p className="text-muted-foreground mt-3 text-xs">Une session non clôturée (onglet fermé brutalement) est comptée à sa durée maximale dans le budget.</p>
+        </Panel>
+      ) : (
+        <Panel title="Actions à valider" description={\`\${name} prépare, vous validez. Expiration après 15 minutes ; le stock est revérifié à la confirmation.\`}>
+          <EricActionQueue initialItems={actionRequests} />
+        </Panel>
+      )}
     </div>
   );
 }
