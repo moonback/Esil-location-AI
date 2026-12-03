@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { FALLBACK_FOOTER, FALLBACK_MAIN, floatingContactSchema, footerMenuSchema, mainMenuSchema } from "@/lib/cms/menu";
+import { FALLBACK_FOOTER, FALLBACK_MAIN, floatingContactSchema, footerMenuSchema, mainMenuSchema, type MainItem } from "@/lib/cms/menu";
 import type { CmsImage } from "@/lib/cms/schema";
 import { createClient } from "@/lib/supabase/server";
 import { getCategoryTree, getProductsByIds } from "./catalog";
@@ -14,6 +14,8 @@ export type NavItem = {
   columns: { title: string; links: NavLink[] }[];
   featured: { id: string; name: string; href: string; imageUrl: string | null; dailyPriceCents: number }[];
   promo: { image: CmsImage; label: string; href: string } | null;
+  layout: MainItem["layout"];
+  intro: string;
 };
 
 export const categoryHref = (slug: string) => `/catalogue?categorie=${slug}`;
@@ -48,6 +50,8 @@ export const getNavigation = cache(async () => {
       return p ? [{ id: p.id, name: p.name, href: `/produits/${p.slug}`, imageUrl: p.product_images[0]?.url ?? null, dailyPriceCents: p.daily_price_cents }] : [];
     }),
     promo: item.promo,
+    layout: "showcase" as MainItem["layout"],
+    intro: "Tout le matériel pour vos soirées, livré et installé.",
   }));
 
   return { main: items, footer };

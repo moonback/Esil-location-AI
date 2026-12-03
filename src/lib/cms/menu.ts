@@ -26,7 +26,15 @@ export const mainItemSchema = z.object({
     .default([]),
   featured_product_ids: z.array(z.uuid()).max(4, "4 produits mis en avant maximum.").default([]),
   promo: z.object({ image: imageSchema, label: z.string().trim().max(60).default(""), href: optionalHref }).nullable().default(null),
+  layout: z.enum(["classic", "editorial", "showcase", "compact"]).default("classic"),
+  intro: z.string().trim().max(160, "160 caractères maximum.").default(""),
 });
+export const MENU_LAYOUTS: { value: MainItem["layout"]; label: string; hint: string }[] = [
+  { value: "classic", label: "Classique", hint: "Colonnes de liens, produits et visuel à droite, pleine largeur." },
+  { value: "editorial", label: "Éditorial", hint: "Grand visuel de saison à gauche, introduction et liens à droite." },
+  { value: "showcase", label: "Vitrine produits", hint: "Liens en colonne latérale, produits mis en avant en grand." },
+  { value: "compact", label: "Compact", hint: "Petit panneau sous l'entrée, liens uniquement." },
+];
 export type MainItem = z.infer<typeof mainItemSchema>;
 export const mainMenuSchema = z.array(mainItemSchema).max(8, "8 entrées maximum dans le menu principal.");
 
@@ -45,7 +53,7 @@ export const FALLBACK_MAIN: MainItem[] = [
   { href: "/categories", label: "Catégories" },
   { href: "/#a-propos", label: "À propos" },
   { href: "/contact", label: "Contact" },
-].map((l, i) => ({ ...l, id: String(i), columns: [], featured_product_ids: [], promo: null }));
+].map((l, i) => ({ ...l, id: String(i), columns: [], featured_product_ids: [], promo: null, layout: "classic" as const, intro: "" }));
 
 export const FALLBACK_FOOTER: FooterColumn[] = [
   { id: "navigation", title: "Navigation", links: [{ label: "Accueil", href: "/" }, { label: "Catalogue", href: "/catalogue" }, { label: "Contact", href: "/contact" }] },

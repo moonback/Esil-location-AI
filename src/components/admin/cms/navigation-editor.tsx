@@ -9,7 +9,7 @@ import { saveCatalogFilters, saveFloatingContact, saveMenu } from "@/app/actions
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { FloatingContact, FooterColumn, MainItem } from "@/lib/cms/menu";
-import { DAY_LABELS } from "@/lib/cms/menu";
+import { DAY_LABELS, MENU_LAYOUTS } from "@/lib/cms/menu";
 import type { ActionResult } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 import { MediaPicker, type MediaItem } from "./media-picker";
@@ -57,6 +57,22 @@ function Sortable<T>({ items, onChange, render, label }: { items: T[]; onChange:
         </li>
       ))}
     </ol>
+  );
+}
+
+/** Thumbnail of each mega-menu layout: grey bars = links, brass = products, dark = seasonal visual. */
+function LayoutSketch({ layout }: { layout: MainItem["layout"] }) {
+  const bar = <span className="bg-muted-foreground/25 block h-1 rounded-full" />;
+  const links = <span className="space-y-1">{bar}{bar}{bar}</span>;
+  const card = <span className="bg-brass/40 block rounded-sm" />;
+  const visual = <span className="bg-ink/70 block rounded-sm" />;
+  return (
+    <span aria-hidden className="bg-linen/60 block h-14 rounded border p-1.5">
+      {layout === "classic" && <span className="grid h-full grid-cols-[1fr_1fr_1.6fr] gap-1.5">{links}{links}<span className="grid grid-cols-2 gap-1">{card}{visual}</span></span>}
+      {layout === "editorial" && <span className="grid h-full grid-cols-[1fr_1.5fr] gap-1.5">{visual}<span className="grid grid-cols-2 gap-1.5">{links}{links}</span></span>}
+      {layout === "showcase" && <span className="grid h-full grid-cols-[0.6fr_2fr] gap-1.5">{links}<span className="grid grid-cols-4 gap-1">{card}{card}{card}{card}</span></span>}
+      {layout === "compact" && <span className="grid h-3/4 w-1/2 grid-cols-2 gap-1.5 rounded-sm border bg-white p-1">{links}{links}</span>}
+    </span>
   );
 }
 
@@ -126,7 +142,7 @@ export function MainMenuEditor({ initial, opts }: { initial: MainItem[]; opts: N
           <details className="group">
             <summary className="flex cursor-pointer list-none items-center gap-2 py-1.5 font-medium">
               {item.label || "Nouvelle entrée"}
-              <span className="text-muted-foreground text-xs font-normal">{item.columns.length ? `· méga menu, ${item.columns.length} colonne(s)` : item.href}</span>
+              <span className="text-muted-foreground text-xs font-normal">{item.columns.length ? `· méga menu ${MENU_LAYOUTS.find((l) => l.value === item.layout)?.label.toLowerCase()}, ${item.columns.length} colonne(s)` : item.href}</span>
               {Object.keys(errors).some((k) => k.startsWith(`${i}.`)) && <span className="text-destructive text-xs">· à corriger</span>}
             </summary>
             <div className="mt-3 space-y-5 border-t pt-4">
@@ -160,6 +176,30 @@ export function MainMenuEditor({ initial, opts }: { initial: MainItem[]; opts: N
                 {item.columns.length < 4 && <Button type="button" variant="outline" size="sm" onClick={() => set(i, { columns: [...item.columns, { title: "", category: "", links: [] }] })}><Plus /> Ajouter une colonne</Button>}
                 <Err errors={errors} path={`${i}.columns`} />
               </fieldset>
+
+              {item.columns.length > 0 && (
+                <fieldset className="space-y-2">
+                  <legend className="text-sm font-semibold">Présentation du panneau</legend>
+                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                    {MENU_LAYOUTS.map((l) => (
+                      <label key={l.value} className="hover:border-brass/60 has-[:checked]:border-brass has-[:checked]:bg-brass/5 has-[:focus-visible]:ring-brass/40 flex cursor-pointer flex-col gap-2 rounded-md border bg-white p-3 text-sm transition-colors has-[:focus-visible]:ring-2">
+                        <span className="flex items-center gap-2 font-medium">
+                          <input type="radio" name={`layout-${item.id}`} className="size-4 accent-[var(--brass)]" checked={item.layout === l.value} onChange={() => set(i, { layout: l.value })} />
+                          {l.label}
+                        </span>
+                        <LayoutSketch layout={l.value} />
+                        <span className="text-muted-foreground text-xs">{l.hint}</span>
+                      </label>
+                    ))}
+                  </div>
+                  {item.layout === "compact" && (item.featured_product_ids.length > 0 || item.promo) && <p className="text-muted-foreground text-xs">La présentation compacte n’affiche ni les produits ni le visuel ; ils restent enregistrés pour les autres présentations.</p>}
+                  <label className="block space-y-1 pt-2 text-sm">
+                    Texte d’introduction <span className="text-muted-foreground">(facultatif)</span>
+                    <Input value={item.intro} maxLength={160} placeholder="Tout le mobilier pour vos réceptions, livré et installé." onChange={(e) => set(i, { intro: e.target.value })} />
+                    <Err errors={errors} path={`${i}.intro`} />
+                  </label>
+                </fieldset>
+              )}
 
               {item.columns.length > 0 && (
                 <div className="grid gap-5 lg:grid-cols-2">
@@ -201,7 +241,7 @@ export function MainMenuEditor({ initial, opts }: { initial: MainItem[]; opts: N
         )}
       />
       <div className="flex flex-wrap items-center gap-2">
-        {items.length < 8 && <Button type="button" variant="outline" onClick={() => setItems([...items, { id: newId(), label: "", href: "", columns: [], featured_product_ids: [], promo: null }])}><Plus /> Ajouter une entrée</Button>}
+        {items.length < 8 && <Button type="button" variant="outline" onClick={() => setItems([...items, { id: newId(), label: "", href: "", columns: [], featured_product_ids: [], promo: null, layout: "classic", intro: "" }])}><Plus /> Ajouter une entrée</Button>}
         <Button type="button" disabled={pending} onClick={run}>{pending ? "Publication…" : "Publier le menu principal"}</Button>
         <p className="text-muted-foreground text-xs">Les changements sont visibles immédiatement sur le site.</p>
       </div>
