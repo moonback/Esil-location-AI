@@ -2,9 +2,12 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowUp, Loader2, Plus, Wrench } from "lucide-react";
+import { ArrowUp, History, Loader2, Plus, Trash2, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import { deleteVisitorChat, readVisitorChats, saveVisitorChat, type VisitorChat } from "@/components/eric/visitor-chats";
+import { cn } from "@/lib/utils";
 import { EricMarkdown } from "@/components/eric/eric-markdown";
 import { EricMessageList } from "@/components/eric/eric-message-list";
 import { useEricChat } from "@/components/eric/use-eric-chat";
@@ -14,16 +17,89 @@ import { useProductMention } from "@/components/eric/use-product-mention";
 // The emblem comes from the server page: logo.tsx imports server-only settings.
 export function PublicAssistant({ name, emblem, greeting, suggestions }: { name: string; emblem: ReactNode; greeting: string; suggestions: string[] }) {
   const chat = useEricChat(true);
+  const { restore } = chat;
   const [draft, setDraft] = useState("");
+  const [chatId, setChatId] = useState(() => crypto.randomUUID());
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [chats, setChats] = useState<VisitorChat[]>([]);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const mention = useProductMention(draft, setDraft, inputRef);
   const started = chat.messages.length > 0 || chat.live !== null;
 
   useEffect(() => {
     if (started) endRef.current?.scrollIntoView({ block: "end" });
   }, [started, chat.messages, chat.live]);
 
-  const mention = useProductMention(draft, setDraft, inputRef);
+  // Coming back (e.g. from a product page) within 30 minutes resumes the last conversation.
+  useEffect(() => {
+    const latest = readVisitorChats()[0];
+    if (!latest || Date.now() - Date.parse(latest.updatedAt) > 30 * 60_000) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only readable after mount.
+    setChatId(latest.id);
+    restore(latest.messages);
+  }, [restore]);
+
+  // Saved once each answer is complete (not on every streamed chunk).
+  useEffect(() => {
+    if (!chat.sending && chat.messages.length) saveVisitorChat(chatId, chat.messages);
+  }, [chat.sending, chat.messages, chatId]);
+
+  const startNew = () => {
+    chat.newChat();
+    setChatId(crypto.randomUUID());
+    setDraft("");
+    mention.reset();
+    inputRef.current?.focus();
+  };
+
+  const showHistory = () => {
+    setChats(readVisitorChats());
+    setHistoryOpen(true);
+  };
+
+  const history = (
+    <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
+      <SheetContent side="left" className="w-full gap-0 p-0 sm:max-w-sm">
+        <div className="border-b px-5 py-4 pr-12">
+          <SheetTitle className="text-lg">Vos conversations</SheetTitle>
+          <SheetDescription className="text-xs">Gardées uniquement dans ce navigateur.</SheetDescription>
+        </div>
+        {chats.length ? (
+          <ul className="flex-1 divide-y overflow-y-auto">
+            {chats.map((saved) => (
+              <li key={saved.id} className={cn("group flex items-center gap-1 pr-2", saved.id === chatId && "bg-muted/60")}>
+                <button
+                  type="button"
+                  className="focus-visible:ring-brass min-w-0 flex-1 px-5 py-3 text-left focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+                  onClick={() => { setChatId(saved.id); restore(saved.messages); setHistoryOpen(false); }}
+                  aria-current={saved.id === chatId ? "true" : undefined}
+                >
+                  <span className="block truncate text-sm font-medium">{saved.title}</span>
+                  <span className="text-muted-foreground block text-xs">{new Date(saved.updatedAt).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })}</span>
+                </button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="text-muted-foreground shrink-0"
+                  aria-label={`Supprimer « ${saved.title} »`}
+                  onClick={() => {
+                    setChats(deleteVisitorChat(saved.id));
+                    if (saved.id === chatId) startNew();
+                  }}
+                >
+                  <Trash2 aria-hidden />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-muted-foreground px-5 py-6 text-sm">Aucune conversation pour le moment.</p>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
 
   const submit = (text = draft) => {
     if (chat.sending || !text.trim()) return;
@@ -69,14 +145,16 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
 
   const notice = (
     <p className="text-muted-foreground mt-3 text-center text-xs">
-      {name} peut se tromper : vérifiez les informations importantes. Les conversations ne sont pas enregistrées. Pour un prix définitif, faites une{" "}
+      {name} peut se tromper : vérifiez les informations importantes. Vos conversations restent dans ce navigateur. Pour un prix définitif, faites une{" "}
       <Link href="/demande-de-devis" className="hover:text-ink underline underline-offset-2">demande de devis</Link>.
     </p>
   );
 
   if (!started) {
     return (
-      <section className="mx-auto flex min-h-[calc(100dvh-4.5rem)] max-w-3xl flex-col justify-center px-4 py-12 sm:px-6">
+      <section className="relative mx-auto flex min-h-[calc(100dvh-4.5rem)] max-w-3xl flex-col justify-center px-4 py-12 sm:px-6">
+        <Button type="button" variant="ghost" size="sm" className="absolute top-4 left-2 sm:left-4" onClick={showHistory}><History aria-hidden /> Historique</Button>
+        {history}
         <h1 className="flex items-center justify-center gap-3 text-center text-3xl tracking-tight sm:text-4xl">
           <span className="size-9 shrink-0 sm:size-11 [&>svg]:size-full">{emblem}</span>
           {greeting}
@@ -107,7 +185,9 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
       <div className="flex items-center gap-3 border-b py-3">
         <span className="size-7 shrink-0 [&>svg]:size-full">{emblem}</span>
         <h1 className="flex-1 text-lg">{name} <span className="text-muted-foreground font-sans text-sm">· Assistant</span></h1>
-        <Button type="button" variant="ghost" size="sm" onClick={() => { chat.newChat(); setDraft(""); }} disabled={chat.sending}><Plus aria-hidden /> Nouvelle conversation</Button>
+        <Button type="button" variant="ghost" size="sm" onClick={showHistory}><History aria-hidden /> <span className="hidden sm:inline">Historique</span></Button>
+        <Button type="button" variant="ghost" size="sm" onClick={startNew} disabled={chat.sending}><Plus aria-hidden /> <span className="hidden sm:inline">Nouvelle conversation</span></Button>
+        {history}
       </div>
 
       <div className="flex-1 py-6">

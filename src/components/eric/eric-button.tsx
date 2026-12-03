@@ -82,7 +82,7 @@ export function EricButton({ showOnSite = false, name = "Eric", staff = false }:
     // Escape only minimises: the call keeps running while the admin browses.
     const onKey = (event: KeyboardEvent) => {
       // Escape belongs to the authorisation dialog while it is open.
-      if (event.key === "Escape" && !document.querySelector("[data-slot=dialog-content]")) setOpen(false);
+      if (event.key === "Escape" && !document.querySelector("[data-slot=dialog-content], [data-slot=sheet-content]")) setOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

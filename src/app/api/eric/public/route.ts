@@ -69,7 +69,8 @@ export async function POST(request: Request) {
       let failed = false;
       let navigateTo: string | null = null;
       try {
-        for (let step = 0; step < 4; step++) {
+        // Same bound as the admin chat: 4 steps often ended in tool calls with no answer.
+        for (let step = 0; step < 6; step++) {
           const result = await chat.step((text) => {
             reply += text;
             emit({ type: "delta", text });

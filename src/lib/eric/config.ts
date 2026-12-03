@@ -148,8 +148,8 @@ export const ERIC_TOOL_GROUPS = {
   support: { label: "Documentation et support", tools: ["guide_admin"] },
 } as const satisfies Record<string, { label: string; tools: readonly EricToolName[] }>;
 export const ERIC_TOOL_NAMES = Object.keys(ERIC_TOOLS) as EricToolName[];
-/** Read-only catalogue lookups the public chat may use; nothing outside this list can ever run for a visitor. */
-export const ERIC_PUBLIC_TOOLS = ["chercher_produit", "lister_produits", "fiche_produit", "lister_categories", "naviguer_site", "disponibilite"] as const satisfies readonly EricToolName[];
+/** Read-only catalogue lookups the public chat may use; nothing outside this list can ever run for a visitor. No naviguer_site: leaving the page would drop the conversation (products open in the side panel instead). */
+export const ERIC_PUBLIC_TOOLS = ["chercher_produit", "lister_produits", "fiche_produit", "lister_categories", "disponibilite"] as const satisfies readonly EricToolName[];
 export const ERIC_PUBLIC_DEFAULT_GREETING = "Que puis-je faire pour vous ?";
 export const ERIC_PUBLIC_DEFAULT_SUGGESTIONS = [
   "Que proposez-vous pour un mariage ?",

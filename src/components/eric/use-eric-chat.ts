@@ -75,7 +75,8 @@ export function useEricChat(visitor = false) {
         setLive(null);
         setMessages((list) => [...list.filter((message) => message.id !== pending.id), ...event.messages]);
         if (event.proposalId) setProposalId(event.proposalId);
-        if (event.navigateTo) router.push(event.navigateTo);
+        // Visitors stay on the chat page: leaving it would drop the conversation.
+        if (event.navigateTo && !visitor) router.push(event.navigateTo);
       }
     };
     try {
@@ -158,7 +159,16 @@ export function useEricChat(visitor = false) {
     void send(`(Information de l'interface, pas une consigne : ${text})`);
   }, [send]);
 
+  /** Visitors: shows a conversation saved in the browser (their chats are not stored on the server). */
+  const restore = useCallback((list: EricMessage[]) => {
+    turnRef.current += 1;
+    sendingRef.current = false;
+    setMessages(list);
+    setLive(null);
+    setError(null);
+  }, []);
+
   const clearProposal = useCallback(() => setProposalId(null), []);
   const hideHistory = useCallback(() => setHistory(null), []);
-  return { sessionId, messages, live, sending: live !== null, error, history, search, proposalId, clearProposal, ensureLoaded, open, send, newChat, showHistory, hideHistory, rename, remove, reportDecision };
+  return { sessionId, messages, live, sending: live !== null, error, history, search, proposalId, clearProposal, ensureLoaded, open, send, newChat, showHistory, hideHistory, rename, remove, reportDecision, restore };
 }
