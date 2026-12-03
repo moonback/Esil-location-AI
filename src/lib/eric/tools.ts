@@ -22,7 +22,8 @@ const argsSchemas = {
   lister_categories: z.object({}),
   naviguer_site: z.object({ destination: z.enum(["accueil","catalogue","categories","categorie","contact","produit"]), slug: z.string().trim().min(1).max(160).optional() }),
   naviguer_backoffice: z.object({ section: z.enum(Object.keys(ERIC_ADMIN_PAGES) as [EricAdminPage, ...EricAdminPage[]]), reference: z.string().trim().min(1).max(160).optional() }),
-  disponibilite: z.object({ slug: z.string().trim().min(1).max(160), debut: isoDate, fin: isoDate }),
+  disponibilite: z.object({ slug: z.string().trim().min(1).max(160), debut: isoDate, fin: isoDate, quantite: z.coerce.number().int().min(1).max(10_000).default(1) }),
+  infos_pratiques: z.object({ sujet: z.string().trim().max(120).optional() }),
   ajouter_au_panier: z.object({ slug: z.string().trim().min(1).max(160), quantite: z.coerce.number().int().min(1).max(1000).default(1) }),
   resume_tableau_de_bord: z.object({}),
   guide_admin: z.object({ sujet: z.string().trim().max(120).optional() }),
@@ -194,6 +195,29 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
       if (error || !data) return { erreur: `Référence « ${ref} » introuvable dans ${section}.` };
       const detailBase = section === "blog" ? ERIC_ADMIN_PAGES.pages : base;
       return { section, reference: ref, navigateTo: `${detailBase}/${data.id}`, message: `Ouverture de la fiche ${ref}.` };
+    }
+    case "infos_pratiques": {
+      const terms = args.sujet ? searchTerms(args.sujet) : [];
+      // Explicit columns only: siret, VAT number and the admin notification address never reach the model.
+      const [{ data: company }, { data: faq, error: faqError }] = await Promise.all([
+        db.from("company_settings").select("company_name,city,phone,email,delivery_fee_cents,rental_terms,quote_validity_days").eq("id", 1).maybeSingle(),
+        db.from("faq_items").select("theme,question,answer").eq("is_active", true).order("theme").order("sort_order").limit(200),
+      ]);
+      if (!company && faqError) return { erreur: "Informations pratiques indisponibles pour le moment." };
+      const items = faq ?? [];
+      const answers = terms.length ? rankByTerms(items, terms, (item) => ({ name: item.question, text: `${item.theme} ${item.answer}` })).slice(0, 5) : [];
+      const paragraphs = (company?.rental_terms ?? "").split(/\n\s*\n/).map((paragraph) => paragraph.trim()).filter(Boolean);
+      const clauses = terms.length ? rankByTerms(paragraphs, terms, (paragraph) => ({ name: "", text: paragraph })).slice(0, 3) : [];
+      return {
+        entreprise: { nom: company?.company_name ?? null, ville: company?.city ?? null, telephone: company?.phone ?? null, email: company?.email ?? null },
+        // 0 is the column default, not a promise of free delivery.
+        livraison: { modes: "livraison ou retrait sur place, au choix dans le panier", frais: company?.delivery_fee_cents ? `${euros(company.delivery_fee_cents)} de base, ajustés dans le devis selon le lieu` : "précisés dans le devis selon le lieu" },
+        validiteDuDevisEnJours: company?.quote_validity_days ?? null,
+        ...(answers.length ? { faq: answers.map((item) => ({ question: item.question, reponse: plainText(item.answer).slice(0, 800) })) } : { questionsTraiteesDansLaFaq: items.slice(0, 25).map((item) => item.question) }),
+        ...(clauses.length ? { extraitsConditionsGenerales: clauses.map((paragraph) => paragraph.slice(0, 700)) } : {}),
+        liens: { faq: "/faq", conditionsGenerales: "/conditions-generales", contact: "/contact", demandeDeDevis: "/demande-de-devis" },
+        consigne: "Ne cite que ces informations. Si la réponse n'y figure pas, dis-le et oriente vers la demande de devis ou /contact.",
+      };
     }
     case "ajouter_au_panier": {
       const { slug, quantite } = parsed.data as z.infer<typeof argsSchemas.ajouter_au_panier>;

@@ -6,6 +6,7 @@ import { ERIC_PUBLIC_TOOLS, ERIC_QUESTION_TOOL, ERIC_TOOLS, ericQuestionSchema, 
 import { ericPublicPromptVersion, logEricPublicEvents, type EricPublicEvent } from "@/lib/eric/analytics";
 import { buildEricPublicInstructions, getEricSettings } from "@/lib/eric/server";
 import { runEricTool } from "@/lib/eric/tools";
+import { visitorToolOutput } from "@/lib/eric/public-output";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -52,7 +53,8 @@ export async function POST(request: Request) {
   if (!parsed.success) return deny(400, parsed.error.issues[0]?.message ?? "Message invalide.");
   // The hard-coded allowlist always wins over stored settings. Cart addition is a narrowly scoped public action and must remain available even for settings rows created before migration 050.
   const enabledTools: readonly string[] = settings.public_allowed_tools ?? ERIC_PUBLIC_TOOLS;
-  const tools: EricToolName[] = ERIC_PUBLIC_TOOLS.filter((name) => enabledTools.includes(name) || name === "ajouter_au_panier");
+  // infos_pratiques only reads public pages (FAQ, terms, contact): always on, like the cart, since stored allowlists predate it.
+  const tools: EricToolName[] = ERIC_PUBLIC_TOOLS.filter((name) => enabledTools.includes(name) || name === "ajouter_au_panier" || name === "infos_pratiques");
   // Consecutive same-role turns (a failed send leaves an unanswered message) are merged, as in the admin chat.
   const history: ChatTurn[] = [];
   for (const turn of parsed.data.history) {
@@ -121,7 +123,7 @@ export async function POST(request: Request) {
             // Keep the cart payload out of the model context: stock and internal product IDs are client state, not answer content.
             const { cartItem, ...modelOutput } = output;
             if (cartItem && typeof cartItem === "object" && "productId" in cartItem) cartItems.push(cartItem as (typeof cartItems)[number]);
-            outputs.push({ call, output: modelOutput });
+            outputs.push({ call, output: name ? visitorToolOutput(name, call.args, modelOutput) : modelOutput });
           }
           chat.addResults(outputs);
           if (reply && !reply.endsWith("\n")) reply += "\n\n";
