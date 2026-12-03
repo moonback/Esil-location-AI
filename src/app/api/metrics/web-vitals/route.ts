@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import { webVitalRating } from "@/lib/seo/web-vitals-core";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { publicEnv } from "@/lib/env";
 import type { WebVitalsDatabase } from "@/types/web-vitals";
@@ -80,7 +81,7 @@ export async function POST(request: NextRequest) {
     metric_name: metric.name,
     metric_value: metric.value,
     metric_delta: metric.delta,
-    rating: metric.rating ?? "needs-improvement",
+    rating: webVitalRating(metric.name, metric.value),
     pathname: metric.pathname,
     device: metric.device,
     navigation_type: metric.navigationType ?? "unknown",
