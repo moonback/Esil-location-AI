@@ -470,20 +470,20 @@ export default async function AdminSeoPage() {
                 <div key={metric.name} className="rounded-lg border p-3">
                   <p className="text-xs text-muted-foreground">{WEB_VITAL_LABELS[metric.name]} · cible {WEB_VITAL_TARGETS[metric.name]}</p>
                   <p className="mt-1 text-xl font-semibold tabular-nums">
-                    {metric.p75 === null ? "—" : metric.name === "CLS" ? metric.p75.toFixed(3) : metric.name === "LCP" || metric.name === "FCP" || metric.name === "TTFB" ? `${Math.round(metric.p75).toLocaleString("fr-FR")} ms` : `${Math.round(metric.p75).toLocaleString("fr-FR")} ms`}
+                    {metric.mobileP75 === null ? "—" : metric.name === "CLS" ? metric.mobileP75.toFixed(3) : `${Math.round(metric.mobileP75).toLocaleString("fr-FR")} ms`}
                   </p>
-                  <p className="text-xs text-muted-foreground">{metric.samples} mesure(s) · p75 {metric.rating ? `· ${metric.rating === "good" ? "Bon" : metric.rating === "poor" ? "Mauvais" : "À améliorer"}` : ""}</p>
+                  <p className="text-xs text-muted-foreground">Mobile : {metric.mobileSamples} mesure(s) · tous appareils : {metric.samples} · {metric.rating ? (metric.rating === "good" ? "Bon" : metric.rating === "poor" ? "Mauvais" : "À améliorer") : "—"}</p>
                 </div>
               ))}
             </div>
             <p className="mb-3 text-xs text-muted-foreground">{webVitals.sampleCount} événements de mesure reçus. Seules les pages publiques sont suivies ; aucune adresse IP, query string ou donnée de formulaire n’est enregistrée.</p>
             {webVitals.pages.length ? (
-              <DataTable head={["Page publique", "Échantillons LCP", "LCP p75"]}>
+              <DataTable head={["Page publique", "Échantillons LCP mobile", "LCP p75 mobile"]}>
                 {webVitals.pages.map((page) => (
                   <tr key={page.pathname}>
                     <td className="max-w-[22rem] truncate" title={page.pathname}>{page.pathname}</td>
-                    <td className="tabular-nums">{page.samples}</td>
-                    <td className="tabular-nums">{page.lcpP75 === null ? "—" : `${Math.round(page.lcpP75).toLocaleString("fr-FR")} ms`}</td>
+                    <td className="tabular-nums">{page.mobileSamples}</td>
+                    <td className="tabular-nums">{page.mobileLcpP75 === null ? "—" : `${Math.round(page.mobileLcpP75).toLocaleString("fr-FR")} ms`}</td>
                   </tr>
                 ))}
               </DataTable>
