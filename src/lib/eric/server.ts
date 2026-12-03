@@ -3,13 +3,38 @@ import "server-only";
 import { GoogleGenAI, Modality } from "@google/genai";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "@/types/database";
-import { ERIC_TOOLS, isEricToolName } from "@/lib/eric/config";
+import { ERIC_CHAT_MODEL_SUGGESTIONS, ERIC_TOOLS, isEricToolName } from "@/lib/eric/config";
 import { loadEricMarkdownPrompt } from "@/lib/eric/prompts";
 
 export type EricSettings = Tables<"eric_settings">;
 
 export function ericApiKeyConfigured(): boolean {
   return Boolean(process.env.GEMINI_API_KEY);
+}
+
+/** Gemini text models this key can call (for the written chat picker), cached one hour; the static suggestions when unreachable. */
+export async function getGeminiChatModels(): Promise<{ id: string; name: string }[]> {
+  const fallback = ERIC_CHAT_MODEL_SUGGESTIONS.map((id) => ({ id, name: id }));
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return fallback;
+  try {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", {
+      headers: { "x-goog-api-key": apiKey },
+      signal: AbortSignal.timeout(6000),
+      next: { revalidate: 3600 },
+    });
+    if (!response.ok) return fallback;
+    const payload = await response.json() as { models?: { name?: string; displayName?: string; supportedGenerationMethods?: string[] }[] };
+    const models = (payload.models ?? [])
+      .filter((model) => model.name && model.supportedGenerationMethods?.includes("generateContent"))
+      .map((model) => ({ id: model.name!.replace(/^models\//, ""), name: model.displayName ?? model.name! }))
+      // Text chat only: no speech, image, video, music, embedding or Live audio models.
+      .filter((model) => /^gemini/.test(model.id) && !/tts|image|imagen|veo|lyria|embedding|live|audio|transcribe|robotics|computer-use|nano/i.test(model.id))
+      .sort((a, b) => a.id.localeCompare(b.id));
+    return models.length ? models : fallback;
+  } catch {
+    return fallback;
+  }
 }
 
 export async function getEricSettings(db: SupabaseClient<Database>): Promise<EricSettings | null> {

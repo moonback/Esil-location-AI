@@ -226,7 +226,8 @@ const settingsSchema = z.object({
   // Injected into the system prompt: letters, spaces, apostrophes and hyphens only.
   assistant_name: z.string().trim().min(1, "Nom requis.").max(40, "40 caractères maximum.").regex(/^[\p{L}\p{M}' -]+$/u, "Lettres, espaces, apostrophes et tirets uniquement."),
   model: z.string().trim().min(3, "Modèle requis.").max(100).regex(/^[a-z0-9.\-/]+$/i, "Identifiant de modèle invalide."),
-  chat_model: z.string().trim().min(3, "Modèle du chat requis.").max(100).regex(/^[a-z0-9.\-/]+$/i, "Identifiant de modèle du chat invalide."),
+  // Gemini id, or OpenRouter "vendor/model" (the slash routes the chat through OpenRouter).
+  chat_model: z.string().trim().regex(/^[a-zA-Z0-9._:/-]{3,160}$/, "Identifiant de modèle du chat invalide."),
   voice: z.string().trim().min(1, "Voix requise.").max(50).regex(/^[A-Za-z-]+$/, "Nom de voix invalide."),
   language_code: z.string().trim().regex(/^[a-z]{2}(-[A-Z]{2})?$/, "Code de langue attendu, ex. fr-FR."),
   instructions: z.string().trim().max(4000, "4 000 caractères maximum."),

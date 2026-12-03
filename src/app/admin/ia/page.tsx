@@ -6,7 +6,7 @@ import { EricSettingsForm } from "@/components/admin/eric-settings-form";
 import { OpenRouterModelSettings } from "@/components/admin/openrouter-model-settings";
 import { AdminHeader, Panel } from "@/components/admin/ui";
 import { isEricToolName } from "@/lib/eric/config";
-import { getEricSettings } from "@/lib/eric/server";
+import { ericApiKeyConfigured, getEricSettings, getGeminiChatModels } from "@/lib/eric/server";
 import { getOpenRouterModels } from "@/lib/openrouter-models";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
@@ -98,9 +98,10 @@ async function ModelsTab() {
 
 async function AssistantTab() {
   const db = await createClient();
-  const [settings, catalog, { data: company }, { data: seo }] = await Promise.all([
+  const [settings, catalog, geminiModels, { data: company }, { data: seo }] = await Promise.all([
     getEricSettings(db),
     getOpenRouterModels(),
+    getGeminiChatModels(),
     db.from("company_settings").select("cms_ai_model").eq("id", 1).maybeSingle(),
     db.from("seo_settings").select("openrouter_model").eq("id", 1).maybeSingle(),
   ]);
@@ -127,6 +128,8 @@ async function AssistantTab() {
         chat_model: settings.chat_model,
       }}
       searchModels={catalog.models}
+      chatModels={{ google: geminiModels, openrouter: catalog.toolModels }}
+      geminiConfigured={ericApiKeyConfigured()}
       fallbackSearchModel={company?.cms_ai_model ?? seo?.openrouter_model ?? ""}
       openRouterConfigured={Boolean(process.env.OPENROUTER_API_KEY)}
     />
