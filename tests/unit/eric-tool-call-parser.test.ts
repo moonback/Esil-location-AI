@@ -3,7 +3,7 @@ import { parseSerializedToolCalls } from "@/lib/eric/tool-call-parser";
 
 describe("parseSerializedToolCalls", () => {
   it("converts the XML-like tool call shown by OpenRouter models into a tool invocation", () => {
-    const source = "Je recherche le produit.\\n<tool_call>\\n<function=chercher_produit>\\n<parameter=requete>\\nson\\n</parameter>\\n</function>\\n</tool_call>";
+    const source = ["Je recherche le produit.", "<tool_call>", "<function=chercher_produit>", "<parameter=requete>", "son", "</parameter>", "</function>", "</tool_call>"].join("\\n");
     const result = parseSerializedToolCalls(source, ["chercher_produit", "fiche_produit"]);
     expect(result.calls).toEqual([{ id: "text-call-0", name: "chercher_produit", args: { requete: "son" } }]);
     expect(result.text).toBe("Je recherche le produit.");
