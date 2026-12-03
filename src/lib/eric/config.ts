@@ -154,7 +154,7 @@ export const ERIC_TOOL_GROUPS = {
   support: { label: "Documentation et support", tools: ["guide_admin"] },
 } as const satisfies Record<string, { label: string; tools: readonly EricToolName[] }>;
 export const ERIC_TOOL_NAMES = Object.keys(ERIC_TOOLS) as EricToolName[];
-/** Read-only catalogue lookups the public chat may use; nothing outside this list can ever run for a visitor. No naviguer_site: leaving the page would drop the conversation (products open in the side panel instead). */
+/** Public visitor tools: catalogue lookups plus the single explicit cart-add action. Nothing outside this list can run for a visitor. No naviguer_site: leaving the page would drop the conversation (products open in the side panel instead). */
 export const ERIC_PUBLIC_TOOLS = ["chercher_produit", "lister_produits", "fiche_produit", "lister_categories", "disponibilite", "ajouter_au_panier"] as const satisfies readonly EricToolName[];
 /** Public chat only, never run: the server stops the turn and the visitor answers through EricQuestionCard. Kept out of ERIC_TOOLS so it never shows in admin settings or the voice session. */
 export const ERIC_QUESTION_TOOL: FunctionDeclaration = {

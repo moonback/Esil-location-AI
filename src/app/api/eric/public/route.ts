@@ -42,9 +42,9 @@ export async function POST(request: Request) {
   if (!allowTurn(ip, settings.public_messages_per_10min ?? 20)) return deny(429, "Trop de messages. Réessayez dans quelques minutes.");
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return deny(400, parsed.error.issues[0]?.message ?? "Message invalide.");
-  // The hard-coded read-only allowlist always wins over the stored setting (?? until migration 049 is applied).
+  // The hard-coded allowlist always wins over stored settings. Cart addition is a narrowly scoped public action and must remain available even for settings rows created before migration 050.
   const enabledTools: readonly string[] = settings.public_allowed_tools ?? ERIC_PUBLIC_TOOLS;
-  const tools: EricToolName[] = ERIC_PUBLIC_TOOLS.filter((name) => enabledTools.includes(name));
+  const tools: EricToolName[] = ERIC_PUBLIC_TOOLS.filter((name) => enabledTools.includes(name) || name === "ajouter_au_panier");
   // Consecutive same-role turns (a failed send leaves an unanswered message) are merged, as in the admin chat.
   const history: ChatTurn[] = [];
   for (const turn of parsed.data.history) {
