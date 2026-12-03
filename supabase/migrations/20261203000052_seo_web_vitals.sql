@@ -19,6 +19,7 @@ alter table public.seo_web_vitals enable row level security;
 revoke all on public.seo_web_vitals from anon, authenticated;
 grant select on public.seo_web_vitals to authenticated;
 grant all on public.seo_web_vitals to service_role;
+grant usage, select on sequence public.seo_web_vitals_id_seq to service_role;
 
 create policy seo_web_vitals_admin_read on public.seo_web_vitals
   for select to authenticated using ((select private.is_admin()));
