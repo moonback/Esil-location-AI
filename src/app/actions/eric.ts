@@ -106,6 +106,17 @@ export async function deleteEricChat(id: string): Promise<ActionResult> {
   return { ok: true, data: undefined };
 }
 
+
+/** Permanently deletes all assistant sessions for admins; messages cascade, approval requests remain (session_id becomes null). */
+export async function deleteAllEricSessions(): Promise<ActionResult> {
+  await requireAdmin();
+  const db = await createClient();
+  const { error } = await db.from("eric_sessions").delete().not("id", "is", null);
+  if (error) return fail(error);
+  revalidatePath("/admin/assistant");
+  return { ok: true, data: undefined, message: "Toutes les sessions de l’assistant ont été supprimées." };
+}
+
 const actionUuid = z.uuid();
 
 export type EricProposal = { id: string; action_type: string; status: string; summary: Json; payload: Json; expires_at: string };

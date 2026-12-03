@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { Headset, KeyRound, Settings2, Timer, Wallet, type LucideIcon } from "lucide-react";
 import { EricActionQueue } from "@/components/admin/eric-action-queue";
+import { ClearEricSessionsButton } from "@/components/admin/clear-eric-sessions-button";
 import { AdminHeader, DataTable, Panel } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { monthlySpend, monthStartUtc, sessionMinutes } from "@/lib/eric/budget";
@@ -34,7 +35,7 @@ function Stat({ icon: Icon, label, value, hint, tone, children }: { icon: Lucide
 export default async function AdminEricPage({ searchParams }: PageProps<"/admin/assistant">) {
   const requested = (await searchParams).onglet;
   if (typeof requested === "string" && MOVED_TABS[requested]) redirect(MOVED_TABS[requested]);
-  const activeTab = requested === "actions" ? "actions" : "sessions";
+  const activeTab = requested === "sessions" ? "sessions" : "actions";
   const db = await createClient();
   const [settings, { data: sessions }, { data: month }] = await Promise.all([
     getEricSettings(db),
@@ -54,7 +55,7 @@ export default async function AdminEricPage({ searchParams }: PageProps<"/admin/
   await db.rpc("expire_eric_action_requests");
   const { data: actionRequests } = await db.from("eric_action_requests")
     .select("id,action_type,summary,payload,status,created_at,expires_at,result,error")
-    .order("created_at", { ascending: false }).limit(10);
+    .order("created_at", { ascending: false }).limit(50);
 
   const keyConfigured = ericApiKeyConfigured();
   const spent = monthlySpend(month ?? [], Number(settings.cost_per_minute_eur));
@@ -137,7 +138,7 @@ async function ActivityTab({ name, sessions, actionRequests, db, activeTab }: {
       </nav>
 
       {activeTab === "sessions" ? (
-        <Panel title="Dernières sessions" description="Les 30 dernières sessions, vocales et écrites. Aucun audio ni transcription vocale n'est conservé ; les conversations écrites et toutes les actions le sont (ouvrez une session pour les voir).">
+        <Panel title="Dernières sessions" description="Les 30 dernières sessions, vocales et écrites. Aucun audio ni transcription vocale n'est conservé ; les conversations écrites et toutes les actions le sont (ouvrez une session pour les voir)." actions={<ClearEricSessionsButton />}>
           <DataTable head={["Date", "Mode", "Administrateur", "Page", "Durée", "Outils", "Coût estimé", "Fin"]} empty={sessions.length ? undefined : "Aucune session pour l'instant."}>
             {sessions.map((session) => {
               const seconds = session.duration_seconds;
