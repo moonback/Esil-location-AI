@@ -107,6 +107,7 @@ L'application est conçue autour d'un processus commercial sur devis. Le visiteu
 - **Pages éditoriales** : pages CMS, blog, FAQ, témoignages, mentions légales et conditions générales.
 - **Navigation administrable** : menus principal et pied de page.
 - **Contact flottant** : configuration des moyens et plages de contact depuis les paramètres.
+- **Assistant en ligne** : chat écrit avec l'assistant sur la page plein écran `/assistant` et dans un chat flottant ouvert depuis chaque fiche produit (bouton « Poser une question à … »), qui pose des questions de clarification avant de conseiller (voir [Assistant écrit des visiteurs](#assistant-écrit-des-visiteurs)).
 - **SEO technique** : métadonnées, URL canoniques, Open Graph, sitemap et robots ; données structurées `LocalBusiness`, `WebSite` (recherche interne), `Product` (prix à la journée, catégorie, mots-clés) et `BreadcrumbList` ; pages de recherche, tri et filtres en `noindex, follow` ; titre et URL canonique propres à chaque page de pagination.
 
 ### Authentification et espace client
@@ -359,6 +360,17 @@ Eric ne peut pas exécuter directement une opération métier sensible depuis la
 - Les propositions conservent leur état, le demandeur, l'approbateur, les dates et le résultat ou l'erreur.
 - La création d'un produit passe par `saveProduct` ; le produit est créé masqué du site.
 - Les actions non implémentées restent indisponibles : Eric n'envoie pas de devis, ne modifie pas les devis existants ni les produits existants, les statuts de demande, le stock ou le CMS.
+
+### Assistant écrit des visiteurs
+
+Quand « Activer le chat public » est coché dans les réglages, les visiteurs discutent par écrit avec l'assistant (route `POST /api/eric/public`) :
+
+- **Où** : la page plein écran `/assistant` (sans pied de page ; seule la conversation défile) et un chat flottant (`VisitorChatPanel`, monté dans le layout racine pour rester ouvert d'une page à l'autre). Le bouton « Poser une question à … » d'une fiche produit (`AskAssistantButton`) ouvre ce chat avec le produit déjà cité (`@Produit`). Sur mobile, le chat occupe tout l'écran ; Échap le ferme.
+- **Outils** : consultation du catalogue uniquement (`ERIC_PUBLIC_TOOLS` : recherche, liste, fiche produit, catégories, disponibilité), sous les droits RLS du visiteur. Aucune donnée interne ni action.
+- **Questions de clarification** : quand une information manque (type d'événement, date, nombre de personnes, intérieur ou extérieur), le modèle appelle le pseudo-outil `poser_question` (`ERIC_QUESTION_TOOL`, hors `ERIC_TOOLS`). Le serveur valide la question (`ericQuestionSchema` : 2 à 6 réponses courtes), arrête le tour et la renvoie au navigateur ; une carte (`EricQuestionCard`) propose les réponses en un clic (ou en cases à cocher pour un choix multiple), le champ de saisie restant libre. Trois questions au plus par conversation : au-delà, l'outil est retiré.
+- **Réponse garantie** : la boucle d'outils est limitée à 6 étapes ; la dernière se fait sans outils, pour que le modèle réponde toujours avec ce qu'il a trouvé (même règle dans le chat admin).
+- **Consignes** : `buildEricPublicInstructions` (`src/lib/eric/server.ts`) — rôle, méthode (comprendre, clarifier, chercher, recommander 2 à 5 produits par poste, proposer une prochaine étape), ce que l'assistant peut dire (prix par jour indicatif, disponibilité sans quantités, pas de coordonnées demandées), sécurité et forme. Les consignes saisies dans « Consignes pour les visiteurs » sont placées en tête, sans pouvoir modifier ces règles.
+- **Vie privée et limites** : rien n'est enregistré sur le serveur ; les conversations restent dans le navigateur (20 au plus, 60 messages chacune, reprise de la dernière pendant 30 minutes), partagées entre la page et le chat flottant. Le nombre de messages par visiteur est limité sur 10 minutes (réglage `public_messages_per_10min`).
 
 ### Sécurité, réglages et confidentialité
 
@@ -1295,7 +1307,7 @@ Les suites couvrent notamment :
 - Uploads et génération de slugs.
 - Import WooCommerce.
 - Audit SEO : limites de longueur, mots-clés et longue traîne, cannibalisation, images, empreinte des faits catalogue.
-- Eric : budget et quotas, durée facturée, déclaration des outils, guides du back-office.
+- Eric : budget et quotas, durée facturée, déclaration des outils, guides du back-office, validation des questions de clarification (`ericQuestionSchema`).
 - Modification en masse du catalogue : ajustement des prix, validation des sélections, cycles et profondeur des catégories.
 
 Certaines suites lisent les variables Supabase : sans `.env.local` renseigné, `cms`, `navigation` et `quote-pdf` échouent au chargement.
@@ -1516,6 +1528,7 @@ Le dépôt contient également des documents de réflexion et feuilles de route.
 - `Roadmap ESIL-LOCATION — CMS et personnalisation.md` : évolutions du CMS et du back-office.
 - `docs/SEO_AGENT_IMPLEMENTATION_PLAN.md` : conception initiale de l'agent SEO.
 - `docs/PLAN_ERIC_ASSISTANT_VOCAL.md` : conception de l'assistant vocal Eric (version 1 livrée, voir [Eric](#-eric-technicien-vocal)).
+- `docs/PLAN_ERIC_QUESTIONS.md` : conception des questions de clarification de l'assistant des visiteurs (livrée, voir [Assistant écrit des visiteurs](#assistant-écrit-des-visiteurs)).
 - `docs/SEO_AUDIT_2026-12.md` : audit SEO de décembre 2026.
 - `docs/CAHIER_DES_CHARGES.md` : cahier des charges complet de l'application.
 

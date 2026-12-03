@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, DM_Serif_Display, Inter, Instrument_Sans, Lato, Playfair_Display } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { EricButton } from "@/components/eric/eric-button";
+import { VisitorChatPanel } from "@/components/eric/visitor-chat-panel";
 import { getSettings } from "@/lib/data/settings";
 import { getEricSettings } from "@/lib/eric/server";
 import { getCurrentUser } from "@/lib/auth";
@@ -73,6 +74,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             name={eric.assistant_name}
             staff={current?.profile.role === "admin"}
           /> : null}
+        {/* Root level too, so the floating chat stays open while visiting other product pages. */}
+        {eric?.enabled && eric.show_on_site ? <VisitorChatPanel name={eric.assistant_name} /> : null}
         <Toaster position="bottom-right" />
       </body>
     </html>

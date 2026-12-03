@@ -7,6 +7,9 @@ import { ProductTabs } from "@/components/product/product-tabs";
 import { CompareToggle } from "@/components/product/compare";
 import { ProductBundleBuilder } from "@/components/product/product-bundle-builder";
 import { AdminProductEdit } from "@/components/product/admin-product-edit";
+import { AskAssistantButton } from "@/components/eric/ask-assistant-button";
+import { getEricSettings } from "@/lib/eric/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { StickyCta } from "@/components/product/sticky-cta";
 import { Breadcrumbs } from "@/components/site/page-hero";
 import { getCategoryTree, getProductBySlug, getSimilarProducts } from "@/lib/data/catalog";
@@ -65,7 +68,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function ProductPage({ params }: { params: Params }) {
   const product = await getProductBySlug((await params).slug);
   if (!product) notFound();
-  const [similar, tree, adminEdit] = await Promise.all([getSimilarProducts(product.category_id, product.id), getCategoryTree(), loadAdminEdit(product.id)]);
+  const [similar, tree, adminEdit, eric] = await Promise.all([
+    getSimilarProducts(product.category_id, product.id),
+    getCategoryTree(),
+    loadAdminEdit(product.id),
+    // Eric settings are admin-only under RLS: only enabled, show_on_site and the name are used (the floating chat is mounted on the same condition).
+    (async () => getEricSettings(createAdminClient() ?? await createClient()))(),
+  ]);
   const chain = tree.ancestors(product.category_id);
   const features = (Array.isArray(product.features) ? product.features : []) as Feature[];
   // Whole euros read cleaner ("259 €"); keep cents only when there are some. 0 € means quote-only.
@@ -157,6 +166,7 @@ export default async function ProductPage({ params }: { params: Params }) {
               }}
             />
             <CompareToggle slug={product.slug} name={product.name} />
+            {eric?.enabled && eric.show_on_site ? <AskAssistantButton name={product.name} slug={product.slug} assistantName={eric.assistant_name} /> : null}
           </div>
           <ul className="mt-6 grid gap-3 rounded-xl bg-[#f6f2ea] p-4 text-sm sm:grid-cols-3 lg:grid-cols-1">
             {REASSURANCE.map(({ icon: Icon, title, text }) => (
