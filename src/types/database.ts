@@ -323,9 +323,9 @@ isOneToOne: false
                   Relationships: []
                   },
                 "eric_sessions": {
-                  Row: { "admin_id": string,"duration_seconds": number | null,"end_reason": string | null,"ended_at": string | null,"estimated_cost_eur": number | null,"id": string,"input_tokens": number | null,"max_minutes": number,"mode": string,"model": string,"output_tokens": number | null,"page_path": string,"started_at": string,"tools_used": (string)[] }
-                  Insert: { "admin_id": string,"duration_seconds"?: number | null,"end_reason"?: string | null,"ended_at"?: string | null,"estimated_cost_eur"?: number | null,"id"?: string,"input_tokens"?: number | null,"max_minutes": number,"mode"?: string,"model": string,"output_tokens"?: number | null,"page_path"?: string,"started_at"?: string,"tools_used"?: (string)[] }
-                  Update: { "admin_id"?: string,"duration_seconds"?: number | null,"end_reason"?: string | null,"ended_at"?: string | null,"estimated_cost_eur"?: number | null,"id"?: string,"input_tokens"?: number | null,"max_minutes"?: number,"mode"?: string,"model"?: string,"output_tokens"?: number | null,"page_path"?: string,"started_at"?: string,"tools_used"?: (string)[] }
+                  Row: { "admin_id": string,"duration_seconds": number | null,"end_reason": string | null,"ended_at": string | null,"estimated_cost_eur": number | null,"id": string,"input_tokens": number | null,"max_minutes": number,"mode": string,"model": string,"output_tokens": number | null,"page_path": string,"started_at": string,"title": string | null,"tools_used": (string)[] }
+                  Insert: { "admin_id": string,"duration_seconds"?: number | null,"end_reason"?: string | null,"ended_at"?: string | null,"estimated_cost_eur"?: number | null,"id"?: string,"input_tokens"?: number | null,"max_minutes": number,"mode"?: string,"model": string,"output_tokens"?: number | null,"page_path"?: string,"started_at"?: string,"title"?: string | null,"tools_used"?: (string)[] }
+                  Update: { "admin_id"?: string,"duration_seconds"?: number | null,"end_reason"?: string | null,"ended_at"?: string | null,"estimated_cost_eur"?: number | null,"id"?: string,"input_tokens"?: number | null,"max_minutes"?: number,"mode"?: string,"model"?: string,"output_tokens"?: number | null,"page_path"?: string,"started_at"?: string,"title"?: string | null,"tools_used"?: (string)[] }
                   Relationships: []
                   },
                 "eric_messages": {

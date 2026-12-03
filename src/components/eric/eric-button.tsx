@@ -3,13 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Headset, History, Loader2, MessageSquareText, Mic, MicOff, Minus, PhoneOff, Plus, RotateCcw, SendHorizontal, X } from "lucide-react";
+import { ArrowLeft, Headset, History, Loader2, MessageSquareText, Mic, MicOff, Minus, PhoneOff, Plus, RotateCcw, SendHorizontal, Wrench, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { useEricSession, type EricStatus } from "@/components/eric/use-live-session";
 import { useEricChat } from "@/components/eric/use-eric-chat";
 import { EricApprovalDialog } from "@/components/eric/eric-approval-dialog";
+import { EricChatHistory } from "@/components/eric/eric-chat-history";
+import { EricMarkdown } from "@/components/eric/eric-markdown";
 import { EricMessageList } from "@/components/eric/eric-message-list";
 
 const STATUS_LABEL: Record<EricStatus, string> = {
@@ -36,6 +38,7 @@ export function EricButton({ showOnSite = false, name = "Eric" }: { showOnSite?:
   const [draft, setDraft] = useState("");
   const transcriptRef = useRef<HTMLOListElement>(null);
   const chatRef = useRef<HTMLOListElement>(null);
+  const liveEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -80,8 +83,9 @@ export function EricButton({ showOnSite = false, name = "Eric" }: { showOnSite?:
   }, [eric.lines]);
 
   useEffect(() => {
-    chatRef.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
-  }, [chat.messages, chat.sending, open, mode]);
+    // While streaming, follow the growing answer; otherwise the last stored message.
+    (liveEndRef.current ?? chatRef.current?.lastElementChild)?.scrollIntoView({ block: "nearest" });
+  }, [chat.messages, chat.live, open, mode]);
 
   // Keep the session mounted at the root, but respect the public-site visibility setting.
   if (!isAdmin && !showOnSite) return null;
@@ -242,27 +246,23 @@ export function EricButton({ showOnSite = false, name = "Eric" }: { showOnSite?:
 
           <div className="min-h-40 flex-1 overflow-y-auto px-4 py-3">
             {chat.history ? (
-              chat.history.length ? (
-                <ul className="space-y-1" aria-label="Conversations précédentes">
-                  {chat.history.map((item) => (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        onClick={() => void chat.open(item.id)}
-                        aria-current={item.id === chat.sessionId ? "true" : undefined}
-                        className={cn("focus-visible:ring-brass w-full rounded-lg px-3 py-2 text-left text-sm transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none [@media(hover:hover)]:hover:bg-muted", item.id === chat.sessionId && "bg-muted")}
-                      >
-                        <span className="block truncate">{item.preview}</span>
-                        <span className="text-muted-foreground text-xs">{new Date(item.started_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : <p className="text-muted-foreground text-sm">Aucune conversation écrite pour l&apos;instant.</p>
-            ) : chat.messages.length ? (
+              <EricChatHistory chat={chat} />
+            ) : chat.messages.length || chat.live ? (
               <>
                 <EricMessageList messages={chat.messages} name={name} listRef={chatRef} />
-                {chat.sending ? <p className="text-muted-foreground mt-2 flex items-center gap-1.5 text-xs"><Loader2 className="size-3 animate-spin" aria-hidden /> {name} travaille…</p> : null}
+                {chat.live ? (
+                  <div className="mt-2 space-y-2">
+                    {chat.live.tools.map((label, index) => (
+                      <p key={index} className="text-muted-foreground flex items-center gap-2 rounded-lg border border-dashed px-3 py-1.5 text-xs"><Wrench className="text-brass size-3.5" aria-hidden /> {label}</p>
+                    ))}
+                    {chat.live.text ? (
+                      <div className="bg-muted/60 mr-6 rounded-lg px-3 py-2 text-sm leading-5 break-words"><EricMarkdown text={chat.live.text} /></div>
+                    ) : (
+                      <p className="text-muted-foreground flex items-center gap-1.5 text-xs"><Loader2 className="size-3 animate-spin" aria-hidden /> {name} réfléchit…</p>
+                    )}
+                    <div ref={liveEndRef} />
+                  </div>
+                ) : null}
               </>
             ) : (
               <p className="text-muted-foreground text-sm">Écrivez à {name} : il consulte le catalogue, les demandes, devis et locations, et prépare des actions que vous validez. Chaque action s&apos;affiche ici et reste dans l&apos;historique.</p>

@@ -1,5 +1,6 @@
 import type { Ref } from "react";
 import { Wrench } from "lucide-react";
+import { EricMarkdown } from "@/components/eric/eric-markdown";
 import { ERIC_TOOLS, isEricToolName } from "@/lib/eric/config";
 import { cn } from "@/lib/utils";
 import type { Json } from "@/types/database";
@@ -37,9 +38,9 @@ export function EricMessageList({ messages, name, listRef }: { messages: Message
         const fromEric = message.kind === "eric";
         const note = message.content.startsWith("(Information de l'interface");
         return (
-          <li key={message.id} className={cn("rounded-lg px-3 py-2 text-sm leading-5 whitespace-pre-wrap break-words", note ? "text-muted-foreground text-center text-xs italic" : fromEric ? "bg-muted/60 mr-6" : "bg-brass/10 ml-6")}>
+          <li key={message.id} className={cn("rounded-lg px-3 py-2 text-sm leading-5 break-words", note ? "text-muted-foreground text-center text-xs italic" : fromEric ? "bg-muted/60 mr-6" : "bg-brass/10 ml-6 whitespace-pre-wrap")}>
             <span className="sr-only">{fromEric ? `${name} : ` : "Vous : "}</span>
-            {message.content}
+            {fromEric ? <EricMarkdown text={message.content} /> : message.content}
           </li>
         );
       })}

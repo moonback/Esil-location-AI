@@ -2,23 +2,33 @@
 
 import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { getEricChat, listEricChats, sendEricChatMessage, type EricChatSummary, type EricMessage } from "@/app/actions/eric";
+import { deleteEricChat, getEricChat, listEricChats, renameEricChat, type EricChatSummary, type EricMessage } from "@/app/actions/eric";
+import type { EricChatEvent } from "@/app/api/eric/chat/route";
 
-/** Written conversation with Eric: persisted server-side, tools run on the server, every action is returned as a message. */
+/** What is being streamed for the current turn, before the stored rows replace it. */
+export type EricLiveTurn = { text: string; tools: string[] };
+
+/** Written conversation with Eric: persisted server-side, streamed, tools run on the server and shown as they happen. */
 export function useEricChat() {
   const router = useRouter();
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<EricMessage[]>([]);
-  const [sending, setSending] = useState(false);
+  const [live, setLive] = useState<EricLiveTurn | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<EricChatSummary[] | null>(null);
+  const [search, setSearch] = useState("");
   const [proposalId, setProposalId] = useState<string | null>(null);
   const loadedRef = useRef(false);
   const sendingRef = useRef(false);
+  // Bumped when the admin switches conversation: a turn still streaming must not write into the new one.
+  const turnRef = useRef(0);
+  const searchRef = useRef(0);
 
   const open = useCallback(async (id: string | null) => {
+    turnRef.current += 1;
     setError(null);
     setHistory(null);
+    setLive(null);
     const chat = await getEricChat(id).catch(() => null);
     setSessionId(chat?.sessionId ?? null);
     setMessages(chat?.messages ?? []);
@@ -35,36 +45,100 @@ export function useEricChat() {
     const trimmed = text.trim();
     if (!trimmed || sendingRef.current) return false;
     sendingRef.current = true;
-    setSending(true);
+    const turn = ++turnRef.current;
+    const current = () => turn === turnRef.current;
     setError(null);
-    // Optimistic: the admin's own message shows at once; the server returns the stored rows.
+    // Optimistic: the admin's own message shows at once; the server returns the stored rows on "done".
     const pending: EricMessage = { id: `pending-${Date.now()}`, session_id: sessionId ?? "", kind: "admin", content: trimmed, tool_name: null, tool_args: null, tool_result: null, created_at: new Date().toISOString() };
-    setMessages((current) => [...current, pending]);
-    const result = await sendEricChatMessage({ sessionId, text: trimmed, path: window.location.pathname, title: document.title })
-      .catch(() => ({ ok: false as const, error: "Connexion au serveur impossible." }));
-    sendingRef.current = false;
-    setSending(false);
-    if (!result.ok) {
-      setError(result.error);
-      return true;
+    setMessages((list) => [...list, pending]);
+    setLive({ text: "", tools: [] });
+    let finished = false;
+    const handle = (event: EricChatEvent) => {
+      if (!current()) return;
+      if (event.type === "session") setSessionId(event.sessionId);
+      else if (event.type === "delta") setLive((turnState) => turnState && { ...turnState, text: turnState.text + event.text });
+      else if (event.type === "tool") setLive((turnState) => turnState && { ...turnState, tools: [...turnState.tools, event.label] });
+      else if (event.type === "error") setError(event.error);
+      else {
+        finished = true;
+        setLive(null);
+        setMessages((list) => [...list.filter((message) => message.id !== pending.id), ...event.messages]);
+        if (event.proposalId) setProposalId(event.proposalId);
+        if (event.navigateTo) router.push(event.navigateTo);
+      }
+    };
+    try {
+      const response = await fetch("/api/eric/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId, text: trimmed, path: window.location.pathname, title: document.title }),
+      });
+      if (!response.ok || !response.body) {
+        const payload = await response.json().catch(() => ({})) as { error?: string };
+        throw new Error(payload.error ?? "Connexion au serveur impossible.");
+      }
+      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += value;
+        let newline: number;
+        while ((newline = buffer.indexOf("\n")) >= 0) {
+          const line = buffer.slice(0, newline);
+          buffer = buffer.slice(newline + 1);
+          if (line) handle(JSON.parse(line) as EricChatEvent);
+        }
+      }
+      if (!finished && current()) throw new Error("La réponse a été interrompue. Rouvrez la conversation pour voir ce qui a été enregistré.");
+    } catch (cause) {
+      if (current()) {
+        setLive(null);
+        setError(cause instanceof Error ? cause.message : "Connexion au serveur impossible.");
+      }
+    } finally {
+      sendingRef.current = false;
     }
-    setSessionId(result.data.sessionId);
-    setMessages((current) => [...current.filter((message) => message.id !== pending.id), ...result.data.messages]);
-    if (result.data.proposalId) setProposalId(result.data.proposalId);
-    if (result.data.navigateTo) router.push(result.data.navigateTo);
     return true;
   }, [router, sessionId]);
 
   const newChat = useCallback(() => {
+    turnRef.current += 1;
+    sendingRef.current = false;
     setSessionId(null);
     setMessages([]);
+    setLive(null);
     setError(null);
     setHistory(null);
   }, []);
 
-  const showHistory = useCallback(async () => {
-    setHistory(await listEricChats().catch(() => []));
+  const showHistory = useCallback(async (term = "") => {
+    const request = ++searchRef.current;
+    setSearch(term);
+    const list = await listEricChats(term).catch(() => []);
+    // Typing fast fires several searches: only the latest one may fill the list.
+    if (request === searchRef.current) setHistory(list);
   }, []);
+
+  const rename = useCallback(async (id: string, title: string) => {
+    const result = await renameEricChat({ id, title }).catch(() => ({ ok: false as const, error: "Connexion au serveur impossible." }));
+    if (!result.ok) return setError(result.error);
+    setError(null);
+    setHistory((list) => list?.map((item) => item.id === id ? { ...item, title: title.trim() || null, preview: title.trim() || item.preview } : item) ?? null);
+  }, []);
+
+  const remove = useCallback(async (id: string) => {
+    const result = await deleteEricChat(id).catch(() => ({ ok: false as const, error: "Connexion au serveur impossible." }));
+    if (!result.ok) return setError(result.error);
+    setError(null);
+    setHistory((list) => list?.filter((item) => item.id !== id) ?? null);
+    if (id === sessionId) {
+      turnRef.current += 1;
+      setSessionId(null);
+      setMessages([]);
+      setLive(null);
+    }
+  }, [sessionId]);
 
   /** Tells Eric the server's verdict on a proposal; it is context, not an approval. */
   const reportDecision = useCallback((text: string) => {
@@ -73,5 +147,5 @@ export function useEricChat() {
 
   const clearProposal = useCallback(() => setProposalId(null), []);
   const hideHistory = useCallback(() => setHistory(null), []);
-  return { sessionId, messages, sending, error, history, proposalId, clearProposal, ensureLoaded, open, send, newChat, showHistory, hideHistory, reportDecision };
+  return { sessionId, messages, live, sending: live !== null, error, history, search, proposalId, clearProposal, ensureLoaded, open, send, newChat, showHistory, hideHistory, rename, remove, reportDecision };
 }
