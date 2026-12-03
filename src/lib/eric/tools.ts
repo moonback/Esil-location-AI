@@ -193,8 +193,8 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
         .select("id,slug,name,daily_price_cents,stock_quantity,degressive_pricing")
         .eq("slug", slug).eq("is_active", true).maybeSingle();
       if (error || !product) return { erreur: "Ce produit n’existe pas ou n’est plus disponible dans le catalogue public." };
-      if (product.stock_quantity < 1) return { erreur: "Ce produit n’a actuellement aucune unité disponible. Ne l’ajoute pas au panier ; propose une demande de renseignement." };
-      if (quantite > product.stock_quantity) return { erreur: `La quantité demandée dépasse la disponibilité actuelle. Le maximum ajoutable est ${product.stock_quantity}. Demande au visiteur s’il souhaite réduire la quantité.` };
+      if (product.stock_quantity < 1) return { erreur: "Ce produit ne peut pas être ajouté au panier pour le moment. Ne l’ajoute pas ; propose une demande de renseignement ou un produit alternatif." };
+      if (quantite > product.stock_quantity) return { erreur: "La quantité demandée ne peut pas être ajoutée en totalité. Ne révèle pas le stock : demande au visiteur s’il souhaite choisir une quantité inférieure." };
       return {
         ajouteAuPanier: true,
         produit: product.name,
