@@ -451,7 +451,7 @@ export default async function AdminSeoPage() {
 
       <Panel id="seo-core-web-vitals" title="Core Web Vitals — mesures terrain" className="mt-6 scroll-mt-32">
         <p className="mb-4 text-xs text-muted-foreground">
-          Mesures réelles des visiteurs sur les pages publiques, sur les 28 derniers jours. Les valeurs affichées sont les 75e percentiles (p75), calculés sur les échantillons collectés ; elles ne remplacent pas le rapport CrUX de Google.
+          Mesures réelles des visiteurs sur les pages publiques, sur les 28 derniers jours (jusqu’aux 5 000 événements les plus récents). Les valeurs affichées sont les 75e percentiles (p75), calculés sur les échantillons collectés ; elles ne remplacent pas le rapport CrUX de Google.
         </p>
         {!webVitals.available ? (
           <div className="rounded-lg border border-dashed p-4 text-sm">
