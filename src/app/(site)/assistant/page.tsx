@@ -22,7 +22,8 @@ export default async function AssistantPage() {
       name={settings.assistant_name}
       emblem={<Emblem />}
       greeting={settings.public_greeting?.trim() || ERIC_PUBLIC_DEFAULT_GREETING}
-      suggestions={settings.public_suggestions?.length ? settings.public_suggestions.map((text) => ({ label: text, prompt: text })) : ERIC_PUBLIC_DEFAULT_SUGGESTIONS}
+      // false only once migration 059 is applied and the admin turned the suggestions off.
+      suggestions={settings.public_suggestions_enabled === false ? [] : settings.public_suggestions?.length ? settings.public_suggestions.map((text) => ({ label: text, prompt: text })) : ERIC_PUBLIC_DEFAULT_SUGGESTIONS}
     />
   );
 }
