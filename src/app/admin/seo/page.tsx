@@ -127,6 +127,7 @@ export default async function AdminSeoPage() {
     db.from("seo_proposals").select("id", { count: "exact", head: true }).eq("status", "pending"),
     db.from("products").select("id", { count: "exact", head: true }).eq("is_active", true),
     db.from("seo_ai_usage").select("cost_eur, cost_status").gte("created_at", monthStart),
+    getWebVitalsSummary(),
   ]);
   const monthlySpendEur = (monthUsage ?? []).filter((item) => item.cost_status === "reported").reduce((total, item) => total + Number(item.cost_eur), 0);
   const monthlyBudgetEur = Number(settings?.monthly_ai_budget_eur ?? 5);
