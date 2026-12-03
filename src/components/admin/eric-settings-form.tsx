@@ -153,8 +153,9 @@ export function EricSettingsForm({ defaults, searchModels, chatModels, geminiCon
                 <UnitInput unit="/ 10 min" type="number" min={1} max={200} value={values.public_messages_per_10min} onChange={(e) => set("public_messages_per_10min", Number(e.target.value))} />
               </Field>
             </div>
+            <Toggle id="eric-suggestions" label="Afficher les suggestions" hint="Boutons proposés sous le champ de saisie, sur l'écran d'accueil de l'assistant. Désactivé, aucune suggestion n'est affichée, ni personnalisée ni par défaut." checked={values.public_suggestions_enabled} onChange={(v) => set("public_suggestions_enabled", v)} />
             <Field label="Suggestions" optional hint="Une par ligne, 6 au maximum. Vide = suggestions par défaut.">
-              <Textarea rows={4} placeholder={ERIC_PUBLIC_DEFAULT_SUGGESTIONS.join("\n")} value={values.public_suggestions.join("\n")} onChange={(e) => set("public_suggestions", e.target.value.split("\n").slice(0, 6))} />
+              <Textarea rows={4} disabled={!values.public_suggestions_enabled} placeholder={ERIC_PUBLIC_DEFAULT_SUGGESTIONS.map((suggestion) => suggestion.label).join("\n")} value={values.public_suggestions.join("\n")} onChange={(e) => set("public_suggestions", e.target.value.split("\n").slice(0, 6))} />
             </Field>
             <Field label="Consignes pour les visiteurs" optional hint="Ton, informations à mettre en avant… Elles s'ajoutent aux règles obligatoires (catalogue seulement, aucune donnée interne), qu'elles ne remplacent pas.">
               <Textarea rows={4} maxLength={2000} value={values.public_instructions} onChange={(e) => set("public_instructions", e.target.value)} />

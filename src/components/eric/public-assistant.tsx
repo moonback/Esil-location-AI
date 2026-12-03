@@ -3,20 +3,20 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, ArrowUpRight, CalendarDays, Check, CornerDownRight, History, ImageOff, MapPin, Mic, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen,PartyPopper, Plus, RotateCcw, ShoppingBag, Sparkles, Square, ThumbsDown, ThumbsUp, Trash2, Users, Wallet, Wrench } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpRight, Building2, CalendarDays, Check, Clock, CornerDownRight, History, ImageOff, MapPin, Mic, Music, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen,PartyPopper, Plus, RotateCcw, ShoppingBag, Sparkles, Square, ThumbsDown, ThumbsUp, Trash2, TriangleAlert, Users, Wallet, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { deleteVisitorChat, readFeedback, readVisitorChats, saveFeedback, saveVisitorChat, type AnswerFeedback, type VisitorChat } from "@/components/eric/visitor-chats";
 import { followUps } from "@/lib/eric/follow-ups";
-import { eventBrief } from "@/lib/eric/event-brief";
+import { mergedEventBrief } from "@/lib/eric/event-brief";
 import { briefPhrase, eventChecklist } from "@/lib/eric/event-checklist";
 import { useDictation } from "@/components/eric/use-dictation";
 import { cn } from "@/lib/utils";
 import { EricMarkdown } from "@/components/eric/eric-markdown";
 import { EricMessageList } from "@/components/eric/eric-message-list";
 import { EricQuestionCard } from "@/components/eric/eric-question-card";
-import { ERIC_QUESTION_TOOL, ericQuestionSchema } from "@/lib/eric/config";
+import { ERIC_QUESTION_TOOL, ericQuestionSchema, type EricSuggestion } from "@/lib/eric/config";
 import { useEricChat, visitorChatId } from "@/components/eric/use-eric-chat";
 import { useProductMention } from "@/components/eric/use-product-mention";
 import { useCart } from "@/components/cart/use-cart";
@@ -25,7 +25,7 @@ import { formatEuros } from "@/lib/pricing";
 
 /** Visitors' written chat with the assistant: catalogue help only, nothing stored, no voice and no actions. */
 // The emblem comes from the server page: logo.tsx imports server-only settings.
-export function PublicAssistant({ name, emblem, greeting, suggestions }: { name: string; emblem: ReactNode; greeting: string; suggestions: string[] }) {
+export function PublicAssistant({ name, emblem, greeting, suggestions }: { name: string; emblem: ReactNode; greeting: string; suggestions: EricSuggestion[] }) {
   const chat = useEricChat(true);
   const { restore, chatId, setChatId } = chat;
   const [draft, setDraft] = useState("");
@@ -127,23 +127,25 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
   };
 
   const historyList = chats.length ? (
-          <ul className="flex-1 divide-y overflow-y-auto">
+          <ul className="flex-1 space-y-0.5 overflow-y-auto p-2 [scrollbar-width:thin]">
             {chats.map((saved) => (
-              <li key={saved.id} className={cn("group flex items-center gap-1 pr-2", saved.id === chatId && "bg-muted/60")}>
+              <li key={saved.id} className={cn("group relative flex items-center gap-1 rounded-xl pr-1.5 transition-colors duration-150 ease-out motion-reduce:transition-none [@media(hover:hover)]:hover:bg-black/[0.035]", saved.id === chatId && "bg-white shadow-[0_1px_2px_rgba(0,0,0,0.05)] ring-1 ring-black/[0.06] [@media(hover:hover)]:hover:bg-white")}>
+                {saved.id === chatId ? <span aria-hidden className="bg-brass absolute top-3 bottom-3 left-0 w-0.5 rounded-full" /> : null}
                 <button
                   type="button"
-                  className="focus-visible:ring-brass min-w-0 flex-1 px-5 py-3 text-left focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+                  className="focus-visible:ring-brass min-w-0 flex-1 rounded-xl px-3.5 py-2.5 text-left focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
                   onClick={() => { setChatId(saved.id); restore(saved.messages); follow(); setHistoryOpen(false); }}
                   aria-current={saved.id === chatId ? "true" : undefined}
                 >
                   <span className="block truncate text-sm font-medium">{saved.title}</span>
-                  <span className="text-muted-foreground block text-xs">{new Date(saved.updatedAt).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })}</span>
+                  <span className="text-muted-foreground mt-0.5 block text-xs">{new Date(saved.updatedAt).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })}</span>
                 </button>
+                {/* Hover-capable screens show delete on hover or focus; touch screens always show it. */}
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  className="text-muted-foreground shrink-0"
+                  className="text-muted-foreground shrink-0 rounded-lg transition-opacity duration-150 focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:hover:text-red-700"
                   aria-label={`Supprimer « ${saved.title} »`}
                   onClick={() => {
                     setChats(deleteVisitorChat(saved.id));
@@ -177,11 +179,11 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
     <div className="flex min-h-0 w-full flex-1">
       <aside
         aria-label="Vos conversations"
-        className={cn("hidden shrink-0 flex-col overflow-hidden border-r border-black/5 bg-white/60 transition-[width] duration-200 ease-out motion-reduce:transition-none lg:flex", sidebarOpen ? "w-72" : "w-14")}
+        className={cn("hidden shrink-0 flex-col overflow-hidden border-r border-black/[0.06] bg-linen/70 transition-[width] duration-200 ease-out motion-reduce:transition-none lg:flex", sidebarOpen ? "w-72" : "w-14")}
       >
         {sidebarOpen ? (
           <>
-            <div className="flex items-start gap-1 border-b border-black/5 py-4 pr-2 pl-5">
+            <div className="flex items-start gap-1 py-4 pr-2 pl-5">
               <div className="min-w-0 flex-1">
                 <h2 className="font-sans text-sm font-semibold whitespace-nowrap">Vos conversations</h2>
                 <p className="text-muted-foreground text-xs">Gardées uniquement dans ce navigateur.</p>
@@ -256,12 +258,17 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
 
   const lastAnswer = lastMessage?.kind === "eric" && !chat.sending && !pendingQuestion ? followUps(lastMessage.content) : [];
 
-  const brief = eventBrief(chat.messages.filter((message) => message.kind === "admin").map((message) => message.content));
+  const brief = mergedEventBrief(chat.messages);
   const briefItems = [
     brief.type && { icon: PartyPopper, label: brief.type },
     brief.guests && { icon: Users, label: `${brief.guests} invités` },
     brief.date && { icon: CalendarDays, label: brief.date },
     brief.place && { icon: MapPin, label: brief.place },
+    brief.venue && { icon: Building2, label: brief.venue },
+    brief.schedule && { icon: Clock, label: brief.schedule },
+    brief.mood && { icon: Sparkles, label: `Ambiance ${brief.mood}` },
+    brief.moments && { icon: Music, label: brief.moments },
+    brief.constraints && { icon: TriangleAlert, label: brief.constraints },
     brief.budget && { icon: Wallet, label: `Budget ${brief.budget}` },
   ].filter((item) => !!item);
   const cart = useCart();
@@ -354,10 +361,16 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
       <section data-app-page onClickCapture={trackQuoteClick} className="relative isolate mx-auto flex min-h-0 w-full min-w-0 max-w-12xl flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-12 sm:px-6">
         {/* Decorative brass halo behind the greeting. */}
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[28rem] bg-[radial-gradient(ellipse_at_50%_30%,color-mix(in_srgb,var(--brass)_16%,transparent),transparent_65%)]" />
+        {/* Faint dot grid fading out from the top. */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[34rem] bg-[radial-gradient(color-mix(in_srgb,var(--ink)_9%,transparent)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_50%_25%,black,transparent_70%)]" />
         <Button type="button" variant="ghost" size="sm" className="absolute top-4 left-2 rounded-full sm:left-4 lg:hidden" onClick={showHistory}><History aria-hidden /> Historique</Button>
         {history}
         {/* Auto margins centre the block without clipping its top when the screen is short. */}
         <div className="mx-auto mt-auto w-full max-w-3xl motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500 motion-safe:ease-out">
+          <span aria-hidden className="bg-ink text-brass font-heading relative mx-auto mb-5 grid size-14 place-items-center rounded-2xl text-2xl shadow-[0_14px_34px_-14px_rgba(0,0,0,0.55)] ring-1 ring-white/10">
+            {name.charAt(0)}
+            <span className="border-paper absolute -right-1 -bottom-1 size-3.5 rounded-full border-2 bg-emerald-500" />
+          </span>
           <p className="border-brass/30 text-brass-deep mx-auto flex w-fit items-center gap-2 rounded-full border bg-white/70 px-3 py-1 text-xs font-medium backdrop-blur">
             <span className="relative flex size-2">
               <span className="bg-brass absolute inline-flex size-full rounded-full opacity-60 motion-safe:animate-ping" />
@@ -371,11 +384,11 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
           </h1>
           <p className="text-muted-foreground mx-auto mt-4 max-w-xl text-center text-pretty">Je suis {name}, je vous aide à trouver le bon matériel et à vérifier sa disponibilité.</p>
           {resume ? (
-            <div className="border-brass/30 bg-brass/5 mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border px-4 py-3 text-sm motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
-              <History className="text-brass size-4 shrink-0" aria-hidden />
+            <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-white/90 px-4 py-3 text-sm shadow-[0_10px_30px_-18px_rgba(0,0,0,0.3)] ring-1 ring-black/[0.06] motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
+              <span className="bg-brass/10 text-brass-deep grid size-8 shrink-0 place-items-center rounded-xl"><History className="size-4" aria-hidden /></span>
               <p className="min-w-0 flex-1">
                 Bon retour ! On reprend{" "}
-                {briefPhrase(eventBrief(resume.messages.filter((message) => message.kind === "admin").map((message) => message.content))) ?? <>« {resume.title} »</>} ?
+                {briefPhrase(mergedEventBrief(resume.messages)) ?? <>« {resume.title} »</>} ?
               </p>
               <Button type="button" size="sm" className="rounded-full" onClick={() => { setChatId(resume.id); restore(resume.messages); setResume(null); follow(); }}>Reprendre</Button>
               <Button type="button" variant="ghost" size="sm" className="text-muted-foreground rounded-full" onClick={() => setResume(null)}>Non merci</Button>
@@ -383,24 +396,25 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
           ) : null}
           <div className={resume ? "mt-4" : "mt-8"}>{composer}</div>
         </div>
-        <ul className="mx-auto mt-5 flex max-w-3xl flex-wrap justify-center gap-2" aria-label="Suggestions">
+        {suggestions.length ? <ul className="mx-auto mt-5 grid w-full max-w-3xl gap-2 sm:grid-cols-2" aria-label="Suggestions">
           {suggestions.map((suggestion, index) => (
             <li
-              key={suggestion}
-              className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:[animation-fill-mode:both] motion-safe:duration-300 motion-safe:ease-out"
+              key={suggestion.label}
+              className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:[animation-fill-mode:both] motion-safe:duration-300 motion-safe:ease-out sm:odd:last:col-span-2"
               style={{ animationDelay: `${200 + index * 50}ms` }}
             >
               <button
                 type="button"
-                onClick={() => submit(suggestion)}
-                className="focus-visible:ring-brass text-muted-foreground group flex items-center gap-1.5 rounded-full border border-black/10 bg-white/80 px-3.5 py-1.5 text-sm shadow-xs backdrop-blur transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none [@media(hover:hover)]:hover:border-brass/40 [@media(hover:hover)]:hover:text-ink [@media(hover:hover)]:hover:bg-white"
+                onClick={() => submit(suggestion.prompt)}
+                className="focus-visible:ring-brass text-ink/80 group flex h-full w-full items-center gap-3 rounded-2xl bg-white/75 px-3.5 py-3 text-left text-sm ring-1 ring-black/[0.06] backdrop-blur transition-[background-color,box-shadow,color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none [@media(hover:hover)]:hover:bg-white [@media(hover:hover)]:hover:text-ink [@media(hover:hover)]:hover:shadow-[0_10px_28px_-18px_rgba(0,0,0,0.35)] [@media(hover:hover)]:hover:ring-brass/40"
               >
-                <Sparkles className="text-brass size-3.5 shrink-0" aria-hidden />
-                {suggestion}
+                <span className="bg-brass/10 text-brass-deep grid size-8 shrink-0 place-items-center rounded-xl"><Sparkles className="size-4" aria-hidden /></span>
+                <span className="min-w-0 flex-1 leading-snug">{suggestion.label}</span>
+                <ArrowUpRight className="text-brass size-4 shrink-0 opacity-0 transition-[opacity,transform] duration-150 ease-out group-focus-visible:opacity-100 motion-reduce:transition-none [@media(hover:hover)]:group-hover:translate-x-0.5 [@media(hover:hover)]:group-hover:-translate-y-0.5 [@media(hover:hover)]:group-hover:opacity-100" aria-hidden />
               </button>
             </li>
           ))}
-        </ul>
+        </ul> : null}
         {chat.error ? <p className="mt-4 text-center text-sm text-red-700" role="alert">{chat.error}</p> : null}
         <div className="mx-auto mb-auto max-w-3xl">{notice}</div>
       </section>
@@ -437,7 +451,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
           <button
             type="button"
             onClick={() => setEventOpen(true)}
-            className="focus-visible:ring-brass flex w-full shrink-0 items-center gap-3 rounded-2xl border border-black/10 bg-white px-3 py-2.5 text-left shadow-[0_18px_50px_-30px_rgba(0,0,0,0.35)] transition-[border-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:ring-2 focus-visible:outline-none motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-1 motion-safe:duration-300 motion-reduce:transition-none [@media(hover:hover)]:hover:border-brass/40"
+            className="focus-visible:ring-brass flex w-full shrink-0 items-center gap-3 rounded-3xl bg-white px-3 py-3 text-left shadow-[0_24px_60px_-34px_rgba(0,0,0,0.4)] ring-1 ring-black/[0.06] transition-[box-shadow,transform] duration-150 ease-out active:scale-[0.98] focus-visible:ring-2 focus-visible:outline-none motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-1 motion-safe:duration-300 motion-reduce:transition-none [@media(hover:hover)]:hover:ring-brass/40"
           >
             <span className="bg-ink text-brass grid size-9 shrink-0 place-items-center rounded-xl"><PartyPopper className="size-4" aria-hidden /></span>
             <span className="min-w-0 flex-1">
@@ -449,24 +463,25 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
           </button>
         ) : null}
         {cart.count ? (
-          <aside aria-label="Votre panier" className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-[0_18px_50px_-30px_rgba(0,0,0,0.35)] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-1 motion-safe:duration-300">
-            <header className="flex shrink-0 items-center justify-between gap-2 border-b border-black/5 px-4 py-2.5">
-              <p className="text-ink flex items-center gap-2 text-sm font-semibold">
-                <span className="bg-ink text-brass grid size-7 place-items-center rounded-lg"><ShoppingBag className="size-3.5" aria-hidden /></span>
+          <aside aria-label="Votre panier" className="flex min-h-0 flex-col overflow-hidden rounded-3xl bg-white shadow-[0_24px_60px_-34px_rgba(0,0,0,0.4)] ring-1 ring-black/[0.06] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-1 motion-safe:duration-300">
+            <header className="flex shrink-0 items-center justify-between gap-2 px-4 pt-4 pb-2">
+              <p className="text-ink flex items-center gap-2.5 text-sm font-semibold">
+                <span className="bg-ink text-brass grid size-8 place-items-center rounded-xl"><ShoppingBag className="size-4" aria-hidden /></span>
                 Votre panier
               </p>
-              <span className="bg-brass/10 text-brass-deep rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums">{cart.count} article{cart.count > 1 ? "s" : ""}</span>
+              <span className="bg-linen text-ink/70 rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums">{cart.count} article{cart.count > 1 ? "s" : ""}</span>
             </header>
             {/* Au moins un article reste visible sur les écrans bas */}
-            <ul className="min-h-18 flex-1 divide-y divide-black/5 overflow-y-auto overscroll-contain px-4">
+            <ul className="min-h-18 flex-1 space-y-1 overflow-y-auto overscroll-contain px-2 py-1 [scrollbar-width:thin]">
               {cart.items.map((item) => (
-                <li key={item.productId} className="flex items-center gap-3 py-3">
-                  <span className="relative size-12 shrink-0 overflow-hidden rounded-xl border border-[#e9e4da] bg-[#f1eee8]">
+                <li key={item.productId} className="flex items-center gap-3 rounded-2xl px-2 py-2 transition-colors duration-150 motion-reduce:transition-none [@media(hover:hover)]:hover:bg-linen/60">
+                  <span className="bg-linen relative size-12 shrink-0 overflow-hidden rounded-xl ring-1 ring-black/[0.05]">
                     {item.imageUrl ? (
                       <Image src={item.imageUrl} alt="" fill sizes="48px" className="object-cover" />
                     ) : (
                       <ImageOff className="text-sand absolute inset-0 m-auto size-4" aria-hidden />
                     )}
+                    {item.quantity > 1 ? <span className="bg-ink text-paper absolute right-0.5 bottom-0.5 rounded-full px-1.5 text-[0.65rem] leading-4 font-medium tabular-nums">×{item.quantity}</span> : null}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-ink line-clamp-2 text-sm leading-snug" title={item.name}>{item.name}</p>
@@ -476,12 +491,12 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
                 </li>
               ))}
             </ul>
-            <div className="bg-linen/60 flex shrink-0 items-center justify-between gap-3 border-t border-black/5 px-4 py-3">
-              <p className="min-w-0">
-                <span className="text-muted-foreground block text-xs">{cart.estimateCents !== null ? `Estimation · ${cart.days} j` : "Total par jour"}</span>
-                <span className="font-heading text-ink block text-lg leading-tight tabular-nums">{formatEuros(cart.estimateCents ?? cart.dailyTotalCents)}</span>
+            <div className="m-2 mt-1 shrink-0 rounded-2xl bg-linen/70 p-3">
+              <p className="flex items-baseline justify-between gap-3">
+                <span className="text-muted-foreground text-xs">{cart.estimateCents !== null ? `Estimation · ${cart.days} j` : "Total par jour"}</span>
+                <span className="font-heading text-ink text-xl leading-tight tabular-nums">{formatEuros(cart.estimateCents ?? cart.dailyTotalCents)}</span>
               </p>
-              <Button asChild size="sm" variant="outline" className="shrink-0 rounded-full bg-white"><Link href="/panier">Voir le panier <ArrowUpRight aria-hidden /></Link></Button>
+              <Button asChild size="sm" className="mt-2.5 w-full rounded-full transition-transform duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none"><Link href="/panier">Voir le panier <ArrowUpRight aria-hidden /></Link></Button>
             </div>
           </aside>
         ) : null}
@@ -504,7 +519,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
                   {briefItems.filter(({ label }) => label !== brief.type).map(({ icon: Icon, label }) => (
                     <li key={label} className="text-ink flex items-center gap-2.5 text-sm">
                       <span className="bg-brass/10 text-brass-deep grid size-7 shrink-0 place-items-center rounded-lg"><Icon className="size-3.5" aria-hidden /></span>
-                      <span className="min-w-0 truncate first-letter:uppercase">{label}</span>
+                      <span className="min-w-0 leading-snug first-letter:uppercase">{label}</span>
                     </li>
                   ))}
                 </ul>
@@ -556,8 +571,8 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
           <section aria-label="Votre événement" className="mx-auto mt-3 flex w-full max-w-3xl shrink-0 flex-wrap items-center gap-1.5 rounded-2xl border border-brass/25 bg-brass/5 px-3 py-2 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300 xl:hidden">
             <span className="text-brass-deep mr-1 text-xs font-medium">Votre événement</span>
             {briefItems.map(({ icon: Icon, label }) => (
-              <span key={label} className="text-ink flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs shadow-xs">
-                <Icon className="text-brass size-3.5" aria-hidden /> {label}
+              <span key={label} title={label} className="text-ink flex max-w-full items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs shadow-xs">
+                <Icon className="text-brass size-3.5 shrink-0" aria-hidden /> <span className="truncate">{label}</span>
               </span>
             ))}
             {checklist.length ? (
@@ -592,7 +607,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
         ) : null}
 
         <div
-          className={cn("mx-auto min-h-0 w-full max-w-12xl flex-1 overflow-y-auto overscroll-contain py-6", sideOffset, hasAside && asideOpen && "xl:max-w-[calc(100%-21.5rem)]")}
+          className={cn("mx-auto min-h-0 w-full max-w-12xl flex-1 overflow-x-hidden overflow-y-auto overscroll-contain py-8 [scrollbar-width:thin]", sideOffset, hasAside && asideOpen && "xl:max-w-[calc(100%-21.5rem)]")}
           onScroll={(event) => {
             const element = event.currentTarget;
             const bottom = element.scrollHeight - element.scrollTop - element.clientHeight < 80;
@@ -600,9 +615,11 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
             if (bottom !== atBottom) setAtBottom(bottom);
           }}
         >
-          <EricMessageList messages={chat.messages} name={name} actions={answerActions} cart onEdit={chat.sending ? undefined : (text) => { setDraft(mention.load(text)); inputRef.current?.focus(); }} />
+          {/* Reading column: the scroll area stays full width, the text keeps a comfortable line length. */}
+          <div className="mx-auto w-full max-w-3xl">
+          <EricMessageList chat messages={chat.messages} name={name} actions={answerActions} cart onEdit={chat.sending ? undefined : (text) => { setDraft(mention.load(text)); inputRef.current?.focus(); }} />
           {lastAnswer.length ? (
-            <ul className="mt-3 flex flex-wrap gap-2" aria-label="Pour continuer">
+            <ul className="mt-4 flex flex-wrap gap-2 pl-10" aria-label="Pour continuer">
               {lastAnswer.map((prompt, index) => (
                 <li
                   key={prompt}
@@ -612,7 +629,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
                   <button
                     type="button"
                     onClick={() => submit(prompt)}
-                    className="focus-visible:ring-brass text-muted-foreground flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3 py-1 text-xs transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none [@media(hover:hover)]:hover:border-brass/40 [@media(hover:hover)]:hover:text-ink"
+                    className="focus-visible:ring-brass text-ink/80 flex min-h-9 items-center gap-1.5 rounded-full border border-black/[0.08] bg-white/80 px-3.5 py-1.5 text-left text-sm backdrop-blur transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none [@media(hover:hover)]:hover:border-brass/40 [@media(hover:hover)]:hover:bg-white [@media(hover:hover)]:hover:text-ink"
                   >
                     <CornerDownRight className="text-brass size-3.5 shrink-0" aria-hidden />
                     {prompt}
@@ -622,25 +639,32 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
             </ul>
           ) : null}
           {chat.live ? (
-            <div className="mt-2 space-y-2" aria-live="polite">
-              {chat.live.tools.map((label, index) => (
-                <p key={index} className="text-muted-foreground border-brass/25 bg-brass/5 flex w-fit items-center gap-2 rounded-full border px-3 py-1 text-xs motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200"><Wrench className="text-brass size-3.5" aria-hidden /> {label}</p>
-              ))}
-              {chat.live.text ? (
-                <div className="bg-muted/60 mr-6 rounded-lg px-3 py-2 text-sm leading-5 break-words"><EricMarkdown text={chat.live.text} /></div>
-              ) : (
-                <p className="text-muted-foreground bg-muted/60 flex w-fit items-center gap-2 rounded-2xl px-3 py-2 text-xs">
-                  <span className="flex gap-1" aria-hidden>
-                    {[0, 150, 300].map((delay) => (
-                      <span key={delay} className="bg-brass size-1.5 rounded-full motion-safe:animate-bounce" style={{ animationDelay: `${delay}ms` }} />
-                    ))}
-                  </span>
-                  {name} réfléchit…
-                </p>
-              )}
+            <div className="mt-6 flex gap-3" aria-live="polite">
+              <span aria-hidden className="bg-ink text-brass font-heading relative mt-0.5 grid size-7 shrink-0 place-items-center rounded-full text-sm">
+                {name.charAt(0)}
+                <span className="border-brass/60 absolute inset-0 rounded-full border motion-safe:animate-ping" />
+              </span>
+              <div className="min-w-0 flex-1 space-y-2">
+                {chat.live.tools.map((label, index) => (
+                  <p key={index} className="text-muted-foreground flex w-fit items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs ring-1 ring-black/[0.06] motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200"><Wrench className="text-brass size-3.5" aria-hidden /> {label}</p>
+                ))}
+                {chat.live.text ? (
+                  <div className="text-[0.94rem] leading-relaxed break-words"><EricMarkdown text={chat.live.text} /></div>
+                ) : (
+                  <p className="text-muted-foreground flex w-fit items-center gap-2 py-1 text-sm">
+                    <span className="flex gap-1" aria-hidden>
+                      {[0, 150, 300].map((delay) => (
+                        <span key={delay} className="bg-brass size-1.5 rounded-full motion-safe:animate-bounce" style={{ animationDelay: `${delay}ms` }} />
+                      ))}
+                    </span>
+                    {name} réfléchit…
+                  </p>
+                )}
+              </div>
             </div>
           ) : null}
-          {chat.error ? <p className="mt-3 text-sm text-red-700" role="alert">{chat.error}</p> : null}
+          {chat.error ? <p className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200" role="alert">{chat.error}</p> : null}
+          </div>
           <div ref={endRef} />
         </div>
       </div>

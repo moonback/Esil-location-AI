@@ -255,6 +255,7 @@ const settingsSchema = z.object({
   public_instructions: z.string().trim().max(2000, "Consignes du chat public : 2 000 caractères maximum."),
   public_greeting: z.string().trim().max(120, "Titre d'accueil : 120 caractères maximum."),
   public_suggestions: z.array(z.string().trim().min(1).max(120, "Suggestion : 120 caractères maximum.")).max(6, "6 suggestions maximum."),
+  public_suggestions_enabled: z.boolean(),
   public_allowed_tools: z.array(z.enum(ERIC_PUBLIC_TOOLS)).max(ERIC_PUBLIC_TOOLS.length),
   public_messages_per_10min: z.number().int().min(1).max(200),
 });

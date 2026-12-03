@@ -8,6 +8,8 @@ import { categoryTree } from "@/lib/categories";
 import { plainText } from "@/lib/seo/audit";
 import { searchProductsSemantically } from "@/lib/products/semantic-search";
 import { rankByTerms, searchTerms } from "@/lib/products/text-search";
+import { rentalDays } from "@/lib/pricing";
+import { eventNotesSchema } from "@/lib/eric/event-brief";
 import { slugify } from "@/lib/slug";
 import { searchTheWeb } from "@/lib/eric/web-search";
 import { generateProductCopy } from "@/lib/eric/product-copy";
@@ -22,7 +24,14 @@ const argsSchemas = {
   lister_categories: z.object({}),
   naviguer_site: z.object({ destination: z.enum(["accueil","catalogue","categories","categorie","contact","produit"]), slug: z.string().trim().min(1).max(160).optional() }),
   naviguer_backoffice: z.object({ section: z.enum(Object.keys(ERIC_ADMIN_PAGES) as [EricAdminPage, ...EricAdminPage[]]), reference: z.string().trim().min(1).max(160).optional() }),
-  disponibilite: z.object({ slug: z.string().trim().min(1).max(160), debut: isoDate, fin: isoDate }),
+  disponibilite: z.object({
+    slug: z.string().trim().min(1).max(160).optional(), debut: isoDate, fin: isoDate, quantite: z.coerce.number().int().min(1).max(10_000).default(1),
+    produits: z.array(z.object({ slug: z.string().trim().min(1).max(160), quantite: z.coerce.number().int().min(1).max(10_000).default(1) })).min(1).max(10).optional(),
+  }).refine((value) => value.slug || value.produits, "Indique slug ou produits."),
+  infos_pratiques: z.object({ sujet: z.string().trim().max(120).optional() }),
+  dates_du_panier: z.object({ debut: isoDate, fin: isoDate }),
+  // Loose on purpose: each field is checked by eventNotesSchema below, so one bad field does not drop the others.
+  noter_evenement: z.record(z.string(), z.unknown()),
   ajouter_au_panier: z.object({ slug: z.string().trim().min(1).max(160), quantite: z.coerce.number().int().min(1).max(1000).default(1) }),
   resume_tableau_de_bord: z.object({}),
   guide_admin: z.object({ sujet: z.string().trim().max(120).optional() }),
@@ -195,6 +204,46 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
       const detailBase = section === "blog" ? ERIC_ADMIN_PAGES.pages : base;
       return { section, reference: ref, navigateTo: `${detailBase}/${data.id}`, message: `Ouverture de la fiche ${ref}.` };
     }
+    case "dates_du_panier": {
+      // Same rules as the cart's own date picker: not in the past, both bounds inclusive, 366 days at most.
+      const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+      if (args.debut! < today) return { erreur: "La date de début est passée : demande au visiteur une date à venir." };
+      if (rentalDays(args.debut!, args.fin!) === null) return { erreur: "Période invalide : la fin doit suivre le début, sur 366 jours au plus." };
+      return { datesEnregistrees: true, du: args.debut, au: args.fin, cartPeriod: { startDate: args.debut, endDate: args.fin } };
+    }
+    case "noter_evenement": {
+      const raw = parsed.data as Record<string, unknown>;
+      const fields = { type: raw.type, guests: raw.invites, date: raw.date, place: raw.interieur_exterieur, venue: raw.lieu, schedule: raw.horaires, mood: raw.ambiance, moments: raw.moments_cles, constraints: raw.contraintes, budget: raw.budget };
+      const evenement: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(fields)) {
+        const field = eventNotesSchema.shape[key as keyof typeof fields].safeParse(value);
+        if (value !== undefined && field.success && field.data !== undefined) evenement[key] = field.data;
+      }
+      return Object.keys(evenement).length ? { noteEnregistree: true, evenement } : { erreur: "Aucun détail valide à noter." };
+    }
+    case "infos_pratiques": {
+      const terms = args.sujet ? searchTerms(args.sujet) : [];
+      // Explicit columns only: siret, VAT number and the admin notification address never reach the model.
+      const [{ data: company }, { data: faq, error: faqError }] = await Promise.all([
+        db.from("company_settings").select("company_name,city,phone,email,delivery_fee_cents,rental_terms,quote_validity_days").eq("id", 1).maybeSingle(),
+        db.from("faq_items").select("theme,question,answer").eq("is_active", true).order("theme").order("sort_order").limit(200),
+      ]);
+      if (!company && faqError) return { erreur: "Informations pratiques indisponibles pour le moment." };
+      const items = faq ?? [];
+      const answers = terms.length ? rankByTerms(items, terms, (item) => ({ name: item.question, text: `${item.theme} ${item.answer}` })).slice(0, 5) : [];
+      const paragraphs = (company?.rental_terms ?? "").split(/\n\s*\n/).map((paragraph) => paragraph.trim()).filter(Boolean);
+      const clauses = terms.length ? rankByTerms(paragraphs, terms, (paragraph) => ({ name: "", text: paragraph })).slice(0, 3) : [];
+      return {
+        entreprise: { nom: company?.company_name ?? null, ville: company?.city ?? null, telephone: company?.phone ?? null, email: company?.email ?? null },
+        // 0 is the column default, not a promise of free delivery.
+        livraison: { modes: "livraison ou retrait sur place, au choix dans le panier", frais: company?.delivery_fee_cents ? `${euros(company.delivery_fee_cents)} de base, ajustés dans le devis selon le lieu` : "précisés dans le devis selon le lieu" },
+        validiteDuDevisEnJours: company?.quote_validity_days ?? null,
+        ...(answers.length ? { faq: answers.map((item) => ({ question: item.question, reponse: plainText(item.answer).slice(0, 800) })) } : { questionsTraiteesDansLaFaq: items.slice(0, 25).map((item) => item.question) }),
+        ...(clauses.length ? { extraitsConditionsGenerales: clauses.map((paragraph) => paragraph.slice(0, 700)) } : {}),
+        liens: { faq: "/faq", conditionsGenerales: "/conditions-generales", contact: "/contact", demandeDeDevis: "/demande-de-devis" },
+        consigne: "Ne cite que ces informations. Si la réponse n'y figure pas, dis-le et oriente vers la demande de devis ou /contact.",
+      };
+    }
     case "ajouter_au_panier": {
       const { slug, quantite } = parsed.data as z.infer<typeof argsSchemas.ajouter_au_panier>;
       const { data: product, error } = await db.from("products")
@@ -221,6 +270,23 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
     }
     case "disponibilite": {
       if(args.fin!<args.debut!)return {erreur:"La date de fin précède la date de début."};
+      const { produits } = parsed.data as z.infer<typeof argsSchemas.disponibilite>;
+      if (produits) {
+        // Several products in one call: the RPC already takes a list.
+        const { data: found } = await db.from("products").select("id,name,slug").in("slug", produits.map((item) => item.slug));
+        const { data: rows, error: rpcError } = found?.length
+          ? await db.rpc("product_availability", { p_product_ids: found.map((product) => product.id), p_start: args.debut!, p_end: args.fin! })
+          : { data: [], error: null };
+        if (rpcError) return { erreur: "Disponibilité impossible à calculer." };
+        return {
+          du: args.debut, au: args.fin,
+          produits: produits.map(({ slug, quantite }) => {
+            const product = found?.find((item) => item.slug === slug);
+            const row = product && rows?.find((item) => item.product_id === product.id);
+            return row ? { produit: product.name, slug, quantiteDemandee: quantite, stockTotal: row.stock_quantity, disponibles: row.available } : { slug, erreur: "Produit introuvable." };
+          }),
+        };
+      }
       const {data:p}=await db.from("products").select("id,name").eq("slug",args.slug!).maybeSingle();
       if(!p)return {erreur:"Produit introuvable."};
       const {data,error}=await db.rpc("product_availability",{p_product_ids:[p.id],p_start:args.debut!,p_end:args.fin!});

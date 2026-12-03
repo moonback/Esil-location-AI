@@ -134,6 +134,8 @@ async function AssistantTab() {
         public_instructions: settings.public_instructions ?? "",
         public_greeting: settings.public_greeting ?? "",
         public_suggestions: settings.public_suggestions ?? [],
+        // Migration 059.
+        public_suggestions_enabled: settings.public_suggestions_enabled ?? true,
         public_allowed_tools: (settings.public_allowed_tools ?? ERIC_PUBLIC_TOOLS).filter((tool): tool is (typeof ERIC_PUBLIC_TOOLS)[number] => (ERIC_PUBLIC_TOOLS as readonly string[]).includes(tool)),
         public_messages_per_10min: settings.public_messages_per_10min ?? 20,
       }}

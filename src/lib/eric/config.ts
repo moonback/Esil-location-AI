@@ -55,10 +55,49 @@ export const ERIC_TOOLS = {
     description: "Ajoute au panier du visiteur un produit publié du catalogue, identifié par son slug, avec la quantité demandée. À utiliser uniquement quand le visiteur demande explicitement d’ajouter le produit ou souhaite préparer un devis avec ce produit. Ne prétends jamais l’avoir ajouté sans résultat positif de cet outil.",
     parametersJsonSchema: { type: "object", properties: { slug: { type: "string", description: "Slug exact du produit retourné par chercher_produit ou fiche_produit." }, quantite: { type: "integer", description: "Quantité demandée, 1 par défaut." } }, required: ["slug"] },
   }),
+  dates_du_panier: defineTool("Enregistrer les dates de location", {
+    name: "dates_du_panier",
+    description: "Enregistre la période de location dans le panier du visiteur (elle pré-remplit la demande de devis). Uniquement après son accord explicite sur ces dates.",
+    parametersJsonSchema: { type: "object", properties: { debut: { type: "string", description: "AAAA-MM-JJ" }, fin: { type: "string", description: "AAAA-MM-JJ (égale au début pour un seul jour)" } }, required: ["debut", "fin"] },
+  }),
+  noter_evenement: defineTool("Noter les détails de l'événement", {
+    name: "noter_evenement",
+    description: "Note les détails de l'événement que le visiteur vient de donner ou de corriger (affichés dans son panneau « Votre événement » et rappelés dans tes prochains messages). Ne renseigne que ce qu'il a dit, avec ses mots, en quelques mots par champ.",
+    parametersJsonSchema: {
+      type: "object",
+      properties: {
+        type: { type: "string", enum: ["Mariage", "Anniversaire", "Cérémonie", "Événement pro", "Soirée", "Concert / festival", "Autre"] },
+        invites: { type: "integer", description: "Nombre de personnes." },
+        date: { type: "string", description: "Date telle que dite (« 14 juin 2027 »)." },
+        interieur_exterieur: { type: "string", description: "« intérieur », « extérieur », « sous chapiteau »…" },
+        lieu: { type: "string", description: "Ville, salle ou type de lieu." },
+        horaires: { type: "string", description: "Horaires ou durée." },
+        ambiance: { type: "string", description: "Ambiance ou thème." },
+        moments_cles: { type: "string", description: "Moments qui demandent du matériel (discours, première danse, DJ…)." },
+        contraintes: { type: "string", description: "Contraintes pratiques (électricité, accès, étage, voisinage…)." },
+        budget: { type: "string", description: "Budget tel que dit." },
+      },
+    },
+  }),
+  infos_pratiques: defineTool("Consulter les infos pratiques", {
+    name: "infos_pratiques",
+    description: "Informations pratiques publiques d'ESIL-LOCATION : livraison ou retrait, conditions de location (caution, annulation, paiement…), FAQ du site et coordonnées. Indique le sujet en quelques mots (« caution », « livraison », « installation »).",
+    parametersJsonSchema: { type: "object", properties: { sujet: { type: "string", description: "Sujet de la question, en quelques mots." } } },
+  }),
   disponibilite: defineTool("Vérifier une disponibilité", {
     name: "disponibilite",
-    description: "Unités disponibles d'un produit sur une période.",
-    parametersJsonSchema: { type: "object", properties: { slug: { type: "string" }, debut: { type: "string" }, fin: { type: "string" } }, required: ["slug", "debut", "fin"] },
+    description: "Unités disponibles sur une période, pour un produit (slug) ou jusqu'à 10 produits en un seul appel (produits).",
+    parametersJsonSchema: {
+      type: "object",
+      properties: {
+        slug: { type: "string", description: "Un seul produit." },
+        quantite: { type: "integer", description: "Quantité souhaitée pour ce produit, 1 par défaut." },
+        produits: { type: "array", description: "Plusieurs produits à vérifier ensemble (à la place de slug).", items: { type: "object", properties: { slug: { type: "string" }, quantite: { type: "integer" } }, required: ["slug"] } },
+        debut: { type: "string", description: "AAAA-MM-JJ" },
+        fin: { type: "string", description: "AAAA-MM-JJ (égale au début pour un seul jour)" },
+      },
+      required: ["debut", "fin"],
+    },
   }),
   resume_tableau_de_bord: defineTool("Résumé du tableau de bord", {
     name: "resume_tableau_de_bord",
@@ -151,11 +190,11 @@ export const ERIC_TOOL_GROUPS = {
   locations: { label: "Locations et planning", tools: ["rechercher_location", "planning_locations", "proposer_confirmation_location"] },
   administration: { label: "Administration et pilotage", tools: ["naviguer_backoffice", "resume_tableau_de_bord", "resume_activite"] },
   contenu: { label: "CMS et SEO", tools: ["rechercher_page", "etat_seo"] },
-  support: { label: "Documentation et support", tools: ["guide_admin"] },
+  support: { label: "Documentation et support", tools: ["guide_admin", "infos_pratiques"] },
 } as const satisfies Record<string, { label: string; tools: readonly EricToolName[] }>;
 export const ERIC_TOOL_NAMES = Object.keys(ERIC_TOOLS) as EricToolName[];
 /** Public visitor tools: catalogue lookups plus the single explicit cart-add action. Nothing outside this list can run for a visitor. No naviguer_site: leaving the page would drop the conversation (products open in the side panel instead). */
-export const ERIC_PUBLIC_TOOLS = ["chercher_produit", "lister_produits", "fiche_produit", "lister_categories", "disponibilite", "ajouter_au_panier"] as const satisfies readonly EricToolName[];
+export const ERIC_PUBLIC_TOOLS = ["chercher_produit", "lister_produits", "fiche_produit", "lister_categories", "disponibilite", "infos_pratiques", "ajouter_au_panier", "dates_du_panier", "noter_evenement"] as const satisfies readonly EricToolName[];
 /** Public chat only, never run: the server stops the turn and the visitor answers through EricQuestionCard. Kept out of ERIC_TOOLS so it never shows in admin settings or the voice session. */
 export const ERIC_QUESTION_TOOL: FunctionDeclaration = {
   name: "poser_question",
@@ -177,11 +216,14 @@ export const ericQuestionSchema = z.object({
 });
 export type EricQuestion = z.infer<typeof ericQuestionSchema>;
 export const ERIC_PUBLIC_DEFAULT_GREETING = "Que puis-je faire pour vous ?";
-export const ERIC_PUBLIC_DEFAULT_SUGGESTIONS = [
-  "Que proposez-vous pour un mariage avec environs 100 personnes ?",
-  "Quelle sonorisation pour 150 personnes en interieur ?",
-  "Quel éclairage pour une soirée en exterieur?",
-  // "Ce matériel est-il disponible le week-end prochain ?",
+/** Short label on the chip; the full request is what the visitor sends (detailed enough for a first recommendation without questions). */
+export type EricSuggestion = { label: string; prompt: string };
+export const ERIC_PUBLIC_DEFAULT_SUGGESTIONS: EricSuggestion[] = [
+  { label: "Mariage pour 100 invités", prompt: "Je prépare un mariage pour environ 100 invités. Quel matériel me conseillez-vous pour les discours, le repas et la soirée dansante ?" },
+  { label: "Sono pour 150 personnes", prompt: "Quelle sonorisation me conseillez-vous pour 150 personnes en intérieur, avec des discours au micro et de la musique pour danser ?" },
+  { label: "Anniversaire à la maison", prompt: "Je fête un anniversaire à la maison avec une cinquantaine de personnes. Que me conseillez-vous pour la musique, la lumière et l'animation ?" },
+  { label: "Éclairer une soirée en extérieur", prompt: "J'organise une soirée en extérieur. Quel éclairage me conseillez-vous, et que faut-il prévoir pour l'alimentation électrique ?" },
+  { label: "Livraison et installation", prompt: "Comment se passent la livraison, l'installation et la reprise du matériel ?" },
 ];
 export const isEricToolName = (value: string): value is EricToolName => Object.hasOwn(ERIC_TOOLS, value);
 export const ERIC_DEFAULT_MODEL = "gemini-3.8-live";
