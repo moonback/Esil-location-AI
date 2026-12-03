@@ -30,7 +30,7 @@ Les produits sont limités aux 200 fiches actives les plus récemment modifiées
 - Stockage : table `seo_web_vitals`, accessible en lecture aux administrateurs uniquement ; écriture via `SUPABASE_SECRET_KEY` côté serveur.
 - Mesures : LCP, INP, CLS, FCP et TTFB, avec type d'appareil et chemin public. Aucune IP, chaîne de requête, donnée de formulaire ou route admin n'est conservée.
 - Rétention : purge opportuniste des lignes de plus de 90 jours.
-- Tableau : p75 calculé sur les échantillons des 28 derniers jours ; les indicateurs affichent le mobile en priorité et le global en complément ; les pages sont classées par volume d’échantillons LCP mobile.
+- Tableau : p75 calculé sur les échantillons des 28 derniers jours, plafonnés aux 5 000 événements les plus récents ; les indicateurs affichent le mobile en priorité et le global en complément ; les pages sont classées par volume d’échantillons LCP mobile.
 - Limitation de débit : 30 événements/minute par empreinte HMAC et par instance serveur. Cette protection est volontairement sans conservation d’adresse IP ; elle n’est pas un quota global distribué.
 
 Appliquer aussi la migration `20261203000052_seo_web_vitals.sql` avant d'attendre des données. Les premières mesures apparaîtront après le déploiement et les visites réelles. Un faible échantillon ne constitue pas un résultat statistiquement représentatif. Le rapport CrUX/PageSpeed reste la référence externe pour comparer les seuils Google.
