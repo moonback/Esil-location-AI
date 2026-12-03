@@ -473,6 +473,7 @@ export default async function AdminSeoPage() {
                     {metric.mobileP75 === null ? "—" : metric.name === "CLS" ? metric.mobileP75.toFixed(3) : `${Math.round(metric.mobileP75).toLocaleString("fr-FR")} ms`}
                   </p>
                   <p className="text-xs text-muted-foreground">Mobile : {metric.mobileSamples} mesure(s) · tous appareils : {metric.samples} · {metric.rating ? (metric.rating === "good" ? "Bon" : metric.rating === "poor" ? "Mauvais" : "À améliorer") : "—"}</p>
+                  <p className="text-[11px] text-muted-foreground">Tous appareils p75 : {metric.p75 === null ? "—" : metric.name === "CLS" ? metric.p75.toFixed(3) : `${Math.round(metric.p75).toLocaleString("fr-FR")} ms`}</p>
                 </div>
               ))}
             </div>
