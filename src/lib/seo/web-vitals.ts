@@ -10,7 +10,9 @@ const names: WebVitalName[] = ["LCP", "INP", "CLS", "FCP", "TTFB"];
 export type WebVitalSummary = {
   name: WebVitalName;
   p75: number | null;
+  mobileP75: number | null;
   samples: number;
+  mobileSamples: number;
   rating: WebVitalRating | null;
 };
 
@@ -28,14 +30,19 @@ export async function getWebVitalsSummary() {
   const rows = data ?? [];
   const metrics = names.map((name) => {
     const values = rows.filter((row) => row.metric_name === name).map((row) => Number(row.metric_value));
+    const mobileValues = rows.filter((row) => row.metric_name === name && row.device === "mobile").map((row) => Number(row.metric_value));
     const p75 = percentile(values, 0.75);
-    return { name, p75, samples: values.length, rating: p75 === null ? null : webVitalRating(name, p75) };
+    const mobileP75 = percentile(mobileValues, 0.75);
+    const assessedValue = mobileP75 ?? p75;
+    return { name, p75, mobileP75, samples: values.length, mobileSamples: mobileValues.length, rating: assessedValue === null ? null : webVitalRating(name, assessedValue) };
   });
 
   const pagePaths = [...new Set(rows.map((row) => row.pathname))];
   const pages = pagePaths.map((pathname) => {
-    const lcp = rows.filter((row) => row.pathname === pathname && row.metric_name === "LCP").map((row) => Number(row.metric_value));
-    return { pathname, samples: lcp.length, lcpP75: percentile(lcp, 0.75) };
+    const lcpRows = rows.filter((row) => row.pathname === pathname && row.metric_name === "LCP");
+    const lcp = lcpRows.map((row) => Number(row.metric_value));
+    const mobileLcp = lcpRows.filter((row) => row.device === "mobile").map((row) => Number(row.metric_value));
+    return { pathname, samples: lcp.length, lcpP75: percentile(lcp, 0.75), mobileLcpP75: percentile(mobileLcp, 0.75), mobileSamples: mobileLcp.length };
   }).filter((page) => page.samples > 0).sort((a, b) => b.samples - a.samples).slice(0, 8);
 
   return { available: true, sampleCount: rows.length, metrics, pages };
