@@ -3,7 +3,14 @@ export type LlmProduct = { name: string; slug: string; short_description: string
 export type LlmPage = { kind: "page" | "post"; slug: string; title: string; description?: string | null };
 
 function clean(value: string | null | undefined, max = 220): string {
-  return (value ?? "").replace(/<[^>]*>/g, " ").replace(/[\r\n\t]+/g, " ").replace(/\s{2,}/g, " ").trim().slice(0, max);
+  return (value ?? "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim()
+    .slice(0, max)
+    .replace(/\\/g, "\\\\")
+    .replace(/([\[\]()*_])/g, "\\$1");
 }
 
 /**
@@ -59,7 +66,7 @@ export function buildLlmText(input: {
   if (pages.length) {
     lines.push("", "## Pages éditoriales publiées", "");
     for (const page of pages) {
-      const path = page.kind === "post" ? `/blog/${page.slug}` : page.slug === "accueil" ? "/" : `/${page.slug}`;
+      const path = page.kind === "post" ? `/blog/${encodeURIComponent(page.slug)}` : page.slug === "accueil" ? "/" : `/${encodeURIComponent(page.slug)}`;
       const description = clean(page.description, 180);
       lines.push(`- [${clean(page.title, 120)}](${base}${path})${description ? `: ${description}` : ""}`);
     }
