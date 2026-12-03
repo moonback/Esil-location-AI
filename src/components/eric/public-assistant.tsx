@@ -200,7 +200,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
           </div>
         )}
       </aside>
-      {page}
+      <div className="assistant-stage flex min-h-0 min-w-0 flex-1" data-state={dictation.listening ? "listening" : chat.error ? "error" : chat.sending ? (chat.live?.text ? "answering" : "thinking") : "idle"}>{page}</div>
     </div>
   );
 

@@ -294,12 +294,65 @@
     }
   }
 
+  /* Public assistant: a stage under two spotlights, nodding to the sound and light rentals.
+     data-state (idle | listening | thinking | answering | error) sets the light's colour and motion. */
+  .assistant-stage {
+    --stage-color: var(--brass);
+    position: relative;
+    isolation: isolate;
+    background: radial-gradient(ellipse 75% 42% at 50% 100%, color-mix(in srgb, var(--stage-color) 20%, transparent), transparent 70%);
+    transition: --stage-color 700ms ease;
+  }
+
+  .assistant-stage[data-state="listening"] { --stage-color: #e11d48; }
+  .assistant-stage[data-state="thinking"] { --stage-color: var(--brass-deep); }
+  .assistant-stage[data-state="answering"] { --stage-color: #e0b04a; }
+  .assistant-stage[data-state="error"] { --stage-color: #b91c1c; }
+
+  .assistant-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      conic-gradient(from var(--beam-l) at 6% -8%, transparent, color-mix(in srgb, var(--stage-color) 30%, transparent) 13deg, transparent 28deg),
+      conic-gradient(from var(--beam-r) at 94% -8%, transparent, color-mix(in srgb, var(--stage-color) 30%, transparent) 15deg, transparent 28deg);
+    mask-image: linear-gradient(to bottom, black 10%, transparent 90%);
+    animation: stage-sway 9s ease-in-out infinite alternate;
+  }
+
+  .assistant-stage[data-state="thinking"]::before { animation: stage-sway 1.8s ease-in-out infinite alternate, stage-pulse 1.8s ease-in-out infinite; }
+  .assistant-stage[data-state="answering"]::before { animation-duration: 4s; }
+  .assistant-stage[data-state="listening"]::before { animation: stage-sway 6s ease-in-out infinite alternate, stage-pulse 1.2s ease-in-out infinite; }
+  .assistant-stage[data-state="error"]::before { animation-play-state: paused; opacity: 0.7; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .assistant-stage::before,
+    .assistant-stage[data-state]::before { animation: none; }
+  }
+
   .cms-cta {
     background:
       radial-gradient(ellipse at 15% 0%, color-mix(in srgb, var(--brass) 16%, transparent), transparent 45%),
       radial-gradient(ellipse at 90% 110%, color-mix(in srgb, var(--brass) 10%, transparent), transparent 40%),
       var(--ink);
   }
+}
+
+/* Registered so the assistant stage can tween its light colour and beam angles; without @property they just snap. */
+@property --stage-color { syntax: "<color>"; inherits: true; initial-value: #c7a45b; }
+@property --beam-l { syntax: "<angle>"; inherits: false; initial-value: 138deg; }
+@property --beam-r { syntax: "<angle>"; inherits: false; initial-value: 194deg; }
+
+@keyframes stage-sway {
+  from { --beam-l: 130deg; --beam-r: 202deg; }
+  to { --beam-l: 148deg; --beam-r: 184deg; }
+}
+
+@keyframes stage-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
 }
 
 @keyframes cms-reveal {
