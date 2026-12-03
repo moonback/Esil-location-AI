@@ -43,7 +43,7 @@ export const ERIC_TOOLS = {
   naviguer_site: defineTool("Naviguer sur le site", {
     name: "naviguer_site",
     description: "Ouvre une page publique ESIL-LOCATION ou une fiche produit active. Pour une fiche produit, fournis son slug.",
-    parametersJsonSchema: { type: "object", properties: { destination: { type: "string", enum: ["accueil","catalogue","categories","categorie","contact","produit"] }, slug: { type: "string" } }, required: ["destination"] },
+    parametersJsonSchema: { type: "object", properties: { destination: { type: "string", enum: ["accueil", "catalogue", "categories", "categorie", "contact", "produit"] }, slug: { type: "string" } }, required: ["destination"] },
   }),
   naviguer_backoffice: defineTool("Naviguer dans le back-office", {
     name: "naviguer_backoffice",
@@ -146,11 +146,11 @@ export const ERIC_TOOLS = {
 
 export type EricToolName = keyof typeof ERIC_TOOLS;
 export const ERIC_TOOL_GROUPS = {
-  catalogue: { label: "Catalogue et stock", tools: ["chercher_produit","lister_produits","fiche_produit","lister_categories","naviguer_site","disponibilite","historique_stock","rechercher_internet","proposer_nouveau_produit"] },
-  commercial: { label: "Commercial", tools: ["rechercher_demande","rechercher_devis","preparer_devis_brouillon"] },
-  locations: { label: "Locations et planning", tools: ["rechercher_location","planning_locations","proposer_confirmation_location"] },
-  administration: { label: "Administration et pilotage", tools: ["naviguer_backoffice","resume_tableau_de_bord","resume_activite"] },
-  contenu: { label: "CMS et SEO", tools: ["rechercher_page","etat_seo"] },
+  catalogue: { label: "Catalogue et stock", tools: ["chercher_produit", "lister_produits", "fiche_produit", "lister_categories", "naviguer_site", "disponibilite", "historique_stock", "rechercher_internet", "proposer_nouveau_produit"] },
+  commercial: { label: "Commercial", tools: ["rechercher_demande", "rechercher_devis", "preparer_devis_brouillon"] },
+  locations: { label: "Locations et planning", tools: ["rechercher_location", "planning_locations", "proposer_confirmation_location"] },
+  administration: { label: "Administration et pilotage", tools: ["naviguer_backoffice", "resume_tableau_de_bord", "resume_activite"] },
+  contenu: { label: "CMS et SEO", tools: ["rechercher_page", "etat_seo"] },
   support: { label: "Documentation et support", tools: ["guide_admin"] },
 } as const satisfies Record<string, { label: string; tools: readonly EricToolName[] }>;
 export const ERIC_TOOL_NAMES = Object.keys(ERIC_TOOLS) as EricToolName[];
@@ -178,10 +178,10 @@ export const ericQuestionSchema = z.object({
 export type EricQuestion = z.infer<typeof ericQuestionSchema>;
 export const ERIC_PUBLIC_DEFAULT_GREETING = "Que puis-je faire pour vous ?";
 export const ERIC_PUBLIC_DEFAULT_SUGGESTIONS = [
-  "Que proposez-vous pour un mariage ?",
-  "Quelle sonorisation pour 100 personnes ?",
-  "Quel éclairage pour une soirée ?",
-  "Ce matériel est-il disponible le week-end prochain ?",
+  "Que proposez-vous pour un mariage avec environs 100 personnes ?",
+  "Quelle sonorisation pour 150 personnes en interieur ?",
+  "Quel éclairage pour une soirée en exterieur?",
+  // "Ce matériel est-il disponible le week-end prochain ?",
 ];
 export const isEricToolName = (value: string): value is EricToolName => Object.hasOwn(ERIC_TOOLS, value);
 export const ERIC_DEFAULT_MODEL = "gemini-3.8-live";

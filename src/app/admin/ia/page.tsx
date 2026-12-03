@@ -165,13 +165,17 @@ const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("fr-
 async function PerformanceTab() {
   const db = await createClient();
   // Untyped RPCs: they come with migration 057, after the generated types.
-  const rpc = db as unknown as { rpc: (name: string, args: Record<string, number>) => PromiseLike<{ data: unknown; error: { message: string } | null }> };
+  const rpc = db as unknown as { rpc: (name: string, args: Record<string, number>) => PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }> };
   const [settings, stats, weak, { data: downs }] = await Promise.all([
     getEricSettings(db),
     rpc.rpc("eric_public_stats", { p_days: 30 }),
     rpc.rpc("eric_public_weak_searches", { p_days: 30, p_limit: 15 }),
     db.from("eric_answer_feedback").select("answer, updated_at").eq("vote", "down").order("updated_at", { ascending: false }).limit(5),
   ]);
+  // Only a missing function means the migration is not applied; anything else is shown as is.
+  if (stats.error && !["PGRST202", "42883"].includes(stats.error.code ?? "")) {
+    return <Panel><p className="text-sm">Impossible de charger le suivi de l&apos;assistant public : <code>{stats.error.code} {stats.error.message}</code></p></Panel>;
+  }
   if (stats.error) {
     return <Panel><p className="text-sm">Le suivi de l&apos;assistant public n&apos;est pas encore en place : appliquez la migration <code>20261203000057_eric_public_analytics.sql</code>.</p></Panel>;
   }
