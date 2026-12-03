@@ -23,10 +23,10 @@ export type AskProductDetail = { name: string; href: string };
 export function VisitorChatPanel({ name }: { name: string }) {
   const pathname = usePathname();
   const chat = useEricChat(true);
-  const { restore } = chat;
+  // Same conversation as /assistant (shared in this tab), so an answer started there is shown here.
+  const { restore, chatId, setChatId } = chat;
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
-  const [chatId, setChatId] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const mention = useProductMention(draft, setDraft, inputRef);
@@ -45,7 +45,7 @@ export function VisitorChatPanel({ name }: { name: string }) {
       setChatId(latest.id);
       restore(latest.messages);
     } else setChatId(crypto.randomUUID());
-  }, [chatId, restore]);
+  }, [chatId, restore, setChatId]);
 
   useEffect(() => {
     const onAsk = (event: Event) => {

@@ -17,7 +17,7 @@ import { EricMarkdown } from "@/components/eric/eric-markdown";
 import { EricMessageList } from "@/components/eric/eric-message-list";
 import { EricQuestionCard } from "@/components/eric/eric-question-card";
 import { ERIC_QUESTION_TOOL, ericQuestionSchema } from "@/lib/eric/config";
-import { useEricChat } from "@/components/eric/use-eric-chat";
+import { useEricChat, visitorChatId } from "@/components/eric/use-eric-chat";
 import { useProductMention } from "@/components/eric/use-product-mention";
 import { useCart } from "@/components/cart/use-cart";
 import { trackQuoteClick, useTrackCartAdds } from "@/components/eric/assistant-tracking";
@@ -27,9 +27,8 @@ import { formatEuros } from "@/lib/pricing";
 // The emblem comes from the server page: logo.tsx imports server-only settings.
 export function PublicAssistant({ name, emblem, greeting, suggestions }: { name: string; emblem: ReactNode; greeting: string; suggestions: string[] }) {
   const chat = useEricChat(true);
-  const { restore } = chat;
+  const { restore, chatId, setChatId } = chat;
   const [draft, setDraft] = useState("");
-  const [chatId, setChatId] = useState(() => crypto.randomUUID());
   const [historyOpen, setHistoryOpen] = useState(false);
   const [eventOpen, setEventOpen] = useState(false);
   // lg+ sidebar: folded state remembered in this browser.
@@ -91,16 +90,21 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
     setAsideOpen(localStorage.getItem("eric:aside") !== "closed");
     const saved = readVisitorChats();
     setChats(saved);
+    // Already open in this tab (an answer may still be streaming since the visitor left): kept as is.
+    if (visitorChatId()) return;
     const latest = saved[0];
-    if (!latest) return;
-    if (Date.now() - Date.parse(latest.updatedAt) > 30 * 60_000) return setResume(latest);
+    if (!latest || Date.now() - Date.parse(latest.updatedAt) > 30 * 60_000) {
+      setChatId(crypto.randomUUID());
+      if (latest) setResume(latest);
+      return;
+    }
     setChatId(latest.id);
     restore(latest.messages);
-  }, [restore]);
+  }, [restore, setChatId]);
 
   // Saved once each answer is complete (not on every streamed chunk).
   useEffect(() => {
-    if (!chat.sending && chat.messages.length) {
+    if (chatId && !chat.sending && chat.messages.length) {
       saveVisitorChat(chatId, chat.messages);
       // eslint-disable-next-line react-hooks/set-state-in-effect -- keeps the always-visible sidebar in step with localStorage.
       setChats(readVisitorChats());

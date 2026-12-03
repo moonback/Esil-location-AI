@@ -1,14 +1,41 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore, type SetStateAction } from "react";
 import { useRouter } from "next/navigation";
 import { deleteEricChat, getEricChat, listEricChats, renameEricChat, type EricChatSummary, type EricMessage } from "@/app/actions/eric";
 import type { EricChatEvent } from "@/app/api/eric/chat/route";
 import { cartActions } from "@/components/cart/use-cart";
+import { saveVisitorChat } from "@/components/eric/visitor-chats";
 import { toast } from "sonner";
 
 /** What is being streamed for the current turn, before the stored rows replace it. */
 export type EricLiveTurn = { text: string; tools: string[] };
+
+/* The visitor's chat lives outside React (one per tab, shared by /assistant and the floating panel),
+   so an answer keeps streaming and gets saved when the visitor moves to another page. */
+type VisitorState = { chatId: string | null; messages: EricMessage[]; live: EricLiveTurn | null; error: string | null };
+const VISITOR_INITIAL: VisitorState = { chatId: null, messages: [], live: null, error: null };
+let visitorState = VISITOR_INITIAL;
+const visitorListeners = new Set<() => void>();
+const subscribeVisitor = (listener: () => void) => {
+  visitorListeners.add(listener);
+  return () => { visitorListeners.delete(listener); };
+};
+function visitorSetter<K extends keyof VisitorState>(key: K) {
+  return (value: SetStateAction<VisitorState[K]>) => {
+    const next = typeof value === "function" ? (value as (previous: VisitorState[K]) => VisitorState[K])(visitorState[key]) : value;
+    if (next === visitorState[key]) return;
+    visitorState = { ...visitorState, [key]: next };
+    for (const listener of visitorListeners) listener();
+  };
+}
+const setVisitorChatId = visitorSetter("chatId");
+const setVisitorMessages = visitorSetter("messages");
+const setVisitorLive = visitorSetter("live");
+const setVisitorError = visitorSetter("error");
+const visitorRefs = { sending: { current: false }, turn: { current: 0 }, abort: { current: null as AbortController | null }, liveText: { current: "" } };
+/** The visitor conversation already open in this tab (null before the first one is chosen). */
+export const visitorChatId = () => visitorState.chatId;
 
 /** Visitors' chats are not stored: the server gets the last 20 turns from the client, starting with a user turn. */
 function visitorHistory(messages: EricMessage[], text: string) {
@@ -30,20 +57,31 @@ function visitorCart() {
 export function useEricChat(visitor = false) {
   const router = useRouter();
   const [sessionId, setSessionId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<EricMessage[]>([]);
-  const [live, setLive] = useState<EricLiveTurn | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const shared = useSyncExternalStore(subscribeVisitor, () => visitorState, () => VISITOR_INITIAL);
+  const [localMessages, setLocalMessages] = useState<EricMessage[]>([]);
+  const [localLive, setLocalLive] = useState<EricLiveTurn | null>(null);
+  const [localError, setLocalError] = useState<string | null>(null);
+  const messages = visitor ? shared.messages : localMessages;
+  const setMessages = visitor ? setVisitorMessages : setLocalMessages;
+  const live = visitor ? shared.live : localLive;
+  const setLive = visitor ? setVisitorLive : setLocalLive;
+  const error = visitor ? shared.error : localError;
+  const setError = visitor ? setVisitorError : setLocalError;
   const [history, setHistory] = useState<EricChatSummary[] | null>(null);
   const [search, setSearch] = useState("");
   const [proposalId, setProposalId] = useState<string | null>(null);
   const loadedRef = useRef(false);
-  const sendingRef = useRef(false);
+  const localSendingRef = useRef(false);
   // Bumped when the admin switches conversation: a turn still streaming must not write into the new one.
-  const turnRef = useRef(0);
+  const localTurnRef = useRef(0);
   const searchRef = useRef(0);
-  const abortRef = useRef<AbortController | null>(null);
+  const localAbortRef = useRef<AbortController | null>(null);
   // Mirrors live.text so an interrupted visitor answer can be kept without a side effect inside a state updater.
-  const liveTextRef = useRef("");
+  const localLiveTextRef = useRef("");
+  const sendingRef = visitor ? visitorRefs.sending : localSendingRef;
+  const turnRef = visitor ? visitorRefs.turn : localTurnRef;
+  const abortRef = visitor ? visitorRefs.abort : localAbortRef;
+  const liveTextRef = visitor ? visitorRefs.liveText : localLiveTextRef;
 
   const open = useCallback(async (id: string | null) => {
     turnRef.current += 1;
@@ -53,7 +91,7 @@ export function useEricChat(visitor = false) {
     const chat = await getEricChat(id).catch(() => null);
     setSessionId(chat?.sessionId ?? null);
     setMessages(chat?.messages ?? []);
-  }, []);
+  }, [setError, setLive, setMessages, turnRef]);
 
   /** Resumes the latest conversation the first time the written mode is shown. */
   const ensureLoaded = useCallback(() => {
@@ -144,12 +182,14 @@ export function useEricChat(visitor = false) {
     } finally {
       sendingRef.current = false;
       if (abortRef.current === controller) abortRef.current = null;
+      // Saved here too, since the page that sent it may be gone by now.
+      if (visitor && current() && visitorState.chatId && visitorState.messages.length) saveVisitorChat(visitorState.chatId, visitorState.messages);
     }
     return true;
-  }, [router, sessionId, visitor, messages]);
+  }, [router, sessionId, visitor, messages, abortRef, liveTextRef, sendingRef, setError, setLive, setMessages, turnRef]);
 
   /** Interrupts the answer being streamed. */
-  const stop = useCallback(() => abortRef.current?.abort(), []);
+  const stop = useCallback(() => abortRef.current?.abort(), [abortRef]);
 
   /** Visitors only: asks again the last question, dropping the answer it got (admin turns are stored server-side). */
   const regenerate = useCallback(() => {
@@ -159,7 +199,7 @@ export function useEricChat(visitor = false) {
     const base = messages.slice(0, index);
     setMessages(base);
     void send(messages[index].content, base);
-  }, [messages, send, visitor]);
+  }, [messages, send, visitor, sendingRef, setMessages]);
 
   const newChat = useCallback(() => {
     turnRef.current += 1;
@@ -170,7 +210,7 @@ export function useEricChat(visitor = false) {
     setLive(null);
     setError(null);
     setHistory(null);
-  }, []);
+  }, [abortRef, sendingRef, setError, setLive, setMessages, turnRef]);
 
   const showHistory = useCallback(async (term = "") => {
     const request = ++searchRef.current;
@@ -185,7 +225,7 @@ export function useEricChat(visitor = false) {
     if (!result.ok) return setError(result.error);
     setError(null);
     setHistory((list) => list?.map((item) => item.id === id ? { ...item, title: title.trim() || null, preview: title.trim() || item.preview } : item) ?? null);
-  }, []);
+  }, [setError]);
 
   const remove = useCallback(async (id: string) => {
     const result = await deleteEricChat(id).catch(() => ({ ok: false as const, error: "Connexion au serveur impossible." }));
@@ -198,7 +238,7 @@ export function useEricChat(visitor = false) {
       setMessages([]);
       setLive(null);
     }
-  }, [sessionId]);
+  }, [sessionId, setError, setLive, setMessages, turnRef]);
 
   /** Tells Eric the server's verdict on a proposal; it is context, not an approval. */
   const reportDecision = useCallback((text: string) => {
@@ -213,9 +253,9 @@ export function useEricChat(visitor = false) {
     setMessages(list);
     setLive(null);
     setError(null);
-  }, []);
+  }, [abortRef, sendingRef, setError, setLive, setMessages, turnRef]);
 
   const clearProposal = useCallback(() => setProposalId(null), []);
   const hideHistory = useCallback(() => setHistory(null), []);
-  return { sessionId, messages, live, sending: live !== null, error, history, search, proposalId, clearProposal, ensureLoaded, open, send, stop, regenerate, newChat, showHistory, hideHistory, rename, remove, reportDecision, restore };
+  return { chatId: shared.chatId, setChatId: setVisitorChatId, sessionId, messages, live, sending: live !== null, error, history, search, proposalId, clearProposal, ensureLoaded, open, send, stop, regenerate, newChat, showHistory, hideHistory, rename, remove, reportDecision, restore };
 }
