@@ -41,3 +41,42 @@ export function loadEricMarkdownPrompt(): string {
   cachedPrompt = sections.join("\n\n");
   return cachedPrompt;
 }
+
+
+const PUBLIC_PROMPT_FILES = [
+  "00-identity.md",
+  "10-discovery-method.md",
+  "20-clarification.md",
+  "30-catalogue-and-pricing.md",
+  "40-privacy-and-safety.md",
+  "50-response-style.md",
+] as const;
+
+let cachedPublicPrompt: string | undefined;
+
+/**
+ * Loads the visitor-facing prompt from its own fixed Markdown directory.
+ * The public prompt is independent from the admin prompt and fails closed
+ * when any required section is missing or empty.
+ */
+export function loadEricPublicMarkdownPrompt(): string {
+  if (cachedPublicPrompt) return cachedPublicPrompt;
+
+  const sections = PUBLIC_PROMPT_FILES.map((filename) => {
+    let content: string;
+    try {
+      content = readFileSync(join(process.cwd(), "prompts", "eric-public", filename), "utf8").trim();
+    } catch (error) {
+      throw new Error(`Impossible de charger le prompt public obligatoire d'Eric (${filename}). La session est bloquée.`, { cause: error });
+    }
+
+    if (!content) {
+      throw new Error(`Le fichier de prompt public obligatoire d'Eric est vide (${filename}). La session est bloquée.`);
+    }
+
+    return content;
+  });
+
+  cachedPublicPrompt = sections.join("\n\n");
+  return cachedPublicPrompt;
+}
