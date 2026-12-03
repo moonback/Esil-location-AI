@@ -81,6 +81,9 @@ export async function executeSeoAudit(
 
   if (!runId) return fail({ message: "Identifiant d'exécution SEO manquant." });
 
+  // An admin stop flips the run out of "running"; every progress write is guarded on it and ends the loop.
+  const STOPPED = new Error("seo-audit-stopped");
+
   try {
     const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
     const { data: monthUsage, error: usageError } = await db
@@ -152,10 +155,14 @@ export async function executeSeoAudit(
     const isShared = (counts: Map<string, number>, value: string | null) => Boolean(value && (counts.get(normalizeForMatch(value)) ?? 0) > 1);
 
     const discoveredCount = products?.length ?? 0;
-    const { error: discoveredProgressError } = await db.from("seo_runs")
+    const { data: discoveredRow, error: discoveredProgressError } = await db.from("seo_runs")
       .update({ products_discovered: discoveredCount, products_audited: 0 })
-      .eq("id", runId);
+      .eq("id", runId)
+      .eq("status", "running")
+      .select("id")
+      .maybeSingle();
     if (discoveredProgressError) throw discoveredProgressError;
+    if (!discoveredRow) throw STOPPED;
 
     let productsAudited = 0;
     let findingsCount = 0;
@@ -288,14 +295,18 @@ export async function executeSeoAudit(
       }
 
       productsAudited += 1;
-      const { error: progressError } = await db.from("seo_runs")
+      const { data: progressRow, error: progressError } = await db.from("seo_runs")
         .update({
           products_audited: productsAudited,
           findings_count: findingsCount,
           proposals_count: proposalsCount,
         })
-        .eq("id", runId);
+        .eq("id", runId)
+        .eq("status", "running")
+        .select("id")
+        .maybeSingle();
       if (progressError) throw progressError;
+      if (!progressRow) throw STOPPED;
     }
 
     // Category and CMS pages: deterministic findings only. A failure here is logged, never fails the product audit.
@@ -308,7 +319,7 @@ export async function executeSeoAudit(
       await db.from("seo_agent_events").insert({ run_id: runId, event_type: "page_audit_failed", status: "warning", message: `Audit catégories/pages CMS interrompu : ${pageAudits.error}`.slice(0, 2000) });
     }
 
-    const { error: updateError } = await db.from("seo_runs").update({
+    const { data: completedRow, error: updateError } = await db.from("seo_runs").update({
       status: "completed",
       finished_at: new Date().toISOString(),
       products_discovered: products?.length ?? 0,
@@ -333,8 +344,9 @@ export async function executeSeoAudit(
         page_findings_count: pageAudits.findings,
         page_audit_error: pageAudits.error,
       },
-    }).eq("id", runId);
+    }).eq("id", runId).eq("status", "running").select("id").maybeSingle();
     if (updateError) throw updateError;
+    if (!completedRow) throw STOPPED;
 
     await db.from("seo_agent_events").insert({
       run_id: runId,
@@ -345,6 +357,10 @@ export async function executeSeoAudit(
     revalidatePath("/admin/seo");
     return { ok: true, data: { runId: runId }, message: `Audit terminé : ${products?.length ?? 0} fiche(s) analysée(s), ${proposalsCount} proposition(s) à examiner. Budget IA : ${monthlySpendEur.toFixed(2)} € / ${monthlyBudgetEur.toFixed(2)} € ce mois.` };
   } catch (error) {
+    if (error === STOPPED) {
+      revalidatePath("/admin/seo");
+      return { ok: true, data: { runId }, message: "Audit SEO arrêté." };
+    }
     // Supabase errors are plain objects ({ message, code, details }), not Error instances.
     const raw = error as { message?: unknown; code?: unknown; details?: unknown } | null;
     const message = typeof raw?.message === "string" && raw.message

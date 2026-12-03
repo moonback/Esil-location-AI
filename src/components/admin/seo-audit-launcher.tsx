@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { CheckCircle2, FileSearch, Loader2 } from "lucide-react";
-import { getLatestSeoAuditProgress, runSeoAudit } from "@/app/actions/admin-seo";
+import { CheckCircle2, FileSearch, Loader2, Square } from "lucide-react";
+import { getLatestSeoAuditProgress, runSeoAudit, stopSeoAudit } from "@/app/actions/admin-seo";
 import { Button } from "@/components/ui/button";
 
 type Progress = {
@@ -16,6 +16,7 @@ type Progress = {
 };
 
 const AUDIT_STARTED_EVENT = "seo-audit-started";
+const AUDIT_STOPPED_EVENT = "seo-audit-stopped";
 
 type Props = {
   placement: "header" | "proposals";
@@ -25,6 +26,7 @@ export function SeoAuditLauncher({ placement }: Props) {
   const router = useRouter();
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState<Progress | null>(null);
+  const [stopping, setStopping] = useState(false);
 
   const activeRef = useRef(false);
 
@@ -46,10 +48,18 @@ export function SeoAuditLauncher({ placement }: Props) {
       activeRef.current = true;
       setRunning(true);
     };
+    // Arrêt depuis l'autre lanceur : on coupe le suivi sans toast d'échec.
+    const onStop = () => {
+      activeRef.current = false;
+      setRunning(false);
+      setProgress((current) => current ? { ...current, status: "failed" } : null);
+    };
     window.addEventListener(AUDIT_STARTED_EVENT, onStart);
+    window.addEventListener(AUDIT_STOPPED_EVENT, onStop);
     return () => {
       cancelled = true;
       window.removeEventListener(AUDIT_STARTED_EVENT, onStart);
+      window.removeEventListener(AUDIT_STOPPED_EVENT, onStop);
     };
   }, []);
 
@@ -121,6 +131,25 @@ export function SeoAuditLauncher({ placement }: Props) {
     }
   };
 
+  const stop = async () => {
+    setStopping(true);
+    try {
+      const result = await stopSeoAudit();
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      // Les deux lanceurs coupent leur suivi : pas de toast d'échec, l'arrêt est volontaire.
+      window.dispatchEvent(new Event(AUDIT_STOPPED_EVENT));
+      toast.success("Audit SEO arrêté.");
+      router.refresh();
+    } catch {
+      toast.error("Impossible d'arrêter l'audit SEO.");
+    } finally {
+      setStopping(false);
+    }
+  };
+
   const discovered = progress?.productsDiscovered ?? 0;
   const audited = progress?.productsAudited ?? 0;
   const percent = progress?.status === "completed"
@@ -142,6 +171,13 @@ export function SeoAuditLauncher({ placement }: Props) {
         {running ? <Loader2 className="animate-spin" /> : finished && progress?.status === "completed" ? <CheckCircle2 /> : <FileSearch />}
         {running ? "Audit en arrière-plan…" : placement === "header" ? "Lancer un audit" : "Relancer un audit"}
       </Button>
+
+      {running ? (
+        <Button type="button" size="sm" variant="outline" onClick={stop} disabled={stopping}>
+          {stopping ? <Loader2 className="animate-spin" /> : <Square />}
+          Arrêter l&apos;audit
+        </Button>
+      ) : null}
 
       {progress ? (
         <div className="w-full min-w-48 space-y-1.5" aria-live="polite">

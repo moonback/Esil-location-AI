@@ -55,6 +55,20 @@ export async function runSeoAudit(): Promise<ActionResult<{ runId: string }>> {
   return { ok: true, data: { runId }, message: "Audit SEO placé en arrière-plan." };
 }
 
+/** Stops the queued/running audit: the background loop sees the status change at its next progress write. */
+export async function stopSeoAudit(): Promise<ActionResult> {
+  await requireAdmin();
+  const db = createAdminClient() ?? await createClient();
+  const { data, error } = await db.from("seo_runs")
+    .update({ status: "failed", finished_at: new Date().toISOString(), error_message: "Audit arrêté manuellement." })
+    .in("status", ["queued", "running"])
+    .select("id");
+  if (error) return fail(error);
+  if (!data?.length) return { ok: false, error: "Aucun audit en cours." };
+  revalidatePath("/admin/seo");
+  return { ok: true, data: undefined, message: "Audit SEO arrêté." };
+}
+
 export async function getLatestSeoAuditProgress(): Promise<ActionResult<{
   status: string;
   productsDiscovered: number;
