@@ -22,3 +22,14 @@ Les produits sont limités aux 200 fiches actives les plus récemment modifiées
 - `npm test -- tests/unit/seo-llms.test.ts`
 - `npm run typecheck`
 - Après déploiement : ouvrir `https://<domaine-canonique>/llms.txt`, vérifier les liens, l'absence de brouillons et la cohérence du modèle sur devis.
+
+## Mesure réelle des Core Web Vitals
+
+- Composant client : `src/components/seo/web-vitals-reporter.tsx`, chargé depuis le layout racine.
+- Endpoint : `POST /api/metrics/web-vitals`, mêmes origines uniquement, validation stricte et limitation de débit par empreinte HMAC éphémère.
+- Stockage : table `seo_web_vitals`, accessible en lecture aux administrateurs uniquement ; écriture via la clé serveur.
+- Mesures : LCP, INP, CLS, FCP et TTFB, avec type d'appareil et chemin public. Aucune IP, chaîne de requête, donnée de formulaire ou route admin n'est conservée.
+- Rétention : purge opportuniste des lignes de plus de 90 jours.
+- Tableau : p75 calculé sur les échantillons des 28 derniers jours ; les pages sont classées par volume d'échantillons LCP.
+
+Appliquer aussi la migration `20261203000052_seo_web_vitals.sql` avant d'attendre des données. Les premières mesures apparaîtront après le déploiement et les visites réelles. Un faible échantillon ne constitue pas un résultat statistiquement représentatif. Le rapport CrUX/PageSpeed reste la référence externe pour comparer les seuils Google.
