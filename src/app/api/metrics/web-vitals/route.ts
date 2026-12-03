@@ -15,7 +15,6 @@ const payloadSchema = z.object({
   id: z.string().min(1).max(120).regex(/^[a-zA-Z0-9._-]+$/),
   value: z.number().finite().min(0).max(120_000),
   delta: z.number().finite().min(0).max(120_000),
-  rating: z.enum(["good", "needs-improvement", "poor"]).optional(),
   navigationType: z.string().max(30).optional(),
   pathname: z.string().min(1).max(300).startsWith("/").refine((path) => !path.includes("?") && !path.includes("#")),
   device: z.enum(["mobile", "tablet", "desktop"]),
@@ -60,7 +59,9 @@ export async function POST(request: NextRequest) {
 
   let raw: unknown;
   try {
-    raw = await request.json();
+    const body = await request.text();
+    if (body.length > 2_048) return NextResponse.json({ ok: false }, { status: 413 });
+    raw = JSON.parse(body);
   } catch {
     return NextResponse.json({ ok: false }, { status: 400 });
   }
