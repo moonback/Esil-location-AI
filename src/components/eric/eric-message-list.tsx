@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type Ref } from "react";
+import { useState, type ReactNode, type Ref } from "react";
 import { Check, Copy, Pencil, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EricMarkdown } from "@/components/eric/eric-markdown";
@@ -36,8 +36,9 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
-/** Conversation with every tool call shown inline and expandable (arguments and result). onEdit adds "Modifier" to the admin's last message. */
-export function EricMessageList({ messages, name, listRef, onEdit }: { messages: Message[]; name: string; listRef?: Ref<HTMLOListElement>; onEdit?: (text: string) => void }) {
+/** Conversation with every tool call shown inline and expandable (arguments and result). onEdit adds "Modifier" to the admin's last message; actions adds buttons beside "Copier" on Eric's answers. */
+export function EricMessageList({ messages, name, listRef, onEdit, actions }: { messages: Message[]; name: string; listRef?: Ref<HTMLOListElement>; onEdit?: (text: string) => void; actions?: (message: Message, isLast: boolean) => ReactNode }) {
+  const lastEricId = messages.findLast((message) => message.kind === "eric")?.id;
   const lastAdminId = messages.findLast((message) => message.kind === "admin" && !message.content.startsWith("(Information de l'interface"))?.id;
   return (
     <ol ref={listRef} className="space-y-2" aria-label="Conversation">
@@ -68,7 +69,7 @@ export function EricMessageList({ messages, name, listRef, onEdit }: { messages:
             <span className="sr-only">{fromEric ? `${name} : ` : "Vous : "}</span>
             {fromEric ? <EricMarkdown text={message.content} /> : <MentionText text={message.content} />}
             {note ? null : <EricProductCards text={message.content} className="mt-2 whitespace-normal" />}
-            {fromEric && !note ? <div className="-mb-1 -ml-2 mt-1"><CopyButton text={message.content} /></div> : null}
+            {fromEric && !note ? <div className="-mb-1 -ml-2 mt-1 flex flex-wrap items-center gap-0.5"><CopyButton text={message.content} />{actions?.(message, message.id === lastEricId)}</div> : null}
             {onEdit && message.id === lastAdminId ? (
               <div className="-mr-2 -mb-1 mt-1 flex justify-end">
                 <Button type="button" variant="ghost" size="xs" className="text-muted-foreground" onClick={() => onEdit(message.content)}><Pencil aria-hidden /> Modifier</Button>

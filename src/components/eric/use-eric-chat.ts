@@ -35,6 +35,9 @@ export function useEricChat(visitor = false) {
   // Bumped when the admin switches conversation: a turn still streaming must not write into the new one.
   const turnRef = useRef(0);
   const searchRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+  // Mirrors live.text so an interrupted visitor answer can be kept without a side effect inside a state updater.
+  const liveTextRef = useRef("");
 
   const open = useCallback(async (id: string | null) => {
     turnRef.current += 1;
@@ -54,12 +57,16 @@ export function useEricChat(visitor = false) {
     void open(null);
   }, [open, visitor]);
 
-  const send = useCallback(async (text: string) => {
+  /** `base` replaces the current messages as the history (used by regenerate, which drops the last exchange first). */
+  const send = useCallback(async (text: string, base?: EricMessage[]) => {
     const trimmed = text.trim();
     if (!trimmed || sendingRef.current) return false;
     sendingRef.current = true;
     const turn = ++turnRef.current;
     const current = () => turn === turnRef.current;
+    const controller = new AbortController();
+    abortRef.current = controller;
+    liveTextRef.current = "";
     setError(null);
     // Optimistic: the admin's own message shows at once; the server returns the stored rows on "done".
     const pending: EricMessage = { id: `pending-${Date.now()}`, session_id: sessionId ?? "", kind: "admin", content: trimmed, tool_name: null, tool_args: null, tool_result: null, created_at: new Date().toISOString() };
@@ -69,7 +76,10 @@ export function useEricChat(visitor = false) {
     const handle = (event: EricChatEvent) => {
       if (!current()) return;
       if (event.type === "session") setSessionId(event.sessionId);
-      else if (event.type === "delta") setLive((turnState) => turnState && { ...turnState, text: turnState.text + event.text });
+      else if (event.type === "delta") {
+        liveTextRef.current += event.text;
+        setLive((turnState) => turnState && { ...turnState, text: turnState.text + event.text });
+      }
       else if (event.type === "tool") setLive((turnState) => turnState && { ...turnState, tools: [...turnState.tools, event.label] });
       else if (event.type === "error") setError(event.error);
       else {
@@ -91,8 +101,9 @@ export function useEricChat(visitor = false) {
       const response = await fetch(visitor ? "/api/eric/public" : "/api/eric/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify(visitor
-          ? { history: visitorHistory(messages, trimmed), path: window.location.pathname, title: document.title }
+          ? { history: visitorHistory(base ?? messages, trimmed), path: window.location.pathname, title: document.title }
           : { sessionId, text: trimmed, path: window.location.pathname, title: document.title }),
       });
       if (!response.ok || !response.body) {
@@ -116,16 +127,37 @@ export function useEricChat(visitor = false) {
     } catch (cause) {
       if (current()) {
         setLive(null);
-        setError(cause instanceof Error ? cause.message : "Connexion au serveur impossible.");
+        if (controller.signal.aborted) {
+          // Stopped by the visitor: keep what was already written (their chat lives in the page only).
+          const partial = liveTextRef.current.trim();
+          if (visitor && partial) setMessages((list) => [...list, { ...pending, id: `stopped-${Date.now()}`, kind: "eric", content: `${partial} …` }]);
+        } else {
+          setError(cause instanceof Error ? cause.message : "Connexion au serveur impossible.");
+        }
       }
     } finally {
       sendingRef.current = false;
+      if (abortRef.current === controller) abortRef.current = null;
     }
     return true;
   }, [router, sessionId, visitor, messages]);
 
+  /** Interrupts the answer being streamed. */
+  const stop = useCallback(() => abortRef.current?.abort(), []);
+
+  /** Visitors only: asks again the last question, dropping the answer it got (admin turns are stored server-side). */
+  const regenerate = useCallback(() => {
+    if (!visitor || sendingRef.current) return;
+    const index = messages.findLastIndex((message) => message.kind === "admin");
+    if (index < 0) return;
+    const base = messages.slice(0, index);
+    setMessages(base);
+    void send(messages[index].content, base);
+  }, [messages, send, visitor]);
+
   const newChat = useCallback(() => {
     turnRef.current += 1;
+    abortRef.current?.abort();
     sendingRef.current = false;
     setSessionId(null);
     setMessages([]);
@@ -170,6 +202,7 @@ export function useEricChat(visitor = false) {
   /** Visitors: shows a conversation saved in the browser (their chats are not stored on the server). */
   const restore = useCallback((list: EricMessage[]) => {
     turnRef.current += 1;
+    abortRef.current?.abort();
     sendingRef.current = false;
     setMessages(list);
     setLive(null);
@@ -178,5 +211,5 @@ export function useEricChat(visitor = false) {
 
   const clearProposal = useCallback(() => setProposalId(null), []);
   const hideHistory = useCallback(() => setHistory(null), []);
-  return { sessionId, messages, live, sending: live !== null, error, history, search, proposalId, clearProposal, ensureLoaded, open, send, newChat, showHistory, hideHistory, rename, remove, reportDecision, restore };
+  return { sessionId, messages, live, sending: live !== null, error, history, search, proposalId, clearProposal, ensureLoaded, open, send, stop, regenerate, newChat, showHistory, hideHistory, rename, remove, reportDecision, restore };
 }

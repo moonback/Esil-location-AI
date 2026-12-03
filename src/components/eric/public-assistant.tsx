@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowUp, History, Loader2, Plus, Trash2, Wrench } from "lucide-react";
+import { ArrowDown, ArrowUp, CornerDownRight, History, Plus, RotateCcw, Sparkles, Square, ThumbsDown, ThumbsUp, Trash2, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import { deleteVisitorChat, readVisitorChats, saveVisitorChat, type VisitorChat } from "@/components/eric/visitor-chats";
+import { deleteVisitorChat, readFeedback, readVisitorChats, saveFeedback, saveVisitorChat, type AnswerFeedback, type VisitorChat } from "@/components/eric/visitor-chats";
+import { followUps } from "@/lib/eric/follow-ups";
 import { cn } from "@/lib/utils";
 import { EricMarkdown } from "@/components/eric/eric-markdown";
 import { EricMessageList } from "@/components/eric/eric-message-list";
@@ -26,6 +27,10 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
   const [chats, setChats] = useState<VisitorChat[]>([]);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  // Auto-scroll follows the answer only while the visitor is at the bottom; scrolling up to read stops it.
+  const atBottomRef = useRef(true);
+  const [atBottom, setAtBottom] = useState(true);
+  const [feedback, setFeedback] = useState<Record<string, AnswerFeedback>>({});
   const mention = useProductMention(draft, setDraft, inputRef);
   const started = chat.messages.length > 0 || chat.live !== null;
   // Only the last message can hold an open question; re-validated since saved chats come from localStorage.
@@ -35,14 +40,25 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
     : null;
 
   useEffect(() => {
-    if (started) endRef.current?.scrollIntoView({ block: "end" });
+    if (started && atBottomRef.current) endRef.current?.scrollIntoView({ block: "end" });
   }, [started, chat.messages, chat.live]);
+
+  const follow = () => {
+    atBottomRef.current = true;
+    setAtBottom(true);
+  };
+
+  const scrollToEnd = () => {
+    follow();
+    endRef.current?.scrollIntoView({ block: "end", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
 
   // Coming back (e.g. from a product page) within 30 minutes resumes the last conversation.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only readable after mount.
+    setFeedback(readFeedback());
     const latest = readVisitorChats()[0];
     if (!latest || Date.now() - Date.parse(latest.updatedAt) > 30 * 60_000) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only readable after mount.
     setChatId(latest.id);
     restore(latest.messages);
   }, [restore]);
@@ -57,6 +73,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
     setChatId(crypto.randomUUID());
     setDraft("");
     mention.reset();
+    follow();
     inputRef.current?.focus();
   };
 
@@ -79,7 +96,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
                 <button
                   type="button"
                   className="focus-visible:ring-brass min-w-0 flex-1 px-5 py-3 text-left focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
-                  onClick={() => { setChatId(saved.id); restore(saved.messages); setHistoryOpen(false); }}
+                  onClick={() => { setChatId(saved.id); restore(saved.messages); follow(); setHistoryOpen(false); }}
                   aria-current={saved.id === chatId ? "true" : undefined}
                 >
                   <span className="block truncate text-sm font-medium">{saved.title}</span>
@@ -111,15 +128,48 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
   const submit = (text = draft) => {
     if (chat.sending || !text.trim()) return;
     setDraft("");
+    follow();
     void chat.send(mention.expand(text));
     mention.reset();
     inputRef.current?.focus();
   };
 
+  const vote = (id: string, value: AnswerFeedback) => setFeedback(saveFeedback(id, feedback[id] === value ? null : value));
+
+  const answerActions = (message: { id: string }, isLast: boolean) => (
+    <>
+      {(["up", "down"] as const).map((value) => {
+        const Icon = value === "up" ? ThumbsUp : ThumbsDown;
+        const active = feedback[message.id] === value;
+        return (
+          <Button
+            key={value}
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            className={cn("text-muted-foreground transition-transform duration-150 ease-out active:scale-[0.9] motion-reduce:transition-none", active && "text-brass-deep bg-brass/10")}
+            aria-label={value === "up" ? "Réponse utile" : "Réponse peu utile"}
+            aria-pressed={active}
+            onClick={() => vote(message.id, value)}
+          >
+            <Icon className={cn(active && "fill-current")} aria-hidden />
+          </Button>
+        );
+      })}
+      {isLast && !chat.sending ? (
+        <Button type="button" variant="ghost" size="xs" className="text-muted-foreground" onClick={() => { follow(); chat.regenerate(); }}>
+          <RotateCcw aria-hidden /> {feedback[message.id] === "down" ? "Essayer une autre réponse" : "Régénérer"}
+        </Button>
+      ) : null}
+    </>
+  );
+
+  const lastAnswer = lastMessage?.kind === "eric" && !chat.sending && !pendingQuestion ? followUps(lastMessage.content) : [];
+
   const composer = (
     <form
       onSubmit={(event) => { event.preventDefault(); submit(); }}
-      className="focus-within:border-brass/60 relative rounded-2xl border bg-white shadow-[0_10px_40px_-18px_rgba(0,0,0,0.25)] transition-[border-color] duration-150 motion-reduce:transition-none"
+      className="focus-within:border-brass/60 focus-within:shadow-[0_0_0_4px_color-mix(in_srgb,var(--brass)_14%,transparent),0_18px_50px_-20px_rgba(0,0,0,0.3)] relative rounded-3xl border border-black/10 bg-white shadow-[0_18px_50px_-24px_rgba(0,0,0,0.28)] transition-[border-color,box-shadow] duration-200 ease-out motion-reduce:transition-none"
     >
       {mention.menu}
       <Textarea
@@ -130,6 +180,11 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
         onChange={(event) => mention.onChange(event.target.value, event.target.selectionStart)}
         onKeyDown={(event) => {
           if (mention.onKeyDown(event)) return;
+          if (event.key === "Escape" && chat.sending) {
+            event.preventDefault();
+            chat.stop();
+            return;
+          }
           if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
             event.preventDefault();
             submit();
@@ -142,10 +197,18 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
         className="max-h-48 min-h-16 resize-none border-0 bg-transparent px-5 pt-4 text-base shadow-none focus-visible:ring-0"
       />
       <div className="flex items-center gap-3 px-4 pb-3">
-        <p className="text-muted-foreground hidden text-xs sm:block">@ pour citer un produit · Entrée pour envoyer · Maj + Entrée pour aller à la ligne</p>
-        <Button type="submit" size="icon" className="ml-auto rounded-full" disabled={chat.sending || !draft.trim()} aria-label="Envoyer">
-          {chat.sending ? <Loader2 className="animate-spin" aria-hidden /> : <ArrowUp aria-hidden />}
-        </Button>
+        <p className="text-muted-foreground hidden text-xs sm:block">
+          {chat.sending ? "Échap pour arrêter la réponse" : "@ pour citer un produit · Entrée pour envoyer · Maj + Entrée pour aller à la ligne"}
+        </p>
+        {chat.sending ? (
+          <Button type="button" size="icon" variant="outline" className="ml-auto rounded-full transition-transform duration-150 ease-out active:scale-[0.94] motion-reduce:transition-none" onClick={chat.stop} aria-label="Arrêter la réponse">
+            <Square className="fill-current" aria-hidden />
+          </Button>
+        ) : (
+          <Button type="submit" size="icon" className="ml-auto rounded-full shadow-sm transition-[transform,opacity] duration-150 ease-out active:scale-[0.94] motion-reduce:transition-none" disabled={!draft.trim()} aria-label="Envoyer">
+            <ArrowUp aria-hidden />
+          </Button>
+        )}
       </div>
     </form>
   );
@@ -159,56 +222,114 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
 
   if (!started) {
     return (
-      <section data-app-page className="relative mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-12 sm:px-6">
-        <Button type="button" variant="ghost" size="sm" className="absolute top-4 left-2 sm:left-4" onClick={showHistory}><History aria-hidden /> Historique</Button>
+      <section data-app-page className="relative isolate mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-12 sm:px-6">
+        {/* Decorative brass halo behind the greeting. */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[28rem] bg-[radial-gradient(ellipse_at_50%_30%,color-mix(in_srgb,var(--brass)_16%,transparent),transparent_65%)]" />
+        <Button type="button" variant="ghost" size="sm" className="absolute top-4 left-2 rounded-full sm:left-4" onClick={showHistory}><History aria-hidden /> Historique</Button>
         {history}
         {/* Auto margins centre the block without clipping its top when the screen is short. */}
-        <h1 className="mt-auto flex items-center justify-center gap-3 text-center text-3xl tracking-tight sm:text-4xl">
-          {/* <span className="size-9 shrink-0 sm:size-11 [&>svg]:size-full">{emblem}</span> */}
-          {greeting}
-        </h1>
-        <p className="text-muted-foreground mt-3 text-center">Je suis {name}, je vous aide à trouver le bon matériel et à vérifier sa disponibilité.</p>
-        <div className="mt-8">{composer}</div>
-        <ul className="mt-4 flex flex-wrap justify-center gap-2" aria-label="Suggestions">
-          {suggestions.map((suggestion) => (
-            <li key={suggestion}>
+        <div className="mx-auto mt-auto w-full max-w-3xl motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500 motion-safe:ease-out">
+          <p className="border-brass/30 text-brass-deep mx-auto flex w-fit items-center gap-2 rounded-full border bg-white/70 px-3 py-1 text-xs font-medium backdrop-blur">
+            <span className="relative flex size-2">
+              <span className="bg-brass absolute inline-flex size-full rounded-full opacity-60 motion-safe:animate-ping" />
+              <span className="bg-brass relative inline-flex size-2 rounded-full" />
+            </span>
+            {name} · Assistant disponible
+          </p>
+          <h1 className="font-heading mt-5 text-center text-4xl tracking-tight text-balance sm:text-5xl">
+            {/* <span className="size-9 shrink-0 sm:size-11 [&>svg]:size-full">{emblem}</span> */}
+            {greeting}
+          </h1>
+          <p className="text-muted-foreground mx-auto mt-4 max-w-xl text-center text-pretty">Je suis {name}, je vous aide à trouver le bon matériel et à vérifier sa disponibilité.</p>
+          <div className="mt-8">{composer}</div>
+        </div>
+        <ul className="mx-auto mt-5 flex max-w-3xl flex-wrap justify-center gap-2" aria-label="Suggestions">
+          {suggestions.map((suggestion, index) => (
+            <li
+              key={suggestion}
+              className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:[animation-fill-mode:both] motion-safe:duration-300 motion-safe:ease-out"
+              style={{ animationDelay: `${200 + index * 50}ms` }}
+            >
               <button
                 type="button"
                 onClick={() => submit(suggestion)}
-                className="focus-visible:ring-brass text-muted-foreground rounded-full border bg-white px-3.5 py-1.5 text-sm transition-[background-color,color,transform] duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none [@media(hover:hover)]:hover:text-ink [@media(hover:hover)]:hover:bg-muted"
+                className="focus-visible:ring-brass text-muted-foreground group flex items-center gap-1.5 rounded-full border border-black/10 bg-white/80 px-3.5 py-1.5 text-sm shadow-xs backdrop-blur transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none [@media(hover:hover)]:hover:border-brass/40 [@media(hover:hover)]:hover:text-ink [@media(hover:hover)]:hover:bg-white"
               >
+                <Sparkles className="text-brass size-3.5 shrink-0" aria-hidden />
                 {suggestion}
               </button>
             </li>
           ))}
         </ul>
         {chat.error ? <p className="mt-4 text-center text-sm text-red-700" role="alert">{chat.error}</p> : null}
-        <div className="mb-auto">{notice}</div>
+        <div className="mx-auto mb-auto max-w-3xl">{notice}</div>
       </section>
     );
   }
 
   return (
     <section data-app-page className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col px-4 sm:px-6">
-      <div className="flex shrink-0 items-center gap-3 border-b py-3">
+      <div className="flex shrink-0 items-center gap-3 border-b border-black/5 py-3">
         {/* <span className="size-7 shrink-0 [&>svg]:size-full">{emblem}</span> */}
-        <h1 className="flex-1 text-lg">{name} <span className="text-muted-foreground font-sans text-sm">· Assistant</span></h1>
-        <Button type="button" variant="ghost" size="sm" onClick={showHistory}><History aria-hidden /> <span className="hidden sm:inline">Historique</span></Button>
-        <Button type="button" variant="ghost" size="sm" onClick={startNew} disabled={chat.sending}><Plus aria-hidden /> <span className="hidden sm:inline">Nouvelle conversation</span></Button>
+        <span aria-hidden className="bg-ink text-brass relative grid size-9 shrink-0 place-items-center rounded-full font-heading text-base">
+          {name.charAt(0)}
+          <span className={cn("absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-white", chat.sending ? "bg-brass motion-safe:animate-pulse" : "bg-emerald-500")} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-lg leading-tight">{name}</h1>
+          <p className="text-muted-foreground text-xs" aria-live="polite">{chat.sending ? "Rédige une réponse…" : "Assistant · en ligne"}</p>
+        </div>
+        <Button type="button" variant="ghost" size="sm" className="rounded-full" onClick={showHistory}><History aria-hidden /> <span className="hidden sm:inline">Historique</span></Button>
+        <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={startNew} disabled={chat.sending}><Plus aria-hidden /> <span className="hidden sm:inline">Nouvelle conversation</span></Button>
         {history}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-6">
-        <EricMessageList messages={chat.messages} name={name} onEdit={chat.sending ? undefined : (text) => { setDraft(mention.load(text)); inputRef.current?.focus(); }} />
+      <div
+        className="mx-auto min-h-0 w-full max-w-3xl flex-1 overflow-y-auto overscroll-contain py-6"
+        onScroll={(event) => {
+          const element = event.currentTarget;
+          const bottom = element.scrollHeight - element.scrollTop - element.clientHeight < 80;
+          atBottomRef.current = bottom;
+          if (bottom !== atBottom) setAtBottom(bottom);
+        }}
+      >
+        <EricMessageList messages={chat.messages} name={name} actions={answerActions} onEdit={chat.sending ? undefined : (text) => { setDraft(mention.load(text)); inputRef.current?.focus(); }} />
+        {lastAnswer.length ? (
+          <ul className="mt-3 flex flex-wrap gap-2" aria-label="Pour continuer">
+            {lastAnswer.map((prompt, index) => (
+              <li
+                key={prompt}
+                className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-300 motion-safe:ease-out motion-safe:[animation-fill-mode:both]"
+                style={{ animationDelay: `${index * 50}ms` }}
+              >
+                <button
+                  type="button"
+                  onClick={() => submit(prompt)}
+                  className="focus-visible:ring-brass text-muted-foreground flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3 py-1 text-xs transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none [@media(hover:hover)]:hover:border-brass/40 [@media(hover:hover)]:hover:text-ink"
+                >
+                  <CornerDownRight className="text-brass size-3.5 shrink-0" aria-hidden />
+                  {prompt}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         {chat.live ? (
           <div className="mt-2 space-y-2" aria-live="polite">
             {chat.live.tools.map((label, index) => (
-              <p key={index} className="text-muted-foreground flex items-center gap-2 rounded-lg border border-dashed px-3 py-1.5 text-xs"><Wrench className="text-brass size-3.5" aria-hidden /> {label}</p>
+              <p key={index} className="text-muted-foreground border-brass/25 bg-brass/5 flex w-fit items-center gap-2 rounded-full border px-3 py-1 text-xs motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200"><Wrench className="text-brass size-3.5" aria-hidden /> {label}</p>
             ))}
             {chat.live.text ? (
               <div className="bg-muted/60 mr-6 rounded-lg px-3 py-2 text-sm leading-5 break-words"><EricMarkdown text={chat.live.text} /></div>
             ) : (
-              <p className="text-muted-foreground flex items-center gap-1.5 text-xs"><Loader2 className="size-3 animate-spin" aria-hidden /> {name} réfléchit…</p>
+              <p className="text-muted-foreground bg-muted/60 flex w-fit items-center gap-2 rounded-2xl px-3 py-2 text-xs">
+                <span className="flex gap-1" aria-hidden>
+                  {[0, 150, 300].map((delay) => (
+                    <span key={delay} className="bg-brass size-1.5 rounded-full motion-safe:animate-bounce" style={{ animationDelay: `${delay}ms` }} />
+                  ))}
+                </span>
+                {name} réfléchit…
+              </p>
             )}
           </div>
         ) : null}
@@ -216,7 +337,19 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
         <div ref={endRef} />
       </div>
 
-      <div className="shrink-0 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+      <div className="relative mx-auto w-full max-w-3xl shrink-0 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+        {atBottom ? null : (
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="outline"
+            className="absolute -top-11 left-1/2 z-10 -translate-x-1/2 rounded-full bg-white shadow-md motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-150"
+            onClick={scrollToEnd}
+            aria-label="Aller au dernier message"
+          >
+            <ArrowDown aria-hidden />
+          </Button>
+        )}
         {pendingQuestion ? <EricQuestionCard key={lastMessage!.id} question={pendingQuestion} disabled={chat.sending} onAnswer={submit} /> : null}
         {composer}
         {notice}

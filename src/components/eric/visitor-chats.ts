@@ -29,6 +29,27 @@ export function saveVisitorChat(id: string, messages: EricMessage[]) {
   write([chat, ...readVisitorChats().filter((other) => other.id !== id)].slice(0, MAX_CHATS));
 }
 
+/** Visitor's 👍/👎 on Eric's answers, by message id, kept in the browser like the chats. */
+export type AnswerFeedback = "up" | "down";
+const FEEDBACK_KEY = "eric-public-feedback";
+
+export function readFeedback(): Record<string, AnswerFeedback> {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(FEEDBACK_KEY) ?? "{}");
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Record<string, AnswerFeedback> : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveFeedback(id: string, value: AnswerFeedback | null): Record<string, AnswerFeedback> {
+  const next = { ...readFeedback() };
+  if (value) next[id] = value;
+  else delete next[id];
+  try { localStorage.setItem(FEEDBACK_KEY, JSON.stringify(next)); } catch { /* private mode or quota: best-effort */ }
+  return next;
+}
+
 export function deleteVisitorChat(id: string): VisitorChat[] {
   const chats = readVisitorChats().filter((chat) => chat.id !== id);
   write(chats);
