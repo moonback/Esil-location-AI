@@ -1,0 +1,1083 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rapport Captures - ESIL Location</title>
+  <style>
+    :root { color-scheme: dark; --bg: #0b0d12; --card: #141821; --border: #232938; --text: #e6eaf2; --muted: #8b95a7; --ok: #10b981; --warn: #f59e0b; --err: #ef4444; --accent: #3b82f6; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); padding: 24px; }
+    header { max-width: 1440px; margin: 0 auto 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
+    h1 { margin: 0 0 4px; font-size: 22px; }
+    .sub { color: var(--muted); font-size: 13px; }
+    .stats { max-width: 1440px; margin: 0 auto 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+    .stat { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+    .stat-val { font-size: 24px; font-weight: 700; }
+    .stat-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .toolbar { max-width: 1440px; margin: 0 auto 20px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    input[type="search"], select { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+    input[type="search"] { min-width: 240px; flex: 1; max-width: 360px; }
+    .grid { max-width: 1440px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+    .card.hidden { display: none; }
+    .thumb { height: 220px; background: #07090d; overflow: hidden; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: center; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; cursor: zoom-in; transition: transform .15s; }
+    .thumb img:hover { transform: scale(1.02); }
+    .thumb-empty { align-self: center; color: var(--err); font-size: 13px; }
+    .card-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .route { font-size: 13px; font-weight: 600; color: #93c5fd; word-break: break-all; }
+    .vp { font-size: 11px; color: var(--muted); border: 1px solid var(--border); padding: 2px 6px; border-radius: 99px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 600; }
+    .badge-ok { background: rgba(16,185,129,.15); color: #34d399; }
+    .badge-warn { background: rgba(245,158,11,.15); color: #fbbf24; }
+    .badge-err { background: rgba(239,68,68,.15); color: #f87171; }
+    .meta { font-size: 12px; color: var(--muted); }
+    .err-line { font-size: 11px; color: #fca5a5; background: rgba(239,68,68,.08); padding: 6px 8px; border-radius: 6px; word-break: break-word; }
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,.86); display: none; align-items: center; justify-content: center; padding: 24px; z-index: 50; }
+    .modal.open { display: flex; }
+    .modal-inner { max-width: 94vw; max-height: 92vh; overflow: auto; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 12px; }
+    .modal-inner img { max-width: 100%; height: auto; display: block; border-radius: 6px; }
+    .btn { background: var(--border); color: var(--text); border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Rapport de captures — ESIL Location</h1>
+      <div class="sub">http://localhost:3000 &middot; 2026-12-03T15:54:35.306Z &middot; 70.8s</div>
+    </div>
+  </header>
+  <section class="stats">
+    <div class="stat"><div class="stat-val">41</div><div class="stat-lbl">Captures totales</div></div>
+    <div class="stat"><div class="stat-val" style="color:var(--ok)">40</div><div class="stat-lbl">Reussies</div></div>
+    <div class="stat"><div class="stat-val" style="color:var(--warn)">0</div><div class="stat-lbl">Redirigees (/connexion)</div></div>
+    <div class="stat"><div class="stat-val" style="color:var(--warn)">0</div><div class="stat-lbl">Overflow horizontal</div></div>
+    <div class="stat"><div class="stat-val" style="color:var(--err)">1</div><div class="stat-lbl">Erreurs HTTP / JS</div></div>
+  </section>
+  <section class="toolbar">
+    <input type="search" id="search" placeholder="Filtrer par route (ex: /admin, /catalogue)...">
+    <select id="groupFilter">
+      <option value="all">Tous les groupes</option>
+      <option value="public">Public</option>
+      <option value="auth">Auth</option>
+      <option value="compte">Compte</option>
+      <option value="admin">Admin</option>
+    </select>
+    <select id="statusFilter">
+      <option value="all">Tous les statuts</option>
+      <option value="ok">OK</option>
+      <option value="auth">Redirigees (/connexion)</option>
+      <option value="overflow">Overflow horizontal</option>
+      <option value="error">Erreurs HTTP / JS</option>
+    </select>
+  </section>
+  <main class="grid" id="grid">
+    
+      <article class="card"
+        data-group="public"
+        data-viewport="desktop"
+        data-route="/"
+        data-status="ok">
+        <div class="thumb"><img src="accueil.png" alt="/" loading="lazy" onclick="openModal(0)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span><span class="badge badge-err">4 err JS</span></div>
+          <div class="meta">10676 ms &middot; 6382px haut</div>
+          <div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div>
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="public"
+        data-viewport="desktop"
+        data-route="/catalogue"
+        data-status="ok">
+        <div class="thumb"><img src="catalogue.png" alt="/catalogue" loading="lazy" onclick="openModal(1)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/catalogue</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span><span class="badge badge-err">4 err JS</span></div>
+          <div class="meta">9315 ms &middot; 3140px haut</div>
+          <div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div>
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="public"
+        data-viewport="desktop"
+        data-route="/categories"
+        data-status="ok">
+        <div class="thumb"><img src="categories.png" alt="/categories" loading="lazy" onclick="openModal(2)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/categories</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span><span class="badge badge-err">4 err JS</span></div>
+          <div class="meta">8714 ms &middot; 2037px haut</div>
+          <div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div>
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="public"
+        data-viewport="desktop"
+        data-route="/comparer"
+        data-status="ok">
+        <div class="thumb"><img src="comparer.png" alt="/comparer" loading="lazy" onclick="openModal(3)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/comparer</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span><span class="badge badge-err">4 err JS</span></div>
+          <div class="meta">8145 ms &middot; 1114px haut</div>
+          <div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div>
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="public"
+        data-viewport="desktop"
+        data-route="/blog"
+        data-status="ok">
+        <div class="thumb"><img src="blog.png" alt="/blog" loading="lazy" onclick="openModal(4)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/blog</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span><span class="badge badge-err">4 err JS</span></div>
+          <div class="meta">5406 ms &middot; 1499px haut</div>
+          <div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div>
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="public"
+        data-viewport="desktop"
+        data-route="/assistant"
+        data-status="error">
+        <div class="thumb"><img src="assistant.png" alt="/assistant" loading="lazy" onclick="openModal(5)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/assistant</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-err">HTTP 404</span><span class="badge badge-err">3 err JS</span></div>
+          <div class="meta">4338 ms &middot; 1490px haut</div>
+          <div class="err-line">Failed to load resource: the server responded with a status of 404 (Not Found)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div>
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="public"
+        data-viewport="desktop"
+        data-route="/faq"
+        data-status="ok">
+        <div class="thumb"><img src="faq.png" alt="/faq" loading="lazy" onclick="openModal(6)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/faq</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span><span class="badge badge-err">4 err JS</span></div>
+          <div class="meta">4594 ms &middot; 1058px haut</div>
+          <div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div>
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="public"
+        data-viewport="desktop"
+        data-route="/contact"
+        data-status="ok">
+        <div class="thumb"><img src="contact.png" alt="/contact" loading="lazy" onclick="openModal(7)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/contact</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span><span class="badge badge-err">4 err JS</span></div>
+          <div class="meta">4009 ms &middot; 1522px haut</div>
+          <div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div>
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="public"
+        data-viewport="desktop"
+        data-route="/demande-de-devis"
+        data-status="ok">
+        <div class="thumb"><img src="demande-de-devis.png" alt="/demande-de-devis" loading="lazy" onclick="openModal(8)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/demande-de-devis</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span><span class="badge badge-err">4 err JS</span></div>
+          <div class="meta">3885 ms &middot; 1179px haut</div>
+          <div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div>
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="public"
+        data-viewport="desktop"
+        data-route="/demande-de-devis/confirmation"
+        data-status="ok">
+        <div class="thumb"><img src="demande-de-devis_confirmation.png" alt="/demande-de-devis/confirmation" loading="lazy" onclick="openModal(9)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/demande-de-devis/confirmation</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span><span class="badge badge-err">4 err JS</span></div>
+          <div class="meta">3901 ms &middot; 1052px haut</div>
+          <div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div>
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="public"
+        data-viewport="desktop"
+        data-route="/panier"
+        data-status="ok">
+        <div class="thumb"><img src="panier.png" alt="/panier" loading="lazy" onclick="openModal(10)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/panier</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span></div>
+          <div class="meta">7113 ms &middot; 1211px haut</div>
+          
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="public"
+        data-viewport="desktop"
+        data-route="/conditions-generales"
+        data-status="ok">
+        <div class="thumb"><img src="conditions-generales.png" alt="/conditions-generales" loading="lazy" onclick="openModal(11)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/conditions-generales</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span><span class="badge badge-err">4 err JS</span></div>
+          <div class="meta">3647 ms &middot; 2497px haut</div>
+          <div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div>
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="public"
+        data-viewport="desktop"
+        data-route="/mentions-legales"
+        data-status="ok">
+        <div class="thumb"><img src="mentions-legales.png" alt="/mentions-legales" loading="lazy" onclick="openModal(12)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/mentions-legales</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span></div>
+          <div class="meta">3750 ms &middot; 2181px haut</div>
+          
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="auth"
+        data-viewport="desktop"
+        data-route="/connexion"
+        data-status="ok">
+        <div class="thumb"><img src="connexion.png" alt="/connexion" loading="lazy" onclick="openModal(13)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/connexion</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span></div>
+          <div class="meta">3850 ms &middot; 900px haut</div>
+          
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="auth"
+        data-viewport="desktop"
+        data-route="/inscription"
+        data-status="ok">
+        <div class="thumb"><img src="inscription.png" alt="/inscription" loading="lazy" onclick="openModal(14)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/inscription</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span></div>
+          <div class="meta">2950 ms &middot; 900px haut</div>
+          
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="auth"
+        data-viewport="desktop"
+        data-route="/mot-de-passe-oublie"
+        data-status="ok">
+        <div class="thumb"><img src="mot-de-passe-oublie.png" alt="/mot-de-passe-oublie" loading="lazy" onclick="openModal(15)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/mot-de-passe-oublie</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span><span class="badge badge-err">4 err JS</span></div>
+          <div class="meta">4027 ms &middot; 900px haut</div>
+          <div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div>
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="auth"
+        data-viewport="desktop"
+        data-route="/nouveau-mot-de-passe"
+        data-status="ok">
+        <div class="thumb"><img src="nouveau-mot-de-passe.png" alt="/nouveau-mot-de-passe" loading="lazy" onclick="openModal(16)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/nouveau-mot-de-passe</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span><span class="badge badge-err">4 err JS</span></div>
+          <div class="meta">4158 ms &middot; 900px haut</div>
+          <div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div>
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="compte"
+        data-viewport="desktop"
+        data-route="/compte"
+        data-status="ok">
+        <div class="thumb"><img src="compte.png" alt="/compte" loading="lazy" onclick="openModal(17)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/compte</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span><span class="badge badge-err">4 err JS</span></div>
+          <div class="meta">4382 ms &middot; 1141px haut</div>
+          <div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div>
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="compte"
+        data-viewport="desktop"
+        data-route="/compte/demandes"
+        data-status="ok">
+        <div class="thumb"><img src="compte_demandes.png" alt="/compte/demandes" loading="lazy" onclick="openModal(18)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/compte/demandes</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span><span class="badge badge-err">4 err JS</span></div>
+          <div class="meta">5180 ms &middot; 1011px haut</div>
+          <div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div>
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="compte"
+        data-viewport="desktop"
+        data-route="/compte/devis"
+        data-status="ok">
+        <div class="thumb"><img src="compte_devis.png" alt="/compte/devis" loading="lazy" onclick="openModal(19)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/compte/devis</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span><span class="badge badge-err">4 err JS</span></div>
+          <div class="meta">5968 ms &middot; 1011px haut</div>
+          <div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div>
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="compte"
+        data-viewport="desktop"
+        data-route="/compte/profil"
+        data-status="ok">
+        <div class="thumb"><img src="compte_profil.png" alt="/compte/profil" loading="lazy" onclick="openModal(20)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/compte/profil</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span><span class="badge badge-err">4 err JS</span></div>
+          <div class="meta">5673 ms &middot; 1031px haut</div>
+          <div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div><div class="err-line">Failed to load resource: the server responded with a status of 429 (Too Many Requests)</div>
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="admin"
+        data-viewport="desktop"
+        data-route="/admin"
+        data-status="ok">
+        <div class="thumb"><img src="admin.png" alt="/admin" loading="lazy" onclick="openModal(21)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/admin</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span></div>
+          <div class="meta">4132 ms &middot; 1228px haut</div>
+          
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="admin"
+        data-viewport="desktop"
+        data-route="/admin/apparence"
+        data-status="ok">
+        <div class="thumb"><img src="admin_apparence.png" alt="/admin/apparence" loading="lazy" onclick="openModal(22)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/admin/apparence</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span></div>
+          <div class="meta">3934 ms &middot; 1261px haut</div>
+          
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="admin"
+        data-viewport="desktop"
+        data-route="/admin/assistant"
+        data-status="ok">
+        <div class="thumb"><img src="admin_assistant.png" alt="/admin/assistant" loading="lazy" onclick="openModal(23)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/admin/assistant</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span></div>
+          <div class="meta">3809 ms &middot; 901px haut</div>
+          
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="admin"
+        data-viewport="desktop"
+        data-route="/admin/blog"
+        data-status="ok">
+        <div class="thumb"><img src="admin_blog.png" alt="/admin/blog" loading="lazy" onclick="openModal(24)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/admin/blog</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span></div>
+          <div class="meta">7871 ms &middot; 901px haut</div>
+          
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="admin"
+        data-viewport="desktop"
+        data-route="/admin/categories"
+        data-status="ok">
+        <div class="thumb"><img src="admin_categories.png" alt="/admin/categories" loading="lazy" onclick="openModal(25)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/admin/categories</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span><span class="badge badge-err">1 err JS</span></div>
+          <div class="meta">9974 ms &middot; 6040px haut</div>
+          <div class="err-line">A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch `if (typeof window !== 'undefined')`.
+- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+%s%s https://react.dev/link/hydration-mismatch 
+
+  ...
+    &lt;SegmentViewNode type=&quot;page&quot; pagePath=&quot;admin/cate...&quot;&gt;
+      &lt;SegmentTrieNode&gt;
+      &lt;AdminCategoriesPage&gt;
+        &lt;div&gt;
+        &lt;Panel&gt;
+          &lt;section className=&quot;rounded-2x...&quot;&gt;
+            &lt;BulkSelectionProvider&gt;
+              &lt;DataTable&gt;
+                &lt;div className=&quot;overflow-x...&quot;&gt;
+                  &lt;table className=&quot;w-full tex...&quot;&gt;
+                    &lt;thead&gt;
+                    &lt;tbody className={&quot;[&amp;_td]:p...&quot;}&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                        &lt;td&gt;
+                        &lt;td&gt;
+                        &lt;td&gt;
+                          &lt;div className=&quot;relative h...&quot;&gt;
+                            &lt;img
+                              alt=&quot;&quot;
+                              fetchPriority={undefined}
++                             loading=&quot;lazy&quot;
+-                             loading=&quot;eager&quot;
+                              width={undefined}
+                              height={undefined}
+                              decoding=&quot;async&quot;
+                              data-nimg=&quot;fill&quot;
+                              className=&quot;object-cover&quot;
+                              style={{position:&quot;absolute&quot;,height:&quot;100%&quot;,width:&quot;100%&quot;,left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}
+                              sizes=&quot;56px&quot;
+                              srcSet={&quot;/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...&quot;}
+                              src={&quot;/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...&quot;}
+                              ref={function}
+                              onLoad={function onLoad}
+                              onError={function onError}
+                            &gt;
+                        ...
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                        &lt;td&gt;
+                        &lt;td&gt;
+                        &lt;td&gt;
+                          &lt;div className=&quot;relative h...&quot;&gt;
+                            &lt;img
+                              alt=&quot;&quot;
+                              fetchPriority={undefined}
++                             loading=&quot;lazy&quot;
+-                             loading=&quot;eager&quot;
+                              width={undefined}
+                              height={undefined}
+                              decoding=&quot;async&quot;
+                              data-nimg=&quot;fill&quot;
+                              className=&quot;object-cover&quot;
+                              style={{position:&quot;absolute&quot;,height:&quot;100%&quot;,width:&quot;100%&quot;,left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}
+                              sizes=&quot;56px&quot;
+                              srcSet={&quot;/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...&quot;}
+                              src={&quot;/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...&quot;}
+                              ref={function}
+                              onLoad={function onLoad}
+                              onError={function onError}
+                            &gt;
+                        ...
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                        &lt;td&gt;
+                        &lt;td&gt;
+                        &lt;td&gt;
+                          &lt;div className=&quot;relative h...&quot;&gt;
+                            &lt;img
+                              alt=&quot;&quot;
+                              fetchPriority={undefined}
++                             loading=&quot;lazy&quot;
+-                             loading=&quot;eager&quot;
+                              width={undefined}
+                              height={undefined}
+                              decoding=&quot;async&quot;
+                              data-nimg=&quot;fill&quot;
+                              className=&quot;object-cover&quot;
+                              style={{position:&quot;absolute&quot;,height:&quot;100%&quot;,width:&quot;100%&quot;,left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}
+                              sizes=&quot;56px&quot;
+                              srcSet={&quot;/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...&quot;}
+                              src={&quot;/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...&quot;}
+                              ref={function}
+                              onLoad={function onLoad}
+                              onError={function onError}
+                            &gt;
+                        ...
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                      &lt;tr&gt;
+                        &lt;td&gt;
+                        &lt;td&gt;
+                        &lt;td&gt;
+                          &lt;div className=&quot;relative h...&quot;&gt;
+                            &lt;img
+                              alt=&quot;&quot;
+                              fetchPriority={undefined}
++                             loading=&quot;lazy&quot;
+-                             loading=&quot;eager&quot;
+                              width={undefined}
+                              height={undefined}
+                              decoding=&quot;async&quot;
+                              data-nimg=&quot;fill&quot;
+                              className=&quot;object-cover&quot;
+                              style={{position:&quot;absolute&quot;,height:&quot;100%&quot;,width:&quot;100%&quot;,left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}
+                              sizes=&quot;56px&quot;
+                              srcSet={&quot;/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...&quot;}
+                              src={&quot;/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...&quot;}
+                              ref={function}
+                              onLoad={function onLoad}
+                              onError={function onError}
+                            &gt;
+                        ...
+                      &lt;tr&gt;
+                        &lt;td&gt;
+                        &lt;td&gt;
+                        &lt;td&gt;
+                          &lt;div className=&quot;relative h...&quot;&gt;
+                            &lt;img
+                              alt=&quot;&quot;
+                              fetchPriority={undefined}
++                             loading=&quot;lazy&quot;
+-                             loading=&quot;eager&quot;
+                              width={undefined}
+                              height={undefined}
+                              decoding=&quot;async&quot;
+                              data-nimg=&quot;fill&quot;
+                              className=&quot;object-cover&quot;
+                              style={{position:&quot;absolute&quot;,height:&quot;100%&quot;,width:&quot;100%&quot;,left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}
+                              sizes=&quot;56px&quot;
+                              srcSet={&quot;/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...&quot;}
+                              src={&quot;/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...&quot;}
+                              ref={function}
+                              onLoad={function onLoad}
+                              onError={function onError}
+                            &gt;
+                        ...
+                      ...
+              ...
+    ...
+</div>
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="admin"
+        data-viewport="desktop"
+        data-route="/admin/clients"
+        data-status="ok">
+        <div class="thumb"><img src="admin_clients.png" alt="/admin/clients" loading="lazy" onclick="openModal(26)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/admin/clients</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span></div>
+          <div class="meta">7687 ms &middot; 901px haut</div>
+          
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="admin"
+        data-viewport="desktop"
+        data-route="/admin/demandes"
+        data-status="ok">
+        <div class="thumb"><img src="admin_demandes.png" alt="/admin/demandes" loading="lazy" onclick="openModal(27)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/admin/demandes</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span></div>
+          <div class="meta">9462 ms &middot; 901px haut</div>
+          
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="admin"
+        data-viewport="desktop"
+        data-route="/admin/devis"
+        data-status="ok">
+        <div class="thumb"><img src="admin_devis.png" alt="/admin/devis" loading="lazy" onclick="openModal(28)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/admin/devis</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span></div>
+          <div class="meta">5134 ms &middot; 901px haut</div>
+          
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="admin"
+        data-viewport="desktop"
+        data-route="/admin/faq"
+        data-status="ok">
+        <div class="thumb"><img src="admin_faq.png" alt="/admin/faq" loading="lazy" onclick="openModal(29)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/admin/faq</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span></div>
+          <div class="meta">4687 ms &middot; 901px haut</div>
+          
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="admin"
+        data-viewport="desktop"
+        data-route="/admin/ia"
+        data-status="ok">
+        <div class="thumb"><img src="admin_ia.png" alt="/admin/ia" loading="lazy" onclick="openModal(30)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/admin/ia</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span></div>
+          <div class="meta">2963 ms &middot; 901px haut</div>
+          
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="admin"
+        data-viewport="desktop"
+        data-route="/admin/locations"
+        data-status="ok">
+        <div class="thumb"><img src="admin_locations.png" alt="/admin/locations" loading="lazy" onclick="openModal(31)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/admin/locations</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span></div>
+          <div class="meta">5080 ms &middot; 901px haut</div>
+          
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="admin"
+        data-viewport="desktop"
+        data-route="/admin/medias"
+        data-status="ok">
+        <div class="thumb"><img src="admin_medias.png" alt="/admin/medias" loading="lazy" onclick="openModal(32)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/admin/medias</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span></div>
+          <div class="meta">5400 ms &middot; 1810px haut</div>
+          
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="admin"
+        data-viewport="desktop"
+        data-route="/admin/messages"
+        data-status="ok">
+        <div class="thumb"><img src="admin_messages.png" alt="/admin/messages" loading="lazy" onclick="openModal(33)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/admin/messages</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span></div>
+          <div class="meta">4919 ms &middot; 901px haut</div>
+          
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="admin"
+        data-viewport="desktop"
+        data-route="/admin/navigation"
+        data-status="ok">
+        <div class="thumb"><img src="admin_navigation.png" alt="/admin/navigation" loading="lazy" onclick="openModal(34)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/admin/navigation</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span></div>
+          <div class="meta">5932 ms &middot; 6830px haut</div>
+          
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="admin"
+        data-viewport="desktop"
+        data-route="/admin/pages"
+        data-status="ok">
+        <div class="thumb"><img src="admin_pages.png" alt="/admin/pages" loading="lazy" onclick="openModal(35)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/admin/pages</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span></div>
+          <div class="meta">6056 ms &middot; 901px haut</div>
+          
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="admin"
+        data-viewport="desktop"
+        data-route="/admin/parametres"
+        data-status="ok">
+        <div class="thumb"><img src="admin_parametres.png" alt="/admin/parametres" loading="lazy" onclick="openModal(36)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/admin/parametres</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span></div>
+          <div class="meta">5709 ms &middot; 4645px haut</div>
+          
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="admin"
+        data-viewport="desktop"
+        data-route="/admin/produits"
+        data-status="ok">
+        <div class="thumb"><img src="admin_produits.png" alt="/admin/produits" loading="lazy" onclick="openModal(37)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/admin/produits</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span></div>
+          <div class="meta">5870 ms &middot; 2018px haut</div>
+          
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="admin"
+        data-viewport="desktop"
+        data-route="/admin/produits/nouveau"
+        data-status="ok">
+        <div class="thumb"><img src="admin_produits_nouveau.png" alt="/admin/produits/nouveau" loading="lazy" onclick="openModal(38)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/admin/produits/nouveau</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span></div>
+          <div class="meta">4831 ms &middot; 1281px haut</div>
+          
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="admin"
+        data-viewport="desktop"
+        data-route="/admin/seo"
+        data-status="ok">
+        <div class="thumb"><img src="admin_seo.png" alt="/admin/seo" loading="lazy" onclick="openModal(39)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/admin/seo</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span></div>
+          <div class="meta">12601 ms &middot; 16213px haut</div>
+          
+        </div>
+      </article>
+    
+
+      <article class="card"
+        data-group="admin"
+        data-viewport="desktop"
+        data-route="/admin/temoignages"
+        data-status="ok">
+        <div class="thumb"><img src="admin_temoignages.png" alt="/admin/temoignages" loading="lazy" onclick="openModal(40)"></div>
+        <div class="card-body">
+          <div class="card-top">
+            <code class="route">/admin/temoignages</code>
+            <span class="vp">desktop</span>
+          </div>
+          <div class="badges"><span class="badge badge-ok">HTTP 200</span></div>
+          <div class="meta">9209 ms &middot; 901px haut</div>
+          
+        </div>
+      </article>
+    
+  </main>
+  <div class="modal" id="modal" onclick="if(event.target===this) closeModal()">
+    <div class="modal-inner">
+      <div class="modal-head">
+        <code id="modalTitle" class="route"></code>
+        <button class="btn" onclick="closeModal()">Fermer (Esc)</button>
+      </div>
+      <img id="modalImg" src="" alt="">
+    </div>
+  </div>
+  <script>
+    const data = [{"route":"/","viewport":"desktop","filename":"accueil.png"},{"route":"/catalogue","viewport":"desktop","filename":"catalogue.png"},{"route":"/categories","viewport":"desktop","filename":"categories.png"},{"route":"/comparer","viewport":"desktop","filename":"comparer.png"},{"route":"/blog","viewport":"desktop","filename":"blog.png"},{"route":"/assistant","viewport":"desktop","filename":"assistant.png"},{"route":"/faq","viewport":"desktop","filename":"faq.png"},{"route":"/contact","viewport":"desktop","filename":"contact.png"},{"route":"/demande-de-devis","viewport":"desktop","filename":"demande-de-devis.png"},{"route":"/demande-de-devis/confirmation","viewport":"desktop","filename":"demande-de-devis_confirmation.png"},{"route":"/panier","viewport":"desktop","filename":"panier.png"},{"route":"/conditions-generales","viewport":"desktop","filename":"conditions-generales.png"},{"route":"/mentions-legales","viewport":"desktop","filename":"mentions-legales.png"},{"route":"/connexion","viewport":"desktop","filename":"connexion.png"},{"route":"/inscription","viewport":"desktop","filename":"inscription.png"},{"route":"/mot-de-passe-oublie","viewport":"desktop","filename":"mot-de-passe-oublie.png"},{"route":"/nouveau-mot-de-passe","viewport":"desktop","filename":"nouveau-mot-de-passe.png"},{"route":"/compte","viewport":"desktop","filename":"compte.png"},{"route":"/compte/demandes","viewport":"desktop","filename":"compte_demandes.png"},{"route":"/compte/devis","viewport":"desktop","filename":"compte_devis.png"},{"route":"/compte/profil","viewport":"desktop","filename":"compte_profil.png"},{"route":"/admin","viewport":"desktop","filename":"admin.png"},{"route":"/admin/apparence","viewport":"desktop","filename":"admin_apparence.png"},{"route":"/admin/assistant","viewport":"desktop","filename":"admin_assistant.png"},{"route":"/admin/blog","viewport":"desktop","filename":"admin_blog.png"},{"route":"/admin/categories","viewport":"desktop","filename":"admin_categories.png"},{"route":"/admin/clients","viewport":"desktop","filename":"admin_clients.png"},{"route":"/admin/demandes","viewport":"desktop","filename":"admin_demandes.png"},{"route":"/admin/devis","viewport":"desktop","filename":"admin_devis.png"},{"route":"/admin/faq","viewport":"desktop","filename":"admin_faq.png"},{"route":"/admin/ia","viewport":"desktop","filename":"admin_ia.png"},{"route":"/admin/locations","viewport":"desktop","filename":"admin_locations.png"},{"route":"/admin/medias","viewport":"desktop","filename":"admin_medias.png"},{"route":"/admin/messages","viewport":"desktop","filename":"admin_messages.png"},{"route":"/admin/navigation","viewport":"desktop","filename":"admin_navigation.png"},{"route":"/admin/pages","viewport":"desktop","filename":"admin_pages.png"},{"route":"/admin/parametres","viewport":"desktop","filename":"admin_parametres.png"},{"route":"/admin/produits","viewport":"desktop","filename":"admin_produits.png"},{"route":"/admin/produits/nouveau","viewport":"desktop","filename":"admin_produits_nouveau.png"},{"route":"/admin/seo","viewport":"desktop","filename":"admin_seo.png"},{"route":"/admin/temoignages","viewport":"desktop","filename":"admin_temoignages.png"}];
+    const search = document.getElementById("search");
+    const groupFilter = document.getElementById("groupFilter");
+    const statusFilter = document.getElementById("statusFilter");
+    const cards = Array.from(document.querySelectorAll(".card"));
+
+    function applyFilters() {
+      const q = search.value.trim().toLowerCase();
+      const g = groupFilter.value;
+      const s = statusFilter.value;
+      for (const card of cards) {
+        const matchQ = !q || card.dataset.route.includes(q);
+        const matchG = g === "all" || card.dataset.group === g;
+        const matchS = s === "all" || card.dataset.status === s;
+        card.classList.toggle("hidden", !(matchQ && matchG && matchS));
+      }
+    }
+    search.addEventListener("input", applyFilters);
+    groupFilter.addEventListener("change", applyFilters);
+    statusFilter.addEventListener("change", applyFilters);
+
+    function openModal(index) {
+      const item = data[index];
+      if (!item) return;
+      document.getElementById("modalTitle").textContent = item.route + " (" + item.viewport + ")";
+      document.getElementById("modalImg").src = item.filename;
+      document.getElementById("modal").classList.add("open");
+    }
+    function closeModal() {
+      document.getElementById("modal").classList.remove("open");
+    }
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+  </script>
+</body>
+</html>

@@ -928,22 +928,23 @@ Le dépôt fournit un script Playwright pour générer automatiquement des captu
 
 ### Prérequis
 
-- Démarrer l'application avec `npm run dev`.
 - Installer Chromium pour Playwright (à faire une fois) :
 
 ```bash
 npx playwright install chromium
 ```
 
-### Lancer les captures
+- Démarrer l'application avec `npm run dev` (ou passer `--start-server` pour que le script la démarre et l'arrête automatiquement).
 
-Dans un second terminal :
+### Lancer les captures
 
 ```bash
 npm run screenshots
 ```
 
-Par défaut, le script utilise `http://localhost:3000` et enregistre les images PNG dans `artifacts/screenshots/`. Le dossier est créé automatiquement. Les routes publiques, les écrans du compte et les écrans d'administration statiques sont inclus dans la liste par défaut.
+Par défaut, le script utilise `http://localhost:3000`, capture en parallèle (`--concurrency 4`) les routes publiques, d'authentification, de compte et d'administration statiques, et enregistre les PNG dans `artifacts/screenshots/` ainsi qu'un rapport interactif `artifacts/screenshots/index.html` et `artifacts/screenshots/report.json`.
+
+Si le fichier `artifacts/auth/storage-state.json` existe, il est rechargé automatiquement (ajoutez `--no-auth` pour capturer en anonyme). Les redirections vers `/connexion`, les erreurs HTTP/JS et les débordements horizontaux sont signalés dans la console et dans le rapport HTML.
 
 ### Galerie
 
@@ -1242,10 +1243,24 @@ Les captures ci-dessous sont les fichiers PNG réellement présents dans `artifa
 
 ### Personnaliser l'exécution
 
-Capturer des routes supplémentaires ou remplacer la liste par défaut :
+Filtrer par groupe (`public`, `auth`, `compte`, `admin`, `all`), par motif ou découvrir automatiquement des pages dynamiques (un produit du catalogue et un article de blog) :
 
 ```bash
-npm run screenshots -- --routes "/produits/mon-produit /blog/mon-article"
+npm run screenshots -- --group public --discover
+npm run screenshots -- --match /admin --exclude /nouveau
+```
+
+Capturer uniquement certaines routes ou en ajouter à la liste par défaut :
+
+```bash
+npm run screenshots -- --routes "/produits/mon-produit,/blog/mon-article"
+npm run screenshots -- --only-routes "/,/catalogue,/panier"
+```
+
+Capturer en bureau et mobile (`1440×900` et `390×844`), démarrer le serveur automatiquement et activer le mode strict (code de sortie non nul en cas d'erreur HTTP ≥ 400 ou d'erreur JS) :
+
+```bash
+npm run screenshots -- --viewports desktop,mobile --start-server --strict
 ```
 
 Définir une autre URL de base ou un autre dossier de sortie :
@@ -1254,28 +1269,29 @@ Définir une autre URL de base ou un autre dossier de sortie :
 npm run screenshots -- --base-url "https://staging.exemple.fr" --output "artifacts/staging"
 ```
 
-Les mêmes paramètres peuvent être fournis via les variables d'environnement `SCREENSHOT_BASE_URL`, `SCREENSHOT_OUTPUT` et `SCREENSHOT_ROUTES`.
+Autres options utiles (voir `npm run screenshots -- --help`) : `--concurrency <n>`, `--wait <ms>`, `--timeout <ms>`, `--no-full-page`, `--prod` (avec `--start-server`), `--no-report`. Les paramètres principaux sont aussi configurables par variables d'environnement : `SCREENSHOT_BASE_URL`, `SCREENSHOT_OUTPUT`, `SCREENSHOT_ROUTES`, `SCREENSHOT_STORAGE_STATE`, `SCREENSHOT_EMAIL` et `SCREENSHOT_PASSWORD`.
 
 ### Capturer les pages qui nécessitent une connexion
 
-Le script peut ouvrir Chromium pour te laisser te connecter manuellement avant de lancer les captures :
+Deux modes sont disponibles pour enregistrer une session dans `artifacts/auth/storage-state.json` :
+
+1. **Connexion interactive** :
 
 ```bash
 npm run screenshots -- --login
 ```
 
-1. Une fenêtre Chromium s'ouvre sur la page de connexion.
-2. Connecte-toi avec ton compte ESIL-LOCATION.
-3. Ferme la fenêtre Chromium (et l'inspecteur Playwright) pour terminer la phase de connexion.
-4. Le script enregistre la session dans `artifacts/auth/storage-state.json`, puis capture les routes avec cette session.
+Une fenêtre Chromium s'ouvre sur `/connexion`. Dès que vous êtes connecté et redirigé hors de `/connexion`, la session est enregistrée automatiquement puis les captures démarrent.
 
-Pour réutiliser une session déjà enregistrée sans te reconnecter :
+2. **Connexion automatique (sans interface)** :
 
 ```bash
-npm run screenshots -- --storage-state "artifacts/auth/storage-state.json"
+npm run screenshots -- --email "admin@exemple.fr" --password "mot-de-passe"
 ```
 
-Pour enregistrer des sessions distinctes, par exemple un compte client et un compte administrateur, indique un chemin différent à chaque connexion :
+(ou via les variables d'environnement `SCREENSHOT_EMAIL` et `SCREENSHOT_PASSWORD`).
+
+La session enregistrée dans `artifacts/auth/storage-state.json` est ensuite réutilisée automatiquement lors des exécutions suivantes (ajoutez `--no-auth` pour l'ignorer). Pour enregistrer des sessions distinctes, par exemple un compte client et un compte administrateur, indiquez un chemin dédié :
 
 ```bash
 npm run screenshots -- --login --storage-state "artifacts/auth/client.json"
@@ -1283,9 +1299,9 @@ npm run screenshots -- --login --storage-state "artifacts/auth/admin.json"
 npm run screenshots -- --storage-state "artifacts/auth/admin.json"
 ```
 
-Utilise un compte ayant réellement les droits sur les pages visées : un compte client ne peut pas accéder aux pages d'administration. Le script ne contourne pas les autorisations de l'application. La variable d'environnement équivalente est `SCREENSHOT_STORAGE_STATE`. Les fichiers de session sont ignorés par Git ; ils contiennent des cookies et jetons sensibles, ne les commite pas et ne les partage pas.
+Utilisez un compte ayant réellement les droits sur les pages visées : un compte client ne peut pas accéder aux pages d'administration. Le script ne contourne pas les autorisations de l'application. Les fichiers de session sont ignorés par Git ; ils contiennent des cookies et jetons sensibles, ne les committez pas et ne les partagez pas.
 
-Le script utilise Chromium, capture chaque route en pleine hauteur et signale les routes en échec avec un code de sortie non nul. Les pages dynamiques nécessitant un identifiant réel doivent être ajoutées explicitement avec `--routes`. Les captures ne remplacent pas les tests fonctionnels et doivent être générées contre un environnement de test approprié.
+Le script utilise Chromium, attend le chargement des polices et images, capture chaque route (en pleine hauteur par défaut) et génère `index.html` + `report.json` dans le dossier de sortie. Les captures ne remplacent pas les tests fonctionnels et doivent être générées contre un environnement de test approprié.
 
 ## 🧪 Tests et qualité
 
