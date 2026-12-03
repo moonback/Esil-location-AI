@@ -450,6 +450,16 @@ export default async function AdminSeoPage() {
         <SearchConsolePanel />
       </div>
 
+      <Panel id="seo-ai-discovery" title="Visibilité auprès des assistants IA" className="mt-6">
+        <div className="space-y-2 text-sm">
+          <p>Le guide public <code>/llms.txt</code> aide les moteurs de réponse et assistants IA à découvrir les pages, catégories et fiches publiées. Il est généré depuis les données publiques du catalogue, sans exposer les brouillons ni les données clients.</p>
+          <p>Le document rappelle le fonctionnement réel d’ESIL-LOCATION : demande de devis, sans paiement en ligne ni réservation ferme automatique. Il est mis en cache et se régénère à partir des contenus publiés.</p>
+          <Link href="/llms.txt" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-brass-deep hover:underline">
+            <ExternalLink className="size-3.5" aria-hidden /> Consulter le guide IA public
+          </Link>
+        </div>
+      </Panel>
+
       <Panel
         id="seo-historique"
         title="Historique des audits"
