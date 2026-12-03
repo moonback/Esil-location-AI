@@ -194,6 +194,19 @@ export const blockSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     ...base,
+    type: z.literal("assistant"),
+    variant: z.enum(["split", "light", "centered", "card", "chat"]).default("split"),
+    eyebrow: str(80),
+    // "{nom}" is replaced by the assistant's name (Eric settings) in the title, text and button.
+    title: z.string().trim().min(1, "Le titre est requis.").max(160),
+    text: str(500),
+    image: imageSchema.nullable().default(null),
+    image_side: z.enum(["left", "right"]).default("left"),
+    items: z.array(z.object({ title: z.string().trim().min(1, "Titre requis.").max(100), text: str(300), icon: z.enum(FEATURE_ICONS).default("sparkles") })).max(6).default([]),
+    cta_label: str(60),
+  }),
+  z.object({
+    ...base,
     type: z.literal("youtube"),
     title: str(160),
     text: str(500),
@@ -274,6 +287,7 @@ export const BLOCK_LABELS: Record<BlockType, string> = {
   packages: "Formules événementielles",
   advantages: "Nos avantages",
   animated: "Bloc pleine page animé",
+  assistant: "Présentation de l’assistant",
   youtube: "Vidéo YouTube",
   pickup: "Retrait du matériel",
 };
@@ -305,6 +319,7 @@ export function emptyBlock(type: BlockType): Block {
     delivery: { title: "Notre zone de livraison", text: "Nous livrons votre matériel événementiel dans les secteurs suivants.", areas: [{ city: "Votre ville", department: "" }], conditions: "Les frais et modalités sont précisés dans votre devis.", cta_label: "Demander un devis", cta_href: "/demande-de-devis" },
     packages: { title: "Nos formules événementielles", text: "Des sélections de matériel pensées pour votre événement.", packages: [{ name: "Formule Mariage", description: "Une sélection de matériel pour votre réception.", product_ids: [], indicative_price: "" }, { name: "Formule Anniversaire", description: "Le nécessaire pour organiser votre événement.", product_ids: [], indicative_price: "" }, { name: "Formule Séminaire", description: "Une sélection adaptée à vos rencontres professionnelles.", product_ids: [], indicative_price: "" }], cta_label: "Demander un devis", cta_href: "/demande-de-devis" },
     animated: { eyebrow: "ESIL-LOCATION", title: "Votre événement, *en grand*", text: "Du matériel soigné, livré et installé pour des moments qui marquent.", height: "screen", words: "Mariages\nSéminaires\nAnniversaires\nGalas\nSoirées privées", cta_label: "Demander un devis", cta_href: "/demande-de-devis" },
+    assistant: { eyebrow: "Votre assistant", title: "Une question ? *{nom}* vous répond", text: "{nom} connaît tout notre catalogue : il vous conseille le bon matériel, vérifie les disponibilités et vous aide à préparer votre devis, à toute heure.", items: [{ title: "Conseils personnalisés", text: "Décrivez votre événement, il vous propose le matériel adapté.", icon: "sparkles" }, { title: "Disponibilités", text: "Vérifiez en un instant ce qui est libre à vos dates.", icon: "calendar" }, { title: "Réponse immédiate", text: "Disponible 7 j/7, sans attente.", icon: "messages" }], cta_label: "Discuter avec {nom}" },
     youtube: { url: "" },
     pickup: { title: "Retrait du matériel", text: "Vous préférez venir chercher votre matériel ? Retrouvez ici notre adresse, nos horaires et le déroulement d’un retrait.", address: "", hours: [{ days: "Lundi – Vendredi", time: "9h00 – 18h00" }, { days: "Samedi", time: "9h00 – 12h00" }], items: [{ title: "Réservez", text: "Validez votre devis et choisissez le retrait au dépôt.", icon: "calendar" }, { title: "Recevez la confirmation", text: "Nous vous confirmons le jour et le créneau de retrait.", icon: "messages" }, { title: "Retirez votre matériel", text: "Présentez-vous au dépôt : le matériel est prêt et vérifié avec vous.", icon: "truck" }, { title: "Restituez-le", text: "Rapportez le matériel au dépôt à la date prévue.", icon: "check" }], cta_label: "Demander un devis", cta_href: "/demande-de-devis" },
     advantages: { title: "Pourquoi choisir ESIL-LOCATION ?", items: [{ title: "Matériel de qualité", text: "Du matériel sélectionné pour vos événements.", icon: "shield" }, { title: "Large choix de références", text: "Composez votre sélection parmi les références du catalogue.", icon: "star" }, { title: "Accompagnement personnalisé", text: "Notre équipe vous accompagne dans la préparation de votre projet.", icon: "headset" }, { title: "Livraison possible", text: "Les modalités sont définies selon votre adresse et votre devis.", icon: "truck" }] },

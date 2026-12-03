@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import {
-  ArrowDown, ArrowUp, BadgeCheck, CalendarDays, Check, Clapperboard, ChevronDown, ChevronsDownUp, ChevronsUpDown, Copy, Eye, EyeOff, GalleryHorizontal, GripVertical,
+  ArrowDown, ArrowUp, BadgeCheck, Bot, CalendarDays, Check, Clapperboard, ChevronDown, ChevronsDownUp, ChevronsUpDown, Copy, Eye, EyeOff, GalleryHorizontal, GripVertical,
   Headset, Image as ImageIcon, LayoutGrid, ListOrdered, MapPin, Megaphone, MessageCircleQuestion, MessagesSquare, PackageCheck, PanelTop, Plus, Quote,
   Search, Send, ShieldCheck, ShoppingBag, Sparkles, SplitSquareHorizontal, Star, Tags, Trash2, SquarePlay, Store, Truck, Type, Wand2, X, type LucideIcon,
 } from "lucide-react";
@@ -205,6 +205,16 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "speed", label: "Vitesse de défilement", kind: "select", options: [["slow", "Lente"], ["normal", "Normale"], ["fast", "Rapide"]], when: (b) => typeof b.words === "string" && b.words.trim() !== "" },
     ...link("cta", "bouton"),
   ],
+  assistant: [
+    { key: "variant", label: "Présentation", kind: "select", options: [["split", "Portrait + texte (fond sombre)"], ["light", "Portrait + texte (fond clair)"], ["centered", "Centrée (portrait au-dessus)"], ["card", "Carte encadrée"], ["chat", "Aperçu de discussion"]] },
+    { key: "eyebrow", label: "Surtitre", kind: "text" },
+    { key: "title", label: "Titre", kind: "text", hint: "« {nom} » affiche le nom de l’assistant ; entourez un mot d'astérisques (*mot*) pour l'afficher en doré animé." },
+    { key: "text", label: "Texte", kind: "textarea" },
+    { key: "image", label: "Image / portrait de l’assistant", kind: "optionalImage", hint: "Idéalement carrée. Sans image, une icône d’assistant s’affiche." },
+    { key: "image_side", label: "Position de l’image", kind: "select", options: [["left", "À gauche"], ["right", "À droite"]], when: (b) => b.variant !== "centered" },
+    { key: "items", label: "Ce que l’assistant sait faire (6 maximum)", kind: "items", hint: "En « Aperçu de discussion », chaque élément s’affiche comme un message de l’assistant." },
+    { key: "cta_label", label: "Texte du bouton", kind: "text", hint: "Le bouton ouvre la discussion avec l’assistant. Le bloc est masqué si l’assistant n’est pas activé sur le site." },
+  ],
   pickup: [
     { key: "variant", label: "Présentation", kind: "select", options: [["split", "Infos + carte côte à côte"], ["cards", "Trois cartes (adresse, horaires, étapes)"]] },
     { key: "title", label: "Titre", kind: "text" },
@@ -251,6 +261,7 @@ const BLOCK_META: Record<BlockType, { icon: LucideIcon; hint: string }> = {
   packages: { icon: PackageCheck, hint: "Formules avec produits inclus et prix indicatif." },
   advantages: { icon: BadgeCheck, hint: "Vos points forts en cartes à icônes." },
   animated: { icon: Clapperboard, hint: "Section pleine largeur entièrement animée : fond vivant, titre doré et mots défilants." },
+  assistant: { icon: Bot, hint: "Présente l’assistant avec son image, ses atouts et un bouton pour discuter, le tout animé." },
   pickup: { icon: Store, hint: "Adresse du dépôt, horaires de retrait, carte et étapes « comment ça marche »." },
   youtube: { icon: SquarePlay, hint: "Une vidéo YouTube intégrée : centrée, large, avec texte, cinéma, encadrée ou verticale." },
 };

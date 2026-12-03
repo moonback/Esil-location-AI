@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import { ArrowRight, CalendarDays, Check, Clock, Headset, MapPin, MessagesSquare, Navigation, PackageCheck, Quote, ShieldCheck, Sparkles, Star, Truck } from "lucide-react";
+import { ArrowRight, Bot, CalendarDays, Check, Clock, Headset, MapPin, MessagesSquare, Navigation, PackageCheck, Quote, ShieldCheck, Sparkles, Star, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CategoryIcon } from "@/components/product/category-icon";
 import { ProductCard } from "@/components/product/product-card";
@@ -17,6 +17,10 @@ import { BeforeAfterCompare } from "@/components/cms/before-after-compare";
 import { DeliveryMap } from "@/components/cms/delivery-map";
 import { kmToUnits, project } from "@/lib/cms/france-map";
 import { geocodeAddress, geocodeTown } from "@/lib/data/geo";
+import { OpenAssistantButton } from "@/components/cms/open-assistant-button";
+import { getEricSettings } from "@/lib/eric/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 
 const ICONS = { check: Check, shield: ShieldCheck, messages: MessagesSquare, truck: Truck, headset: Headset, star: Star, calendar: CalendarDays, sparkles: Sparkles };
 
@@ -784,6 +788,112 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
               </div>
             </div>
           )}
+        </InViewSection>
+      );
+    }
+
+    case "assistant": {
+      // Same read as /assistant: without an enabled, public assistant the block has nothing to offer.
+      const eric = await getEricSettings(createAdminClient() ?? await createClient());
+      if (!eric?.enabled || !eric.show_on_site) return null;
+      const fill = (s: string) => s.replaceAll("{nom}", eric.assistant_name);
+      const title = fill(block.title);
+      const Heading = first ? "h1" : "h2";
+      const after = Math.min(1200, 250 + title.replace(/\*/g, "").split(/\s+/).filter(Boolean).length * 70);
+      const delay = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
+      const variant = block.variant;
+      const light = variant === "light";
+      const centered = variant === "centered";
+      const chat = variant === "chat";
+      const right = !centered && block.image_side === "right";
+      // Chat messages arrive one by one, slower than the list items.
+      const step = chat ? 450 : 90;
+      const ctaDelay = delay(after + 200 + block.items.length * step);
+      const dots = <><span className="cms-assist__dot" /><span className="cms-assist__dot" /><span className="cms-assist__dot" /></>;
+      const avatar = (className: string, sizes: string) => (
+        <div className={cn("border-brass/40 relative aspect-square overflow-hidden rounded-full border bg-white/5", className)}>
+          {block.image ? <Picture image={block.image} sizes={sizes} priority={first} /> : <div className="grid h-full place-items-center"><Bot className="text-brass size-1/2" aria-hidden /></div>}
+        </div>
+      );
+      const button = block.cta_label ? <div className={cn("cms-anim__in", chat ? "mt-6" : "mt-10")} style={ctaDelay}><OpenAssistantButton label={fill(block.cta_label)} /></div> : null;
+      const head = (
+        <>
+          {block.eyebrow && <p className={cn("cms-anim__in cms-anim__eyebrow mb-5 flex items-center justify-center gap-3 text-xs font-semibold tracking-[0.2em] uppercase", light ? "text-brass-deep" : "text-brass", !centered && "lg:justify-start")} style={delay(0)}><span className="bg-brass h-px w-8" aria-hidden />{fill(block.eyebrow)}</p>}
+          <Heading id={titleId} className="cms-anim__title text-[2.2rem] leading-[1.1] tracking-[-0.04em] text-balance sm:text-5xl lg:text-6xl"><AnimatedTitle text={title} /></Heading>
+          {block.text && <p className={cn("cms-anim__in mx-auto mt-6 max-w-2xl leading-8 text-pretty sm:text-lg", light ? "text-muted-foreground" : "text-paper/75", !centered && "lg:mx-0")} style={delay(after)}>{fill(block.text)}</p>}
+        </>
+      );
+      const portrait = (
+        <div className={cn("cms-anim__in relative mx-auto w-full", centered ? "mb-12 max-w-[13rem] sm:max-w-[15rem]" : "max-w-[17rem] sm:max-w-sm", right && "lg:order-2")} style={delay(100)}>
+          <span className="cms-assist__ring" aria-hidden />
+          {avatar("cms-assist__portrait shadow-[0_30px_80px_rgba(0,0,0,0.35)]", "(min-width: 640px) 24rem, 17rem")}
+          {/* "Typing" bubble: the assistant is ready to answer. */}
+          <span className="cms-anim__in bg-paper text-ink absolute right-0 bottom-6 flex items-center gap-1 rounded-2xl rounded-bl-sm px-4 py-3 shadow-lg sm:-right-4" style={delay(after)} aria-hidden>{dots}</span>
+        </div>
+      );
+      const items = block.items.length > 0 && (
+        <ul className={cn("mt-8 grid gap-3 text-left sm:grid-cols-2", centered && "lg:grid-cols-3")}>
+          {block.items.map((item, i) => {
+            const Icon = ICONS[item.icon];
+            return (
+              <li key={i} className={cn("cms-anim__in flex gap-3 rounded-2xl border p-4", light ? "border-ink/10 bg-white shadow-sm" : "border-white/10 bg-white/[0.04]")} style={delay(after + 120 + i * step)}>
+                <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", light ? "bg-ink text-brass" : "bg-brass/10 text-brass")}><Icon className="size-4" aria-hidden /></span>
+                <div><p className="font-sans font-semibold">{fill(item.title)}</p>{item.text && <p className={cn("mt-0.5 text-sm leading-6", light ? "text-muted-foreground" : "text-paper/65")}>{fill(item.text)}</p>}</div>
+              </li>
+            );
+          })}
+        </ul>
+      );
+      // "Aperçu de discussion": a chat window where each item is a message from the assistant.
+      const chatWindow = (
+        <div className={cn("cms-anim__in rounded-3xl border border-white/10 bg-white/[0.05] p-4 text-left shadow-[0_30px_80px_rgba(0,0,0,0.45)] backdrop-blur sm:p-6", right && "lg:order-2")} style={delay(100)}>
+          <div className="flex items-center gap-3 border-b border-white/10 pb-4">
+            {avatar("size-11 shrink-0", "44px")}
+            <div>
+              <p className="font-sans font-semibold">{eric.assistant_name}</p>
+              <p className="text-paper/60 flex items-center gap-1.5 text-xs"><span className="cms-assist__online bg-brass size-2 rounded-full" aria-hidden />En ligne</p>
+            </div>
+          </div>
+          <ul className="mt-5 space-y-3">
+            {block.items.map((item, i) => {
+              const Icon = ICONS[item.icon];
+              return (
+                <li key={i} className="cms-anim__in flex max-w-[92%] gap-3 rounded-2xl rounded-tl-sm bg-white/10 px-4 py-3 text-sm leading-6" style={delay(after + 120 + i * step)}>
+                  <Icon className="text-brass mt-1 size-4 shrink-0" aria-hidden />
+                  <p><strong className="font-semibold">{fill(item.title)}</strong>{item.text && <span className="text-paper/70"> — {fill(item.text)}</span>}</p>
+                </li>
+              );
+            })}
+            <li className="cms-anim__in flex w-fit items-center gap-1 rounded-2xl rounded-tl-sm bg-white/10 px-4 py-3" style={ctaDelay} aria-hidden>{dots}</li>
+          </ul>
+          {button}
+        </div>
+      );
+      const inner = centered ? (
+        <div className="mx-auto max-w-5xl px-4 text-center sm:px-6">{portrait}{head}{items}{button}</div>
+      ) : (
+        <div className={cn("mx-auto grid max-w-6xl items-center gap-14 px-4 sm:px-6 lg:gap-20", chat ? "lg:grid-cols-2" : "lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]")}>
+          {chat ? chatWindow : portrait}
+          <div className="text-center lg:text-left">{head}{!chat && items}{!chat && button}</div>
+        </div>
+      );
+      const decor = (
+        <>
+          <div className={cn("absolute inset-0 -z-10", light ? "bg-linen" : "cms-cta")} aria-hidden />
+          <div className="cms-anim__aurora" aria-hidden><span /><span /><span /></div>
+          {!light && <div className="cms-anim__grid" aria-hidden />}
+        </>
+      );
+      if (variant === "card") {
+        return (
+          <InViewSection id={anchor} aria-labelledby={titleId} className="cms-anim scroll-mt-20 px-4 py-12 sm:px-6 sm:py-16">
+            <div className="bg-ink text-paper relative isolate mx-auto max-w-7xl overflow-hidden rounded-[2rem] py-16 shadow-[0_30px_80px_rgba(27,24,18,0.18)] sm:py-20">{decor}{inner}</div>
+          </InViewSection>
+        );
+      }
+      return (
+        <InViewSection id={anchor} aria-labelledby={titleId} className={cn("cms-anim relative isolate scroll-mt-20 overflow-hidden py-20 sm:py-28", light ? "cms-assist--light text-ink" : "bg-ink text-paper")}>
+          {decor}{inner}
         </InViewSection>
       );
     }

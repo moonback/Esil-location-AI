@@ -49,9 +49,11 @@ export function VisitorChatPanel({ name }: { name: string }) {
 
   useEffect(() => {
     const onAsk = (event: Event) => {
-      const { name: product, href } = (event as CustomEvent<AskProductDetail>).detail;
+      // Without detail (CMS "assistant" block): just open. preventDefault tells the caller the panel handled it.
+      event.preventDefault();
+      const detail = (event as CustomEvent<AskProductDetail | null>).detail;
       resume();
-      setDraft(load(`@[${product}](${href}) `));
+      if (detail) setDraft(load(`@[${detail.name}](${detail.href}) `));
       setOpen(true);
       // After the panel has rendered: caret after the mention, so the visitor just types the question.
       requestAnimationFrame(() => {
