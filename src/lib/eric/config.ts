@@ -1,4 +1,5 @@
 import type { FunctionDeclaration } from "@google/genai";
+import { z } from "zod";
 
 const defineTool = (label: string, declaration: FunctionDeclaration) => ({ label, declaration });
 
@@ -150,6 +151,26 @@ export const ERIC_TOOL_GROUPS = {
 export const ERIC_TOOL_NAMES = Object.keys(ERIC_TOOLS) as EricToolName[];
 /** Read-only catalogue lookups the public chat may use; nothing outside this list can ever run for a visitor. No naviguer_site: leaving the page would drop the conversation (products open in the side panel instead). */
 export const ERIC_PUBLIC_TOOLS = ["chercher_produit", "lister_produits", "fiche_produit", "lister_categories", "disponibilite"] as const satisfies readonly EricToolName[];
+/** Public chat only, never run: the server stops the turn and the visitor answers through EricQuestionCard. Kept out of ERIC_TOOLS so it never shows in admin settings or the voice session. */
+export const ERIC_QUESTION_TOOL: FunctionDeclaration = {
+  name: "poser_question",
+  description: "Pose UNE question de clarification au visiteur quand une information indispensable manque (type d'événement, date, nombre de personnes, intérieur ou extérieur…). Propose 2 à 6 réponses courtes ; le visiteur peut aussi répondre librement. Après cet appel, n'écris plus rien : attends sa réponse.",
+  parametersJsonSchema: {
+    type: "object",
+    properties: {
+      question: { type: "string", description: "La question, courte et claire." },
+      options: { type: "array", items: { type: "string" }, description: "2 à 6 réponses courtes proposées." },
+      choix_multiple: { type: "boolean", description: "Vrai si plusieurs réponses peuvent être cochées." },
+    },
+    required: ["question", "options"],
+  },
+};
+export const ericQuestionSchema = z.object({
+  question: z.string().trim().min(1).max(200),
+  options: z.array(z.string().trim().min(1).max(80)).min(2).max(6),
+  choix_multiple: z.boolean().default(false),
+});
+export type EricQuestion = z.infer<typeof ericQuestionSchema>;
 export const ERIC_PUBLIC_DEFAULT_GREETING = "Que puis-je faire pour vous ?";
 export const ERIC_PUBLIC_DEFAULT_SUGGESTIONS = [
   "Que proposez-vous pour un mariage ?",

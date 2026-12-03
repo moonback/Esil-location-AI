@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { EricMessage } from "@/app/actions/eric";
 import type { EricChatEvent } from "@/app/api/eric/chat/route";
 import { createChatEngine, type ChatTurn, type ToolCall } from "@/lib/eric/chat-engines";
-import { ERIC_PUBLIC_TOOLS, ERIC_TOOLS, isEricToolName, type EricToolName } from "@/lib/eric/config";
+import { ERIC_PUBLIC_TOOLS, ERIC_QUESTION_TOOL, ERIC_TOOLS, ericQuestionSchema, isEricToolName, type EricQuestion, type EricToolName } from "@/lib/eric/config";
 import { buildEricPublicInstructions, getEricSettings } from "@/lib/eric/server";
 import { runEricTool } from "@/lib/eric/tools";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -55,11 +55,11 @@ export async function POST(request: Request) {
     model: settings.public_chat_model || settings.chat_model,
     system: buildEricPublicInstructions(settings, { path: parsed.data.path, title: parsed.data.title }),
     history,
-    tools: tools.map((name) => ERIC_TOOLS[name].declaration),
+    tools: [...tools.map((name) => ERIC_TOOLS[name].declaration), ERIC_QUESTION_TOOL],
   });
   if ("error" in chat) return deny(503, "L'assistant est momentanément indisponible.");
   const db = await createClient();
-  const question = parsed.data.history.at(-1)!.text;
+  const userText = parsed.data.history.at(-1)!.text;
 
   const encoder = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
@@ -68,6 +68,7 @@ export async function POST(request: Request) {
       let reply = "";
       let failed = false;
       let navigateTo: string | null = null;
+      let question: EricQuestion | null = null;
       try {
         // Same bound as the admin chat: 4 steps often ended in tool calls with no answer.
         for (let step = 0; step < 6; step++) {
@@ -76,8 +77,19 @@ export async function POST(request: Request) {
             emit({ type: "delta", text });
           });
           if (!result.calls.length) break;
+          // A valid clarifying question ends the turn: the visitor's answer is the next message (the engine is rebuilt from history each turn).
+          const asked = result.calls.find((call) => call.name === ERIC_QUESTION_TOOL.name);
+          const parsedQuestion = asked ? ericQuestionSchema.safeParse(asked.args) : null;
+          if (parsedQuestion?.success) {
+            question = parsedQuestion.data;
+            break;
+          }
           const outputs: { call: ToolCall; output: Record<string, unknown> }[] = [];
           for (const call of result.calls) {
+            if (call === asked) {
+              outputs.push({ call, output: { erreur: "Question invalide : une question courte et 2 à 6 réponses courtes." } });
+              continue;
+            }
             // Re-checked here: the model may name a tool it was never given.
             const name = isEricToolName(call.name) && tools.includes(call.name) ? call.name : null;
             if (name) emit({ type: "tool", name, label: ERIC_TOOLS[name].label });
@@ -90,7 +102,8 @@ export async function POST(request: Request) {
           chat.addResults(outputs);
           if (reply && !reply.endsWith("\n")) reply += "\n\n";
         }
-        reply = reply.trim() || "Je n'ai pas pu conclure. Pouvez-vous préciser votre demande ?";
+        // The question is part of the text so the history sent back to the model (and the transcript) stays readable.
+        reply = question ? `${reply.trim()}\n\n**${question.question}**`.trim() : reply.trim() || "Je n'ai pas pu conclure. Pouvez-vous préciser votre demande ?";
       } catch (cause) {
         console.error("[eric] Public chat generation failed.", cause);
         failed = true;
@@ -98,7 +111,8 @@ export async function POST(request: Request) {
       const now = new Date().toISOString();
       const row = (kind: string, content: string): EricMessage => ({ id: crypto.randomUUID(), session_id: "", kind, content, tool_name: null, tool_args: null, tool_result: null, created_at: now });
       if (failed) emit({ type: "error", error: "L'assistant n'a pas répondu. Réessayez dans un instant." });
-      emit({ type: "done", messages: [row("admin", question), ...(reply.trim() ? [row("eric", reply.trim().slice(0, 8000))] : [])], proposalId: null, navigateTo });
+      const answer = reply.trim() ? { ...row("eric", reply.trim().slice(0, 8000)), ...(question && !failed ? { tool_name: ERIC_QUESTION_TOOL.name, tool_args: question } : {}) } : null;
+      emit({ type: "done", messages: [row("admin", userText), ...(answer ? [answer] : [])], proposalId: null, navigateTo });
       controller.close();
     },
   });

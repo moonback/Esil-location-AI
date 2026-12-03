@@ -10,6 +10,8 @@ import { deleteVisitorChat, readVisitorChats, saveVisitorChat, type VisitorChat 
 import { cn } from "@/lib/utils";
 import { EricMarkdown } from "@/components/eric/eric-markdown";
 import { EricMessageList } from "@/components/eric/eric-message-list";
+import { EricQuestionCard } from "@/components/eric/eric-question-card";
+import { ERIC_QUESTION_TOOL, ericQuestionSchema } from "@/lib/eric/config";
 import { useEricChat } from "@/components/eric/use-eric-chat";
 import { useProductMention } from "@/components/eric/use-product-mention";
 
@@ -26,6 +28,11 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
   const endRef = useRef<HTMLDivElement>(null);
   const mention = useProductMention(draft, setDraft, inputRef);
   const started = chat.messages.length > 0 || chat.live !== null;
+  // Only the last message can hold an open question; re-validated since saved chats come from localStorage.
+  const lastMessage = chat.messages.at(-1);
+  const pendingQuestion = !chat.sending && lastMessage?.kind === "eric" && lastMessage.tool_name === ERIC_QUESTION_TOOL.name
+    ? ericQuestionSchema.safeParse(lastMessage.tool_args).data ?? null
+    : null;
 
   useEffect(() => {
     if (started) endRef.current?.scrollIntoView({ block: "end" });
@@ -209,6 +216,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
       </div>
 
       <div className="from-background via-background sticky bottom-0 bg-gradient-to-t from-60% pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+        {pendingQuestion ? <EricQuestionCard key={lastMessage!.id} question={pendingQuestion} disabled={chat.sending} onAnswer={submit} /> : null}
         {composer}
         {notice}
       </div>
