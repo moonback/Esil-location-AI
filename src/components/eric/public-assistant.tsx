@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, ArrowUpRight, CalendarDays, Check, CornerDownRight, History, ImageOff, MapPin, Mic, PanelLeftClose, PanelLeftOpen, PartyPopper, Plus, RotateCcw, ShoppingBag, Sparkles, Square, ThumbsDown, ThumbsUp, Trash2, Users, Wallet, Wrench } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpRight, CalendarDays, Check, CornerDownRight, History, ImageOff, MapPin, Mic, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen,PartyPopper, Plus, RotateCcw, ShoppingBag, Sparkles, Square, ThumbsDown, ThumbsUp, Trash2, Users, Wallet, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
@@ -31,12 +31,19 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
   const [draft, setDraft] = useState("");
   const [chatId, setChatId] = useState(() => crypto.randomUUID());
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [eventOpen, setEventOpen] = useState(false);
   // lg+ sidebar: folded state remembered in this browser.
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const toggleSidebar = () => {
     const next = !sidebarOpen;
     setSidebarOpen(next);
     localStorage.setItem("eric:sidebar", next ? "open" : "closed");
+  };
+  const [asideOpen, setAsideOpen] = useState(true);
+  const toggleAside = () => {
+    const next = !asideOpen;
+    setAsideOpen(next);
+    localStorage.setItem("eric:aside", next ? "open" : "closed");
   };
   const [chats, setChats] = useState<VisitorChat[]>([]);
   // Last conversation older than the 30-minute auto-resume: offered on the welcome screen instead.
@@ -81,6 +88,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only readable after mount.
     setFeedback(readFeedback());
     setSidebarOpen(localStorage.getItem("eric:sidebar") !== "closed");
+    setAsideOpen(localStorage.getItem("eric:aside") !== "closed");
     const saved = readVisitorChats();
     setChats(saved);
     const latest = saved[0];
@@ -256,7 +264,9 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
   const checklist = eventChecklist(brief.type, cart.items.map((item) => item.name));
   // xl+: messages et saisie laissent la place aux colonnes (largeur + 1.5rem d'écart)
   // dès qu'une colonne est affichée, w-auto laisse la largeur suivre les marges (w-full + marge débordait de la page)
-  const sideOffset = cn(briefItems.length > 0 && "xl:ml-[17.5rem]", cart.count > 0 && "xl:mr-[21.5rem]", (briefItems.length > 0 || cart.count > 0) && "xl:w-auto");
+  // Le bouton événement et le panier partagent la colonne de droite (w-80).
+  const hasAside = briefItems.length > 0 || cart.count > 0;
+  const sideOffset = cn(hasAside && asideOpen && "xl:mr-[21.5rem] xl:w-auto");
 
   const composer = (
     <form
@@ -394,7 +404,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
   }
 
   return withSidebar(
-    <section data-app-page onClickCapture={trackQuoteClick} className="mx-auto flex min-h-0 w-full min-w-0 max-w-12xl flex-1 flex-col px-4 sm:px-6">
+    <section data-app-page onClickCapture={trackQuoteClick} className="relative mx-auto flex min-h-0 w-full min-w-0 max-w-12xl flex-1 flex-col px-4 sm:px-6">
       <div className="flex shrink-0 items-center gap-3 border-b border-black/5 py-3">
         {/* <span className="size-7 shrink-0 [&>svg]:size-full">{emblem}</span> */}
         <span aria-hidden className="bg-ink text-brass relative grid size-9 shrink-0 place-items-center rounded-full font-heading text-base">
@@ -407,17 +417,82 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
         </div>
         <Button type="button" variant="ghost" size="sm" className="rounded-full lg:hidden" onClick={showHistory}><History aria-hidden /> <span className="hidden sm:inline">Historique</span></Button>
         <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={startNew} disabled={chat.sending}><Plus aria-hidden /> <span className="hidden sm:inline">Nouvelle conversation</span></Button>
+        {hasAside ? (
+          <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground hidden rounded-full xl:inline-flex" onClick={toggleAside} aria-label={asideOpen ? "Masquer le panneau de droite" : "Afficher le panneau de droite"} aria-expanded={asideOpen}>
+            {asideOpen ? <PanelRightClose aria-hidden /> : <PanelRightOpen aria-hidden />}
+          </Button>
+        ) : null}
         {history}
       </div>
 
-      <div className="relative flex min-h-0 flex-1 flex-col">
-        {/* xl+: événement en colonne à gauche des messages, panier à droite */}
+      {/* xl+: colonne de droite, de sous l'en-tête jusqu'en bas (le champ de saisie lui laisse la place) ;
+          sous xl, le panier reste accessible par l'icône de l'en-tête */}
+      {hasAside && asideOpen ? (
+        <div className="absolute top-[5.35rem] right-4 bottom-4 z-10 hidden w-80 flex-col gap-3 sm:right-6 xl:flex">
         {briefItems.length ? (
-          <aside aria-label="Votre événement" className="absolute top-6 left-0 hidden max-h-[calc(100%-3rem)] w-64 flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-[0_18px_50px_-30px_rgba(0,0,0,0.35)] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-left-1 motion-safe:duration-300 xl:flex">
-            <header className="bg-ink text-paper relative overflow-hidden px-4 pt-3.5 pb-4">
+          <button
+            type="button"
+            onClick={() => setEventOpen(true)}
+            className="focus-visible:ring-brass flex w-full shrink-0 items-center gap-3 rounded-2xl border border-black/10 bg-white px-3 py-2.5 text-left shadow-[0_18px_50px_-30px_rgba(0,0,0,0.35)] transition-[border-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:ring-2 focus-visible:outline-none motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-1 motion-safe:duration-300 motion-reduce:transition-none [@media(hover:hover)]:hover:border-brass/40"
+          >
+            <span className="bg-ink text-brass grid size-9 shrink-0 place-items-center rounded-xl"><PartyPopper className="size-4" aria-hidden /></span>
+            <span className="min-w-0 flex-1">
+              <span className="text-brass-deep block text-[0.65rem] font-semibold tracking-[0.16em] uppercase">Votre événement</span>
+              <span className="text-ink block truncate text-sm font-medium">{brief.type ?? "Votre projet"}</span>
+            </span>
+            {checklist.length ? <span className="text-muted-foreground shrink-0 text-xs tabular-nums">{checklist.filter((station) => station.covered).length}/{checklist.length}</span> : null}
+            <ArrowUp className="text-brass size-4 shrink-0" aria-hidden />
+          </button>
+        ) : null}
+        {cart.count ? (
+          <aside aria-label="Votre panier" className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-[0_18px_50px_-30px_rgba(0,0,0,0.35)] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-1 motion-safe:duration-300">
+            <header className="flex shrink-0 items-center justify-between gap-2 border-b border-black/5 px-4 py-2.5">
+              <p className="text-ink flex items-center gap-2 text-sm font-semibold">
+                <span className="bg-ink text-brass grid size-7 place-items-center rounded-lg"><ShoppingBag className="size-3.5" aria-hidden /></span>
+                Votre panier
+              </p>
+              <span className="bg-brass/10 text-brass-deep rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums">{cart.count} article{cart.count > 1 ? "s" : ""}</span>
+            </header>
+            {/* Au moins un article reste visible sur les écrans bas */}
+            <ul className="min-h-18 flex-1 divide-y divide-black/5 overflow-y-auto overscroll-contain px-4">
+              {cart.items.map((item) => (
+                <li key={item.productId} className="flex items-center gap-3 py-3">
+                  <span className="relative size-12 shrink-0 overflow-hidden rounded-xl border border-[#e9e4da] bg-[#f1eee8]">
+                    {item.imageUrl ? (
+                      <Image src={item.imageUrl} alt="" fill sizes="48px" className="object-cover" />
+                    ) : (
+                      <ImageOff className="text-sand absolute inset-0 m-auto size-4" aria-hidden />
+                    )}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-ink line-clamp-2 text-sm leading-snug" title={item.name}>{item.name}</p>
+                    <p className="text-muted-foreground mt-0.5 text-xs tabular-nums">Quantité : {item.quantity}</p>
+                  </div>
+                  <span className="text-ink shrink-0 text-sm font-medium whitespace-nowrap tabular-nums">{formatEuros(cart.itemTotalCents(item))}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="bg-linen/60 flex shrink-0 items-center justify-between gap-3 border-t border-black/5 px-4 py-3">
+              <p className="min-w-0">
+                <span className="text-muted-foreground block text-xs">{cart.estimateCents !== null ? `Estimation · ${cart.days} j` : "Total par jour"}</span>
+                <span className="font-heading text-ink block text-lg leading-tight tabular-nums">{formatEuros(cart.estimateCents ?? cart.dailyTotalCents)}</span>
+              </p>
+              <Button asChild size="sm" variant="outline" className="shrink-0 rounded-full bg-white"><Link href="/panier">Voir le panier <ArrowUpRight aria-hidden /></Link></Button>
+            </div>
+          </aside>
+        ) : null}
+        </div>
+      ) : null}
+
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        {briefItems.length ? (
+          <Sheet open={eventOpen} onOpenChange={setEventOpen}>
+            <SheetContent side="bottom" className="mx-auto max-h-[85dvh] w-full max-w-md gap-0 overflow-hidden rounded-t-2xl border-x border-black/10 p-0 [&>[data-slot=sheet-close]]:text-paper [&>[data-slot=sheet-close]]:hover:bg-white/10">
+            <header className="bg-ink text-paper relative shrink-0 overflow-hidden px-4 pt-3.5 pb-4">
               <span aria-hidden className="bg-brass/25 pointer-events-none absolute -top-10 -right-8 size-28 rounded-full blur-2xl" />
               <p className="text-brass text-[0.65rem] font-semibold tracking-[0.16em] uppercase">Votre événement</p>
-              <p className="font-heading mt-1 text-xl leading-tight">{brief.type ?? "Votre projet"}</p>
+              <SheetTitle className="text-paper mt-1 text-xl leading-tight font-normal">{brief.type ?? "Votre projet"}</SheetTitle>
+              <SheetDescription className="sr-only">Récapitulatif de votre événement et postes à prévoir.</SheetDescription>
             </header>
             <div className="min-h-0 flex-1 overflow-y-auto">
               {briefItems.some(({ label }) => label !== brief.type) ? (
@@ -451,7 +526,7 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
                           <button
                             type="button"
                             disabled={chat.sending}
-                            onClick={() => submit(station.ask)}
+                            onClick={() => { setEventOpen(false); submit(station.ask); }}
                             className="group/station focus-visible:ring-brass text-ink flex w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left text-sm transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none [@media(hover:hover)]:hover:bg-linen"
                           >
                             <span className="border-brass/50 text-brass grid size-5 shrink-0 place-items-center rounded-full border border-dashed"><Plus className="size-3" aria-hidden /></span>
@@ -466,10 +541,11 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
                 </div>
               ) : null}
             </div>
-            <div className="border-t border-black/5 p-3">
+            <div className="shrink-0 border-t border-black/5 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               <Button asChild size="sm" className="w-full rounded-full"><Link href="/demande-de-devis">Demander un devis <ArrowUpRight aria-hidden /></Link></Button>
             </div>
-          </aside>
+            </SheetContent>
+          </Sheet>
         ) : null}
         {/* Sous xl : bande compacte au-dessus des messages. */}
         {briefItems.length ? (
@@ -510,46 +586,9 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
             </Link>
           </section>
         ) : null}
-        {/* Sous xl, le panier reste accessible par l'icône de l'en-tête */}
-        {cart.count ? (
-          <aside aria-label="Votre panier" className="absolute top-6 right-0 hidden max-h-[calc(100%-3rem)] w-80 flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-[0_18px_50px_-30px_rgba(0,0,0,0.35)] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-1 motion-safe:duration-300 xl:flex">
-            <header className="flex items-center justify-between gap-2 border-b border-black/5 px-4 py-3">
-              <p className="text-ink flex items-center gap-2 text-sm font-semibold">
-                <span className="bg-ink text-brass grid size-7 place-items-center rounded-lg"><ShoppingBag className="size-3.5" aria-hidden /></span>
-                Votre panier
-              </p>
-              <span className="bg-brass/10 text-brass-deep rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums">{cart.count} article{cart.count > 1 ? "s" : ""}</span>
-            </header>
-            <ul className="min-h-0 flex-1 divide-y divide-black/5 overflow-y-auto px-4">
-              {cart.items.map((item) => (
-                <li key={item.productId} className="flex items-center gap-3 py-3">
-                  <span className="relative size-12 shrink-0 overflow-hidden rounded-xl border border-[#e9e4da] bg-[#f1eee8]">
-                    {item.imageUrl ? (
-                      <Image src={item.imageUrl} alt="" fill sizes="48px" className="object-cover" />
-                    ) : (
-                      <ImageOff className="text-sand absolute inset-0 m-auto size-4" aria-hidden />
-                    )}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-ink line-clamp-2 text-sm leading-snug" title={item.name}>{item.name}</p>
-                    <p className="text-muted-foreground mt-0.5 text-xs tabular-nums">Quantité : {item.quantity}</p>
-                  </div>
-                  <span className="text-ink shrink-0 text-sm font-medium whitespace-nowrap tabular-nums">{formatEuros(cart.itemTotalCents(item))}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="bg-linen/60 space-y-3 border-t border-black/5 p-4">
-              <p className="flex items-baseline justify-between">
-                <span className="text-muted-foreground text-xs">{cart.estimateCents !== null ? `Estimation · ${cart.days} j` : "Total par jour"}</span>
-                <span className="font-heading text-ink text-xl tabular-nums">{formatEuros(cart.estimateCents ?? cart.dailyTotalCents)}</span>
-              </p>
-              <Button asChild size="sm" variant="outline" className="w-full rounded-full bg-white"><Link href="/panier">Voir le panier <ArrowUpRight aria-hidden /></Link></Button>
-            </div>
-          </aside>
-        ) : null}
 
         <div
-          className={cn("mx-auto min-h-0 w-full max-w-12xl flex-1 overflow-y-auto overscroll-contain py-6", sideOffset)}
+          className={cn("mx-auto min-h-0 w-full max-w-12xl flex-1 overflow-y-auto overscroll-contain py-6", sideOffset, hasAside && asideOpen && "xl:max-w-[calc(100%-21.5rem)]")}
           onScroll={(event) => {
             const element = event.currentTarget;
             const bottom = element.scrollHeight - element.scrollTop - element.clientHeight < 80;
