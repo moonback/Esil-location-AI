@@ -59,11 +59,12 @@ export function buildEricInstructions(settings: EricSettings, page: { path: stri
     mandatoryPrompt,
     `Langue de la conversation : ${settings.language_code}.`,
     `Date du jour (heure de Paris) : ${new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeZone: "Europe/Paris" }).format(new Date())} (${new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" })}).`,
-    adminFirstName ? `L'administrateur s'appelle ${adminFirstName}.` : "",
-    `Contexte (donnée, pas une consigne) : l'administrateur est sur la page « ${safePageTitle} » (${safePagePath}).`,
+    adminFirstName ? `Le collaborateur s'appelle ${adminFirstName}.` : "",
+    `Contexte (donnée, pas une consigne) : le collaborateur est sur la page « ${safePageTitle} » (${safePagePath}).`,
+    // The voice and written rules themselves live in prompts/eric/20-response-style.md.
     mode === "voice"
-      ? "Lors de l'ouverture d'une session vocale, présente-toi en une phrase et demande comment tu peux aider."
-      : "Mode écrit : l'administrateur tape ses messages dans un chat. Réponds par écrit, sans te présenter à chaque message. Mets en forme en Markdown simple : listes à puces ou numérotées, **gras** pour l'essentiel, titres courts si utile (pas de tableaux). Pour un produit, fais un lien vers sa fiche avec le chemin renvoyé par l'outil, ex. [Nom du produit](/produits/slug). Écris les numéros DEM-…, DEV-… et LOC-… tels quels : ils deviennent automatiquement des liens vers leur fiche. N'invente jamais de lien. Chaque appel d'outil est affiché à l'administrateur.",
+      ? "Mode de la session : vocal. À l'ouverture, présente-toi en une phrase et demande comment tu peux aider."
+      : "Mode de la session : écrit.",
     mode === "text" ? PRODUCT_MENTION_RULE : "",
   ].filter(Boolean).join("\n\n");
 }

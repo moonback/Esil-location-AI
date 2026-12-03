@@ -8,6 +8,7 @@ const PROMPT_FILES = [
   "10-business-scope.md",
   "20-response-style.md",
   "30-tool-usage.md",
+  "35-catalogue-and-products.md",
   "40-confirmation-policy.md",
   "50-security-and-trust.md",
   "60-uncertainty-and-errors.md",

@@ -116,7 +116,7 @@ export const ERIC_TOOLS = {
   }),
   rechercher_demande: defineTool("Rechercher une demande", {
     name: "rechercher_demande",
-    description: "Recherche les demandes par nom, numéro, email ou statut.",
+    description: "Recherche les demandes par nom, numéro, email ou statut (le statut seul suffit). Renvoie pour chacune le client, la période, l'événement, le lieu, le mode de livraison, le commentaire et le matériel demandé (produits et quantités).",
     parametersJsonSchema: { type: "object", properties: { requete: { type: "string" }, statut: { type: "string", enum: ["pending", "in_review", "quoted", "accepted", "declined", "rejected", "confirmed", "cancelled"] } } },
   }),
   rechercher_devis: defineTool("Rechercher un devis", {

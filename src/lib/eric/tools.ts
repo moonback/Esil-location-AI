@@ -36,9 +36,9 @@ const argsSchemas = {
   resume_tableau_de_bord: z.object({}),
   guide_admin: z.object({ sujet: z.string().trim().max(120).optional() }),
   etat_seo: z.object({}),
-  rechercher_demande: z.object({ requete: z.string().trim().min(2).max(100).optional(), statut: z.enum(["pending","in_review","quoted","accepted","declined","rejected","confirmed","cancelled"]).optional() }),
-  rechercher_devis: z.object({ requete: z.string().trim().min(2).max(100).optional(), statut: z.enum(["draft","sent","accepted","refused","cancelled"]).optional() }),
-  rechercher_location: z.object({ requete: z.string().trim().min(2).max(100).optional(), statut: z.enum(["confirmed","preparing","delivered","returned","closed","cancelled"]).optional() }),
+  rechercher_demande: z.object({ requete: z.string().trim().max(100).optional(), statut: z.enum(["pending","in_review","quoted","accepted","declined","rejected","confirmed","cancelled"]).optional() }),
+  rechercher_devis: z.object({ requete: z.string().trim().max(100).optional(), statut: z.enum(["draft","sent","accepted","refused","cancelled"]).optional() }),
+  rechercher_location: z.object({ requete: z.string().trim().max(100).optional(), statut: z.enum(["confirmed","preparing","delivered","returned","closed","cancelled"]).optional() }),
   planning_locations: z.object({ debut: isoDate, fin: isoDate }),
   historique_stock: z.object({ slug: z.string().trim().min(1).max(160).optional() }),
   rechercher_page: z.object({ requete: z.string().trim().min(2).max(100).optional() }),
@@ -313,11 +313,16 @@ export async function runEricTool(db: Db, name: EricToolName, rawArgs: unknown, 
       return {dernierAudit:run.created_at.slice(0,10),fichesAuditees:scores.length,scoreMoyen:scores.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length):null,fichesAAmeliorer:scores.filter(s=>s<100).length,propositionsEnAttente:pending??0};
     }
     case "rechercher_demande": {
-      let q=db.from("quote_requests").select("request_number,first_name,last_name,email,start_date,end_date,status,estimated_total_cents,created_at").order("created_at",{ascending:false}).limit(8);
+      let q=db.from("quote_requests").select("id,request_number,first_name,last_name,email,start_date,end_date,status,estimated_total_cents,event_type,event_address,delivery_mode,comment,created_at").order("created_at",{ascending:false}).limit(8);
       if(args.statut)q=q.eq("status",args.statut as Database["public"]["Enums"]["quote_request_status"]);
-      if(args.requete){const s=cleanLike(args.requete);q=q.or(`request_number.ilike.%${s}%,first_name.ilike.%${s}%,last_name.ilike.%${s}%,email.ilike.%${s}%`);}
+      const s=args.requete?cleanLike(args.requete):"";
+      if(s)q=q.or(`request_number.ilike.%${s}%,first_name.ilike.%${s}%,last_name.ilike.%${s}%,email.ilike.%${s}%`);
       const {data,error}=await q;if(error)return {erreur:"Recherche des demandes impossible."};
-      return {resultats:(data??[]).map(r=>({numero:r.request_number,client:fullName(r.first_name,r.last_name),email:r.email,du:r.start_date,au:r.end_date,statut:r.status,montantEstime:euros(Number(r.estimated_total_cents))}))};
+      // Requested equipment: the request's lines, read in one query for all results.
+      const ids=(data??[]).map(r=>r.id);
+      const {data:lines}=ids.length?await db.from("quote_items").select("quote_request_id,product_name,quantity,daily_price_cents").in("quote_request_id",ids).order("created_at"):{data:[]};
+      const byRequest=Map.groupBy(lines??[],l=>l.quote_request_id);
+      return {resultats:(data??[]).map(r=>({numero:r.request_number,client:fullName(r.first_name,r.last_name),email:r.email,du:r.start_date,au:r.end_date,statut:r.status,montantEstime:euros(Number(r.estimated_total_cents)),evenement:r.event_type,lieu:r.event_address,mode:r.delivery_mode==="pickup"?"retrait":"livraison",commentaire:r.comment||null,materiel:(byRequest.get(r.id)??[]).map(l=>({produit:l.product_name,quantite:l.quantity,prixParJour:euros(l.daily_price_cents)}))}))};
     }
     case "rechercher_devis": {
       let q=db.from("quotes").select("quote_number,quote_request_id,status,start_date,end_date,total_cents,valid_until").order("created_at",{ascending:false}).limit(8);
