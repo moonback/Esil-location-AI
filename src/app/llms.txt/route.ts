@@ -9,7 +9,8 @@ export const revalidate = 3600;
 
 /** Public machine-readable site guide for AI answer engines and other assistants. */
 export async function GET() {
-  // Anonymous client: RLS exposes only public catalogue and published CMS records.\n  const db = createClient<Database>(publicEnv.supabaseUrl, publicEnv.supabaseKey, { auth: { persistSession: false } });
+  // Anonymous client: RLS exposes only public catalogue and published CMS records.
+  const db = createClient<Database>(publicEnv.supabaseUrl, publicEnv.supabaseKey, { auth: { persistSession: false } });
   const [{ data: categories, error: categoriesError }, { data: products, error: productsError }, { data: pages, error: pagesError }] = await Promise.all([
     db.from("categories").select("id, name, slug, parent_id, sort_order").eq("is_active", true),
     db.from("products").select("name, slug, short_description, category_id").eq("is_active", true).order("updated_at", { ascending: false }).limit(200),
