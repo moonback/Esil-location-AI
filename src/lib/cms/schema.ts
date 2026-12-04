@@ -234,7 +234,7 @@ export const blockSchema = z.discriminatedUnion("type", [
     ...base,
     type: z.literal("pickup"),
     ...display,
-    variant: z.enum(["split", "cards", "timeline", "ticket", "spotlight"]).default("split"),
+    variant: z.enum(["split", "cards", "timeline", "ticket", "spotlight", "mapcard", "bento", "editorial"]).default("split"),
     title: str(160),
     text: str(500),
     address: z.string().trim().min(1, "L’adresse de retrait est requise.").max(300),

@@ -1527,7 +1527,9 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
 
     case "pickup": {
       const cards = block.variant === "cards";
-      const spot = block.variant === "split" && block.show_map ? await geocodeAddress(block.address) : null;
+      const mapped = block.variant === "split" || block.variant === "mapcard" || block.variant === "bento";
+      const spot = mapped && block.show_map ? await geocodeAddress(block.address) : null;
+      const map = spot && <DeliveryMap points={[{ label: spot.city || "Notre dépôt", hub: true, ...project(spot.lon, spot.lat) }]} radius={0} zoom="auto" />;
       const directions = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(block.address.replace(/\s+/g, " ").trim())}`;
       const route = <a href={directions} target="_blank" rel="noopener noreferrer">Itinéraire <Navigation aria-hidden /><span className="sr-only"> (ouvre Google Maps dans un nouvel onglet)</span></a>;
       const heading = (Icon: typeof Clock, label: string) => (
@@ -1569,6 +1571,19 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
         </div>
       );
       const cta = block.cta_label && block.cta_href && <div className="mt-10 text-center"><Button asChild size="lg"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button></div>;
+      // Numbered steps on a gold rail that draws itself (ticket and map layouts).
+      const rail = block.items.length > 0 && (
+        <ol className="cms-stagger relative mt-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          <span className="cms-draw bg-brass/50 absolute top-5 right-[12.5%] left-[12.5%] hidden h-px lg:block" aria-hidden />
+          {block.items.map((item, i) => (
+            <li key={i} className="relative text-center">
+              <span className="border-brass bg-linen text-brass-deep relative mx-auto grid size-10 place-items-center rounded-full border font-serif text-lg" aria-hidden>{i + 1}</span>
+              <h3 className="mt-4 font-sans text-base font-semibold">{item.title}</h3>
+              {item.text && <p className="text-muted-foreground mt-1.5 text-sm leading-6">{item.text}</p>}
+            </li>
+          ))}
+        </ol>
+      );
 
       if (block.variant === "timeline") {
         // Sticky address card beside a vertical rail that draws itself as the steps scroll past.
@@ -1621,20 +1636,92 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
                   )}
                 </div>
               </div>
-              {block.items.length > 0 && (
-                <ol className="cms-stagger relative mt-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-                  <span className="cms-draw bg-brass/50 absolute top-5 right-[12.5%] left-[12.5%] hidden h-px lg:block" aria-hidden />
-                  {block.items.map((item, i) => (
-                    <li key={i} className="relative text-center">
-                      <span className="border-brass bg-linen text-brass-deep relative mx-auto grid size-10 place-items-center rounded-full border font-serif text-lg" aria-hidden>{i + 1}</span>
-                      <h3 className="mt-4 font-sans text-base font-semibold">{item.title}</h3>
-                      {item.text && <p className="text-muted-foreground mt-1.5 text-sm leading-6">{item.text}</p>}
-                    </li>
-                  ))}
-                </ol>
-              )}
+              {rail}
               {cta}
             </div>
+          </section>
+        );
+      }
+
+      if (block.variant === "mapcard") {
+        // Wide map band with the pickup details floating over it (stacked below on small screens).
+        return (
+          <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="bg-linen scroll-mt-20 py-16 sm:py-20">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6">
+              <SectionHead id={titleId} title={block.title} text={block.text} />
+              <div className="relative">
+                <div className={cn("cms-unveil relative isolate h-72 overflow-hidden rounded-3xl sm:h-96 lg:h-[34rem]", !map && "cms-cta")}>
+                  {map ?? <div className="grid h-full place-items-center" aria-hidden><span className="cms-anim__cta bg-brass text-ink grid size-16 place-items-center rounded-full"><MapPin className="size-7" /></span></div>}
+                </div>
+                <div className="surface-panel cms-reveal relative z-10 -mt-10 grid gap-8 p-6 shadow-[0_30px_80px_rgba(27,24,18,0.18)] sm:mx-6 sm:p-8 lg:absolute lg:top-8 lg:left-8 lg:mx-0 lg:mt-0 lg:w-[26rem]">{address}{hours}</div>
+              </div>
+              {rail}
+              {cta}
+            </div>
+          </section>
+        );
+      }
+
+      if (block.variant === "bento") {
+        // Mosaic: a dark address tile, hours, the map and one tile per step, tiles rising one after another.
+        return (
+          <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="bg-linen scroll-mt-20 py-16 sm:py-20">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6">
+              <SectionHead id={titleId} title={block.title} text={block.text} />
+              <div className="cms-stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="cms-cta text-paper relative isolate flex flex-col justify-between overflow-hidden rounded-3xl p-7 sm:col-span-2 lg:row-span-2 lg:p-10">
+                  <div className="cms-anim__aurora" aria-hidden><span /><span /><span /></div>
+                  <span className="bg-brass text-ink grid size-12 place-items-center rounded-2xl" aria-hidden><MapPin className="size-5" /></span>
+                  <div className="mt-10">
+                    <p className="text-brass text-xs font-semibold tracking-[0.2em] uppercase">Adresse de retrait</p>
+                    <address className="mt-3 font-serif text-2xl leading-snug whitespace-pre-line not-italic sm:text-3xl">{block.address}</address>
+                    {block.access && <p className="text-paper/65 mt-3 text-sm leading-6 whitespace-pre-line">{block.access}</p>}
+                    <Button asChild variant="light" size="sm" className="mt-6">{route}</Button>
+                  </div>
+                </div>
+                {hours && <div className="surface-panel p-6 sm:col-span-2 sm:p-7">{hours}</div>}
+                {map && <div className="surface-panel relative aspect-[16/9] overflow-hidden sm:col-span-2">{map}</div>}
+                {block.items.map((item, i) => {
+                  const Icon = ICONS[item.icon];
+                  return (
+                    <div key={i} className="surface-panel cms-lift p-6">
+                      <div className="flex items-center justify-between"><span className="text-brass-deep font-serif text-3xl">{String(i + 1).padStart(2, "0")}</span><span className="bg-ink text-brass grid size-9 place-items-center rounded-lg" aria-hidden><Icon className="size-4" /></span></div>
+                      <h3 className="mt-4 font-sans text-base font-semibold">{item.title}</h3>
+                      {item.text && <p className="text-muted-foreground mt-1.5 text-sm leading-6">{item.text}</p>}
+                    </div>
+                  );
+                })}
+              </div>
+              {cta}
+            </div>
+          </section>
+        );
+      }
+
+      if (block.variant === "editorial") {
+        // Quiet editorial sheet: title on the left, labelled rows on the right between hairlines.
+        const row = (label: string, body: ReactNode) => (
+          <div className="border-ink/10 grid gap-2 border-t py-6 sm:grid-cols-[9rem_1fr] sm:gap-8">
+            <p className="text-brass-deep pt-1 text-xs font-semibold tracking-[0.2em] uppercase">{label}</p>
+            <div>{body}</div>
+          </div>
+        );
+        return (
+          <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="scroll-mt-20 py-16 sm:py-24">
+            <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_1.6fr] lg:gap-20">
+              <div className="cms-reveal lg:sticky lg:top-24 lg:self-start">
+                <Eyebrow>Retrait au dépôt</Eyebrow>
+                <div>{block.title && <h2 id={titleId} className="text-[2rem] leading-[1.08] tracking-[-0.035em] text-balance sm:text-5xl">{block.title}</h2>}</div>
+                {block.text && <p className="text-muted-foreground mt-5 leading-7 text-pretty">{block.text}</p>}
+              </div>
+              <div className="cms-stagger border-ink/10 border-b">
+                {row("Adresse", <><address className="font-serif text-xl leading-snug whitespace-pre-line not-italic sm:text-2xl">{block.address}</address><a href={directions} target="_blank" rel="noopener noreferrer" className="text-brass-deep mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline">Itinéraire <Navigation className="size-4" aria-hidden /><span className="sr-only"> (ouvre Google Maps dans un nouvel onglet)</span></a></>)}
+                {block.access && row("Accès", <p className="text-muted-foreground leading-7 whitespace-pre-line">{block.access}</p>)}
+                {block.hours.length > 0 && row("Horaires", <dl className="grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">{block.hours.map((h, i) => <div key={i} className="flex justify-between gap-4"><dt className="font-medium">{h.days}</dt><dd className={cn("tabular-nums", /ferm/i.test(h.time) && "text-muted-foreground")}>{h.time}</dd></div>)}</dl>)}
+                {block.items.length > 0 && row("Déroulement", <ol className="space-y-4">{block.items.map((item, i) => <li key={i} className="flex gap-4"><span className="text-brass font-serif text-2xl leading-none" aria-hidden>{i + 1}</span><div><p className="font-semibold">{item.title}</p>{item.text && <p className="text-muted-foreground mt-1 text-sm leading-6">{item.text}</p>}</div></li>)}</ol>)}
+              </div>
+            </div>
+            <div className="mx-auto max-w-6xl px-4 sm:px-6">{cta}</div>
           </section>
         );
       }
@@ -1690,7 +1777,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
                 <div className={cn("cms-reveal grid items-stretch gap-5", spot && "lg:grid-cols-[1.05fr_0.95fr]")}>
                   {spot && (
                     <div className="surface-panel relative aspect-[4/3] overflow-hidden lg:aspect-auto lg:min-h-96">
-                      <DeliveryMap points={[{ label: spot.city || "Notre dépôt", hub: true, ...project(spot.lon, spot.lat) }]} radius={0} zoom="auto" />
+                      {map}
                     </div>
                   )}
                   <div className={cn("surface-panel grid gap-8 p-6 sm:p-8", !spot && hours && "sm:grid-cols-2")}>{address}{hours}</div>
