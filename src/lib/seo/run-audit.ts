@@ -184,7 +184,7 @@ export async function executeSeoAudit(
       let aiSuggestions: typeof audit.suggestions = [];
       if (freeModel && !freeModelDisabled && aiCallsThisRun < maxAiCallsPerRun) {
         try {
-          const aiResult = await generateOpenRouterSeoSuggestions(normalized, audit, settings.openrouter_model, { free: true, context: auditContext });
+          const aiResult = await generateOpenRouterSeoSuggestions(normalized, audit, settings.openrouter_model, { free: true, context: auditContext, prompt: settings.ai_prompt });
           aiSuggestions = aiResult.suggestions;
           if (aiResult.warning) aiFailures += 1;
           aiCallsThisRun += 1;
@@ -210,7 +210,7 @@ export async function executeSeoAudit(
         } else {
           let aiResult: Awaited<ReturnType<typeof generateOpenRouterSeoSuggestions>> | null = null;
           try {
-            aiResult = await generateOpenRouterSeoSuggestions(normalized, audit, settings.openrouter_model, { context: auditContext });
+            aiResult = await generateOpenRouterSeoSuggestions(normalized, audit, settings.openrouter_model, { context: auditContext, prompt: settings.ai_prompt });
           } catch (error) {
             aiFailures += 1;
             const { error: finalizeError } = await db.rpc("finalize_seo_ai_usage", {

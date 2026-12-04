@@ -311,9 +311,9 @@ isOneToOne: false
                   Update: { "clicks"?: number,"collected_at"?: string,"ctr"?: number,"date"?: string,"device"?: string,"id"?: never,"impressions"?: number,"page"?: string,"position"?: number,"query"?: string }
                   Relationships: []
                   }, "seo_settings": {
-                  Row: { "enabled": boolean,"id": number,"max_products_per_run": number,"monthly_ai_budget_eur": number,"openrouter_model": string,"updated_at": string,"updated_by": string | null }
-                  Insert: { "enabled"?: boolean,"id"?: number,"max_products_per_run"?: number,"monthly_ai_budget_eur"?: number,"openrouter_model"?: string,"updated_at"?: string,"updated_by"?: string | null }
-                  Update: { "enabled"?: boolean,"id"?: number,"max_products_per_run"?: number,"monthly_ai_budget_eur"?: number,"openrouter_model"?: string,"updated_at"?: string,"updated_by"?: string | null }
+                  Row: { "ai_prompt": string | null,"enabled": boolean,"id": number,"max_products_per_run": number,"monthly_ai_budget_eur": number,"openrouter_model": string,"updated_at": string,"updated_by": string | null }
+                  Insert: { "ai_prompt"?: string | null,"enabled"?: boolean,"id"?: number,"max_products_per_run"?: number,"monthly_ai_budget_eur"?: number,"openrouter_model"?: string,"updated_at"?: string,"updated_by"?: string | null }
+                  Update: { "ai_prompt"?: string | null,"enabled"?: boolean,"id"?: number,"max_products_per_run"?: number,"monthly_ai_budget_eur"?: number,"openrouter_model"?: string,"updated_at"?: string,"updated_by"?: string | null }
                   Relationships: []
                   },
                 "eric_settings": {

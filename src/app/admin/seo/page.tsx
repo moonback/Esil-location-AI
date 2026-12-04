@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { AlertTriangle, CheckCheck, CheckCircle2, ChevronDown, Clock3, ExternalLink, Gauge, Globe, History, Info, ListChecks, Pencil, RotateCcw, Settings2, Sparkles, Wallet } from "lucide-react";
+import { AlertTriangle, Bot, CheckCheck, CheckCircle2, ChevronDown, Clock3, ExternalLink, Gauge, Globe, History, Info, ListChecks, Pencil, RotateCcw, Settings2, Sparkles, Wallet } from "lucide-react";
 import { SeoTabs } from "@/components/admin/seo-tabs";
+import { SeoPromptForm } from "@/components/admin/seo-prompt-form";
+import { SEO_DEFAULT_PROMPT, SEO_PROMPT_GUARDRAILS, SEO_PROMPT_MAX_LENGTH } from "@/lib/seo/openrouter";
 import { applyAllSeoProposalsForProduct, applySeoProposal, rejectSeoProposal, resetSeoData } from "@/app/actions/admin-seo";
 import { ActionButton } from "@/components/admin/action-button";
 import { Button } from "@/components/ui/button";
@@ -505,6 +507,9 @@ export default async function AdminSeoPage() {
         </div>
       </Panel>
         </>) },
+        { id: "prompt", label: "Prompt IA", icon: <Bot />, content: (
+      <SeoPromptForm saved={settings?.ai_prompt ?? null} defaultPrompt={SEO_DEFAULT_PROMPT} guardrails={SEO_PROMPT_GUARDRAILS} maxLength={SEO_PROMPT_MAX_LENGTH} />
+        ) },
         { id: "historique", label: "Historique", icon: <History />, count: runs?.length ?? 0, content: (
       <Panel
         title="Historique des audits"
