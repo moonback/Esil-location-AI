@@ -188,7 +188,7 @@ process: { variant: "cards" | "timeline", title, text, items: [{ title, text, ic
 services: { variant: "cards" | "list", title, text, items: [{ title, text, icon }] (2 à 6), cta_label, cta_href }
 advantages: { variant: "cards" | "dark" | "inline", title, items: [{ title, text, icon }] (2 à 8) }
 packages: { variant: "cards" | "featured" | "rows", title, text, packages: [{ name, description, indicative_price: "" }] (2 à 4), cta_label, cta_href }
-categories: { variant: "grid" | "cards" | "carousel" | "mosaic", title, limit (3 à 8), link_label, link_href } — affiche les vraies catégories du catalogue
+categories: { variant: "grid" | "cards" | "carousel" | "mosaic" | "list" | "circles" | "accordion" | "banners" | "pills", title, limit (3 à 8), link_label, link_href } — affiche les vraies catégories du catalogue
 products: { variant: "grid" | "carousel", title, source: "featured", limit (4 à 8), link_label, link_href } — affiche les vrais produits mis en avant
 testimonials: { variant: "cards" | "quotes", title, limit (3) } — affiche les vrais avis publiés
 faq: { variant: "list" | "split", title } — affiche la vraie FAQ du site`;

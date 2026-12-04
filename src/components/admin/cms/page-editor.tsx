@@ -122,7 +122,7 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
   ],
   categories: [
     { key: "title", label: "Titre", kind: "text" },
-    { key: "variant", label: "Présentation", kind: "select", options: [["grid", "Vignettes avec images"], ["strip", "Bandeau d'icônes"], ["cards", "Cartes avec description"], ["carousel", "Carrousel horizontal"], ["mosaic", "Mosaïque (catégorie vedette)"]] },
+    { key: "variant", label: "Présentation", kind: "select", options: [["grid", "Vignettes avec images"], ["strip", "Bandeau d'icônes"], ["cards", "Cartes avec description"], ["carousel", "Carrousel horizontal"], ["mosaic", "Mosaïque (catégorie vedette)"], ["list", "Liste éditoriale numérotée"], ["circles", "Pastilles rondes"], ["accordion", "Panneaux extensibles (6 max)"], ["banners", "Bandeaux alternés image/texte"], ["pills", "Étiquettes compactes"]] },
     { key: "limit", label: "Nombre maximum", kind: "number" },
     ...link("link", "lien"),
   ],

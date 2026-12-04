@@ -426,6 +426,113 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
           </section>
         );
       }
+      const href = (c: (typeof categories)[number]) => `/catalogue?categorie=${c.slug}`;
+      if (block.variant === "list") {
+        return (
+          <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="mx-auto max-w-5xl scroll-mt-20 px-4 py-16 sm:px-6">
+            {head}
+            <ol className="cms-stagger border-border/70 border-t">
+              {categories.map((c, i) => (
+                <li key={c.id} className="border-border/70 border-b">
+                  <Link href={href(c)} className="group hover:bg-linen/70 flex items-center gap-4 px-2 py-5 transition-colors duration-200 sm:gap-6 sm:px-4">
+                    <span className="text-brass-deep w-8 shrink-0 text-sm font-semibold tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="min-w-0 flex-1 transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] [@media(hover:hover)]:group-hover:translate-x-1.5">
+                      <span className="group-hover:text-brass-deep block text-xl font-semibold tracking-[-0.01em] transition-colors sm:text-2xl">{c.name}</span>
+                      {c.description && <span className="text-muted-foreground mt-1 line-clamp-1 block text-sm">{c.description}</span>}
+                    </span>
+                    <span className="bg-linen relative hidden aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-lg sm:block">
+                      {c.image_url ? <Image src={c.image_url} alt="" fill sizes="6rem" className="object-cover transition-transform duration-500 ease-out [@media(hover:hover)]:group-hover:scale-110" /> : <CategoryIcon slug={c.slug} className="text-brass-deep absolute inset-0 m-auto size-7" />}
+                    </span>
+                    <ArrowRight className="text-brass-deep size-5 shrink-0 transition-transform duration-200 [@media(hover:hover)]:group-hover:translate-x-1" aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </section>
+        );
+      }
+      if (block.variant === "circles") {
+        return (
+          <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6">
+            {head}
+            <ul className="cms-stagger flex flex-wrap justify-center gap-x-6 gap-y-8 sm:gap-x-10">
+              {categories.map((c) => (
+                <li key={c.id} className="w-28 sm:w-36">
+                  <Link href={href(c)} className="group flex flex-col items-center gap-3 text-center transition-transform duration-150 ease-out active:scale-[0.97]">
+                    <span className="bg-linen ring-border relative block aspect-square w-full overflow-hidden rounded-full ring-1 ring-offset-4 transition-[box-shadow] duration-300 group-focus-visible:ring-2 group-focus-visible:ring-[var(--brass)] [@media(hover:hover)]:group-hover:ring-2 [@media(hover:hover)]:group-hover:ring-[var(--brass)]">
+                      {c.image_url ? <Image src={c.image_url} alt="" fill sizes="9rem" className="object-cover transition-transform duration-500 ease-out [@media(hover:hover)]:group-hover:scale-110" /> : <CategoryIcon slug={c.slug} className="text-brass-deep absolute inset-0 m-auto size-10" />}
+                    </span>
+                    <span className="group-hover:text-brass-deep text-sm font-semibold tracking-[-0.01em] transition-colors sm:text-base">{c.name}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      }
+      if (block.variant === "accordion") {
+        // Panels widen on hover/focus; capped at 6 so collapsed panels keep a readable width.
+        return (
+          <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6">
+            {head}
+            <ul className="cms-reveal flex flex-col gap-3 lg:h-[28rem] lg:flex-row">
+              {categories.slice(0, 6).map((c) => (
+                <li key={c.id} className="h-44 transition-[flex-grow] duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] sm:h-56 lg:h-auto lg:min-w-0 lg:flex-1 lg:focus-within:grow-[3] [@media(hover:hover)]:lg:hover:grow-[3]">
+                  <Link href={href(c)} className="group bg-ink relative block h-full overflow-hidden rounded-2xl">
+                    {c.image_url && <Image src={c.image_url} alt="" fill sizes="(min-width: 1024px) 40vw, 100vw" className="object-cover transition-transform duration-700 ease-out [@media(hover:hover)]:group-hover:scale-105" />}
+                    <span className="from-ink/90 via-ink/30 absolute inset-0 bg-gradient-to-t to-transparent" aria-hidden />
+                    <span className="text-paper absolute inset-x-0 bottom-0 p-4 sm:p-5">
+                      <span className="block truncate text-lg font-semibold tracking-[-0.01em] sm:text-xl">{c.name}</span>
+                      {c.description && <span className="text-paper/75 mt-1.5 line-clamp-2 block max-w-sm text-sm leading-6 transition-opacity duration-300 lg:group-focus-visible:opacity-100 [@media(hover:hover)]:lg:opacity-0 [@media(hover:hover)]:lg:group-hover:opacity-100">{c.description}</span>}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      }
+      if (block.variant === "banners") {
+        return (
+          <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6">
+            {head}
+            <ul className="space-y-10 sm:space-y-14">
+              {categories.map((c, i) => (
+                <li key={c.id} className="cms-reveal">
+                  <Link href={href(c)} className="group grid items-center gap-6 md:grid-cols-2 md:gap-12">
+                    <span className={cn("cms-unveil bg-linen relative block aspect-[16/10] overflow-hidden rounded-2xl", i % 2 === 1 && "md:order-2")}>
+                      {c.image_url ? <Image src={c.image_url} alt="" fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover transition-transform duration-700 ease-out [@media(hover:hover)]:group-hover:scale-105" /> : <CategoryIcon slug={c.slug} className="text-brass-deep absolute inset-0 m-auto size-14" />}
+                    </span>
+                    <span className="block">
+                      <span className="text-brass-deep text-sm font-semibold tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+                      <span className="group-hover:text-brass-deep mt-2 block text-2xl font-semibold tracking-[-0.02em] transition-colors sm:text-3xl">{c.name}</span>
+                      {c.description && <span className="text-muted-foreground mt-3 line-clamp-3 block leading-7">{c.description}</span>}
+                      <span className="text-brass-deep mt-5 inline-flex items-center gap-1 text-sm font-medium">Voir le matériel <ArrowRight className="size-4 transition-transform duration-200 [@media(hover:hover)]:group-hover:translate-x-1" aria-hidden /></span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      }
+      if (block.variant === "pills") {
+        return (
+          <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="mx-auto max-w-5xl scroll-mt-20 px-4 py-14 sm:px-6">
+            {head}
+            <ul className="cms-stagger flex flex-wrap justify-center gap-3">
+              {categories.map((c) => (
+                <li key={c.id}>
+                  <Link href={href(c)} className="cms-lift border-border/70 hover:text-brass-deep inline-flex items-center gap-2.5 rounded-full border bg-white py-2.5 pr-5 pl-3 text-sm font-semibold transition-colors">
+                    <span className="bg-linen grid size-8 place-items-center rounded-full"><CategoryIcon slug={c.slug} className="cms-icon text-brass-deep size-4" /></span>
+                    {c.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      }
       if (block.variant === "cards") {
         return (
           <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="bg-linen scroll-mt-20 py-16 sm:py-20">
