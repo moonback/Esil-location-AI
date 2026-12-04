@@ -527,21 +527,28 @@
 [data-effect="reveal"] .cms-anim[data-inview="true"] .cms-anim__in { animation-name: cms-anim-reveal-in; }
 
 /* Same effects on the hero (load entrance) and call-to-action (scroll reveal): only the keyframes change, timing stays. */
-[data-effect="rise"] :is(.cms-hero__content > *, .cms-reveal) { animation-name: cms-anim-in; }
-[data-effect="fade"] :is(.cms-hero__content > *, .cms-reveal) { animation-name: cms-anim-fade; }
-[data-effect="zoom"] :is(.cms-hero__content > *, .cms-reveal) { animation-name: cms-anim-zoom-in; }
-[data-effect="slide"] :is(.cms-hero__content > *, .cms-reveal) { animation-name: cms-anim-slide-in; }
-[data-effect="reveal"] :is(.cms-hero__content > *, .cms-reveal) { animation-name: cms-anim-reveal-in; }
+[data-effect="rise"] :is(.cms-hero__content > *, .cms-reveal, .cms-stagger > :not(.cms-draw)) { animation-name: cms-anim-in; }
+[data-effect="fade"] :is(.cms-hero__content > *, .cms-reveal, .cms-stagger > :not(.cms-draw)) { animation-name: cms-anim-fade; }
+[data-effect="zoom"] :is(.cms-hero__content > *, .cms-reveal, .cms-stagger > :not(.cms-draw)) { animation-name: cms-anim-zoom-in; }
+[data-effect="slide"] :is(.cms-hero__content > *, .cms-reveal, .cms-stagger > :not(.cms-draw)) { animation-name: cms-anim-slide-in; }
+[data-effect="reveal"] :is(.cms-hero__content > *, .cms-reveal, .cms-stagger > :not(.cms-draw)) { animation-name: cms-anim-reveal-in; }
+
+/* "Retrait du matériel" timeline: the rail grows downward as the steps scroll by. */
+@supports (animation-timeline: view()) {
+  .cms-rail { transform-origin: top; animation: cms-rail linear both; animation-timeline: view(); animation-range: entry 20% cover 60%; }
+}
+@keyframes cms-rail { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .cms-rail { animation: none !important; } }
 
 /* Title and text sizes picked in the admin. Unlayered, so they win over the Tailwind size utilities; clamp keeps them fluid from phone to desktop. */
 [data-title-size="s"] :is(h1, h2) { font-size: clamp(1.75rem, 1.2rem + 2.5vw, 3rem); line-height: 1.1; }
 [data-title-size="m"] :is(h1, h2) { font-size: clamp(2.1rem, 1.4rem + 3.5vw, 4.5rem); line-height: 1.08; }
 [data-title-size="l"] :is(h1, h2) { font-size: clamp(2.5rem, 1.5rem + 5vw, 6rem); line-height: 1.05; }
 [data-title-size="xl"] :is(h1, h2) { font-size: clamp(2.9rem, 1.5rem + 7vw, 8rem); line-height: 1.02; }
-/* The lead paragraph follows the title, or opens the column beside it (call-to-action "split"). */
-[data-text-size="s"] :is(:is(h1, h2) ~ p, :is(h1, h2) + div > p:first-child) { font-size: 0.9375rem; line-height: 1.7; }
-[data-text-size="m"] :is(:is(h1, h2) ~ p, :is(h1, h2) + div > p:first-child) { font-size: 1.125rem; line-height: 1.75; }
-[data-text-size="l"] :is(:is(h1, h2) ~ p, :is(h1, h2) + div > p:first-child) { font-size: clamp(1.2rem, 1rem + 0.6vw, 1.4rem); line-height: 1.65; }
+/* The lead paragraph follows the title, opens the column beside it (call-to-action "split") or follows the section header row. */
+[data-text-size="s"] :is(:is(h1, h2) ~ p, :is(h1, h2) + div > p:first-child, :has(> h2) + p) { font-size: 0.9375rem; line-height: 1.7; }
+[data-text-size="m"] :is(:is(h1, h2) ~ p, :is(h1, h2) + div > p:first-child, :has(> h2) + p) { font-size: 1.125rem; line-height: 1.75; }
+[data-text-size="l"] :is(:is(h1, h2) ~ p, :is(h1, h2) + div > p:first-child, :has(> h2) + p) { font-size: clamp(1.2rem, 1rem + 0.6vw, 1.4rem); line-height: 1.65; }
 
 /* Side and poster layouts: darken where the text sits instead of the centre. */
 .cms-anim:is([data-variant="left"], [data-variant="split"]) .cms-anim__shade {

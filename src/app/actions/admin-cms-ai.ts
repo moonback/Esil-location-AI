@@ -18,12 +18,15 @@ const inputSchema = z.object({
 });
 
 const ICONS = "check, shield, messages, truck, headset, star, calendar, sparkles";
+// Display settings shared by hero, cta and animated ("auto" keeps the presentation's own look).
+const DISPLAY = `effect: "auto" | "rise" | "fade" | "zoom" | "slide" | "reveal", title_size: "auto" | "s" | "m" | "l" | "xl", text_size: "auto" | "s" | "m" | "l"`;
+const DISPLAY_RULE = "Champs effect / title_size / text_size : choisis-les selon le ton (ouverture marquante : zoom ou reveal et grand titre ; section sobre : fade ou auto). Varie les effets d'une section à l'autre.";
 // Field shapes the model must follow, per type (images and product ids are always left empty).
 const SPEC = `
-hero: { eyebrow, title (entourez un mot clé de *astérisques* pour le doré), text (≤ 400 car.), primary_label, primary_href, secondary_label, secondary_href }
+hero: { variant: "overlay" | "centered" | "split" | "bottom" | "minimal" | "reverse" | "boxed" | "glass", ${DISPLAY}, eyebrow, title (entourez un mot clé de *astérisques* pour le doré), text (≤ 400 car.), primary_label, primary_href, secondary_label, secondary_href }
 text: { eyebrow, title, body, cta_label, cta_href }
 custom: { eyebrow, title, body, variant: "plain" | "soft" | "dark", image_side: "left" | "right", cta_label, cta_href }
-cta: { title, text, cta_label, cta_href }
+cta: { variant: "dark" | "light" | "band" | "card" | "gold" | "split" | "outline" | "minimal", ${DISPLAY}, title, text, cta_label, cta_href }
 features: { title, variant: "steps" | "icons", items: [{ title, text, icon }] (1 à 8) }
 process: { title, text, items: [{ title, text, icon }] (2 à 6 étapes) }
 services: { title, text, items: [{ title, text, icon }] (1 à 6), cta_label, cta_href }
@@ -37,6 +40,7 @@ const SYSTEM = [
   "Champ « body » : texte riche simple — ligne vide entre paragraphes, « ## » pour un sous-titre, « - » pour une liste, **gras**. 60 à 220 mots.",
   "Liens autorisés uniquement : /catalogue, /demande-de-devis, /contact, /faq, /blog, ou une ancre #nom.",
   `Icônes autorisées pour les éléments : ${ICONS}.`,
+  DISPLAY_RULE,
   "Types de blocs et champs attendus :",
   SPEC,
   'Réponds uniquement en JSON valide, sans markdown : { "blocks": [ { "type": "...", ...champs } ] }.',
@@ -178,11 +182,11 @@ export async function generateBlocksWithAi(input: unknown): Promise<ActionResult
 const PAGE_TYPES = [...AI_TYPES, "animated", "categories", "products", "testimonials", "faq"] as const;
 
 const PAGE_SPEC = `
-hero: { variant: "overlay" | "centered" | "split" | "bottom" | "minimal" | "reverse" | "boxed" | "glass", eyebrow, title (un mot clé entre *astérisques* s'affiche en doré), text (≤ 400 car.), primary_label, primary_href, secondary_label, secondary_href }
+hero: { variant: "overlay" | "centered" | "split" | "bottom" | "minimal" | "reverse" | "boxed" | "glass", ${DISPLAY}, eyebrow, title (un mot clé entre *astérisques* s'affiche en doré), text (≤ 400 car.), primary_label, primary_href, secondary_label, secondary_href }
 animated: { variant: "centered" | "left" | "bottom" | "split" | "card", effect: "rise" | "fade" | "zoom" | "slide" | "reveal", title_size: "auto" | "s" | "m" | "l" | "xl", text_size: "s" | "m" | "l", eyebrow, title (un mot clé entre *astérisques*), text (≤ 400 car.), height: "screen" | "large", words: "Mot 1\\nMot 2\\n…" (4 à 8 mots ou courtes expressions, un par ligne, défilent en bandeau), speed: "slow" | "normal" | "fast", cta_label, cta_href }
 text: { variant: "classic" | "centered" | "highlight", eyebrow, title, body, cta_label, cta_href }
 custom: { variant: "plain" | "soft" | "dark", eyebrow, title, body, cta_label, cta_href }
-cta: { variant: "dark" | "light" | "band" | "card" | "gold" | "split" | "outline" | "minimal", title, text, cta_label, cta_href }
+cta: { variant: "dark" | "light" | "band" | "card" | "gold" | "split" | "outline" | "minimal", ${DISPLAY}, title, text, cta_label, cta_href }
 features: { variant: "steps" | "icons" | "bento" | "numbered" | "split" | "glow" | "minimal", title, items: [{ title, text, icon }] (2 à 8) }
 process: { variant: "cards" | "timeline" | "bento" | "numbered" | "split" | "glow" | "minimal", title, text, items: [{ title, text, icon }] (2 à 6 étapes) }
 services: { variant: "cards" | "list" | "bento" | "numbered" | "split" | "glow" | "minimal", title, text, items: [{ title, text, icon }] (2 à 6), cta_label, cta_href }
@@ -202,6 +206,7 @@ const PAGE_SYSTEM = [
   "Champ « body » : texte riche simple — ligne vide entre paragraphes, « ## » pour un sous-titre, « - » pour une liste, **gras**. 60 à 220 mots.",
   "Liens autorisés uniquement : /catalogue, /demande-de-devis, /contact, /faq, /blog, ou une ancre #nom.",
   `Icônes autorisées pour les éléments : ${ICONS}.`,
+  DISPLAY_RULE,
   "Types de sections et champs attendus :",
   PAGE_SPEC,
   'Réponds uniquement en JSON valide, sans markdown : { "title": "titre de la page (≤ 80 car.)", "seo_title": "titre pour Google (≤ 60 car.)", "description": "description pour Google (≤ 160 car.)", "blocks": [ { "type": "...", ...champs } ] }.',

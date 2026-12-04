@@ -1527,8 +1527,9 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
 
     case "pickup": {
       const cards = block.variant === "cards";
-      const spot = !cards && block.show_map ? await geocodeAddress(block.address) : null;
+      const spot = block.variant === "split" && block.show_map ? await geocodeAddress(block.address) : null;
       const directions = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(block.address.replace(/\s+/g, " ").trim())}`;
+      const route = <a href={directions} target="_blank" rel="noopener noreferrer">Itinéraire <Navigation aria-hidden /><span className="sr-only"> (ouvre Google Maps dans un nouvel onglet)</span></a>;
       const heading = (Icon: typeof Clock, label: string) => (
         <div className="flex items-center gap-3"><span className="bg-linen text-brass-deep grid size-10 shrink-0 place-items-center rounded-xl"><Icon className="size-5" aria-hidden /></span><h3 className="text-xl">{label}</h3></div>
       );
@@ -1537,7 +1538,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
           {heading(MapPin, "Adresse de retrait")}
           <address className="mt-4 text-base leading-7 font-medium whitespace-pre-line not-italic">{block.address}</address>
           {block.access && <p className="text-muted-foreground mt-2 text-sm leading-6 whitespace-pre-line">{block.access}</p>}
-          <Button asChild variant="outline" size="sm" className="mt-5"><a href={directions} target="_blank" rel="noopener noreferrer">Itinéraire <Navigation aria-hidden /><span className="sr-only"> (ouvre Google Maps dans un nouvel onglet)</span></a></Button>
+          <Button asChild variant="outline" size="sm" className="mt-5">{route}</Button>
         </div>
       );
       const hours = block.hours.length > 0 && (
@@ -1568,6 +1569,112 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
         </div>
       );
       const cta = block.cta_label && block.cta_href && <div className="mt-10 text-center"><Button asChild size="lg"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button></div>;
+
+      if (block.variant === "timeline") {
+        // Sticky address card beside a vertical rail that draws itself as the steps scroll past.
+        return (
+          <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="bg-linen scroll-mt-20 py-16 sm:py-20">
+            <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
+              <div className="lg:sticky lg:top-24 lg:self-start">
+                <SectionHead id={titleId} title={block.title} text={block.text} />
+                <div className="surface-panel cms-reveal grid gap-8 p-6 sm:p-8">{address}{hours}</div>
+              </div>
+              {block.items.length > 0 && (
+                <ol className="relative space-y-6 pl-14">
+                  <span className="cms-rail bg-brass/50 absolute top-2 bottom-2 left-[1.2rem] w-px" aria-hidden />
+                  {block.items.map((item, i) => {
+                    const Icon = ICONS[item.icon];
+                    return (
+                      <li key={i} className="cms-reveal relative">
+                        <span className="bg-ink text-brass ring-linen absolute top-5 -left-14 grid size-10 place-items-center rounded-full ring-4" aria-hidden><Icon className="size-4" /></span>
+                        <div className="surface-panel cms-lift p-6">
+                          <span className="text-brass-deep text-xs font-semibold tracking-[0.2em]">ÉTAPE {String(i + 1).padStart(2, "0")}</span>
+                          <h3 className="mt-2 font-sans text-lg font-semibold">{item.title}</h3>
+                          {item.text && <p className="text-muted-foreground mt-1.5 text-sm leading-6">{item.text}</p>}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </div>
+            <div className="mx-auto max-w-7xl px-4 sm:px-6">{cta}</div>
+          </section>
+        );
+      }
+
+      if (block.variant === "ticket") {
+        // A pickup slip: address and hours on two halves split by a perforated line, then the steps on a drawn rail.
+        return (
+          <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="bg-linen scroll-mt-20 py-16 sm:py-20">
+            <div className="mx-auto max-w-5xl px-4 sm:px-6">
+              <SectionHead id={titleId} title={block.title} text={block.text} center />
+              <div className="cms-unveil relative overflow-hidden rounded-3xl bg-white shadow-[0_30px_80px_rgba(27,24,18,0.12)]">
+                <p className="bg-ink text-brass flex items-center justify-between px-6 py-3 text-xs font-semibold tracking-[0.2em] uppercase sm:px-10"><span>Bon de retrait</span><MapPin className="size-4" aria-hidden /></p>
+                <div className={cn("relative grid", hours && "sm:grid-cols-2")}>
+                  <div className="p-6 sm:p-10">{address}</div>
+                  {hours && (
+                    <div className="border-ink/15 relative border-t-2 border-dashed p-6 sm:border-t-0 sm:border-l-2 sm:p-10">
+                      <span className="bg-linen absolute -bottom-3 -left-3 hidden size-6 rounded-full sm:block" aria-hidden />
+                      {hours}
+                    </div>
+                  )}
+                </div>
+              </div>
+              {block.items.length > 0 && (
+                <ol className="cms-stagger relative mt-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+                  <span className="cms-draw bg-brass/50 absolute top-5 right-[12.5%] left-[12.5%] hidden h-px lg:block" aria-hidden />
+                  {block.items.map((item, i) => (
+                    <li key={i} className="relative text-center">
+                      <span className="border-brass bg-linen text-brass-deep relative mx-auto grid size-10 place-items-center rounded-full border font-serif text-lg" aria-hidden>{i + 1}</span>
+                      <h3 className="mt-4 font-sans text-base font-semibold">{item.title}</h3>
+                      {item.text && <p className="text-muted-foreground mt-1.5 text-sm leading-6">{item.text}</p>}
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {cta}
+            </div>
+          </section>
+        );
+      }
+
+      if (block.variant === "spotlight") {
+        // Dark stage: pulsing pin, the address set large, hours as pills and glowing step cards.
+        return (
+          <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="cms-cta text-paper relative isolate scroll-mt-20 overflow-hidden py-20 sm:py-28">
+            <div className="cms-anim__aurora" aria-hidden><span /><span /><span /></div>
+            <div className="cms-reveal mx-auto max-w-5xl px-4 text-center sm:px-6">
+              <span className="cms-anim__cta bg-brass text-ink mx-auto mb-8 grid size-14 place-items-center rounded-full" aria-hidden><MapPin className="size-6" /></span>
+              <div>
+                {block.title && <h2 id={titleId} className="text-[1.8rem] tracking-[-0.03em] text-balance sm:text-5xl">{block.title}</h2>}
+                {block.text && <p className="text-paper/70 mx-auto mt-4 max-w-2xl leading-7 text-pretty">{block.text}</p>}
+              </div>
+              <address className="mt-10 font-serif text-2xl leading-snug whitespace-pre-line not-italic sm:text-4xl">{block.address}</address>
+              {block.access && <p className="text-paper/60 mx-auto mt-3 max-w-xl text-sm leading-6 whitespace-pre-line">{block.access}</p>}
+              <Button asChild variant="light" size="sm" className="mt-6">{route}</Button>
+              {block.hours.length > 0 && (
+                <dl className="mt-10 flex flex-wrap justify-center gap-3 text-sm">
+                  {block.hours.map((h, i) => <div key={i} className="flex gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2"><dt className="font-medium">{h.days}</dt><dd className={cn("tabular-nums", /ferm/i.test(h.time) ? "text-paper/50" : "text-brass")}>{h.time}</dd></div>)}
+                </dl>
+              )}
+            </div>
+            {block.items.length > 0 && (
+              <ol className="cms-stagger mx-auto mt-14 grid max-w-7xl gap-4 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+                {block.items.map((item, i) => (
+                  <li key={i} className="cms-lift rounded-2xl border border-white/10 bg-white/[0.04] p-6 text-left">
+                    <span className="text-brass font-serif text-3xl" aria-hidden>{String(i + 1).padStart(2, "0")}</span>
+                    <h3 className="mt-3 font-sans text-base font-semibold">{item.title}</h3>
+                    {item.text && <p className="text-paper/65 mt-1.5 text-sm leading-6">{item.text}</p>}
+                  </li>
+                ))}
+              </ol>
+            )}
+            {cta}
+          </section>
+        );
+      }
+
       return (
         <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className="bg-linen scroll-mt-20 py-16 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
