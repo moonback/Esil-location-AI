@@ -57,17 +57,23 @@ export function ProductCard({ product, priority = false }: { product: CatalogPro
           {product.stock_quantity > 0 ? "Stock disponible — confirmation au devis" : "Disponibilité à confirmer"}
         </p>
         <div className="mt-auto flex flex-wrap gap-2 border-t border-[#eee9df] pt-4">
-          <QuickAdd
-            product={{
-              productId: product.id,
-              slug: product.slug,
-              name: product.name,
-              imageUrl: image?.url ?? null,
-              dailyPriceCents: product.daily_price_cents,
-              stock: product.stock_quantity,
-              degressive: product.degressive_pricing ?? true,
-            }}
-          />
+          {product.daily_price_cents > 0 ? (
+            <QuickAdd
+              product={{
+                productId: product.id,
+                slug: product.slug,
+                name: product.name,
+                imageUrl: image?.url ?? null,
+                dailyPriceCents: product.daily_price_cents,
+                stock: product.stock_quantity,
+                degressive: product.degressive_pricing ?? true,
+              }}
+            />
+          ) : (
+            <Button asChild size="sm" className="flex-1 rounded-full text-xs">
+              <Link href={`${href}#product-cta`}>Demander un devis</Link>
+            </Button>
+          )}
           <Button asChild variant="outline" size="sm" className="rounded-full border-[#ded7ca] px-4 text-xs hover:border-[#bda36d] hover:bg-[#f7f3e9]">
             <Link href={href}>Découvrir</Link>
           </Button>
