@@ -1,8 +1,8 @@
 {
   "meta": {
     "baseUrl": "http://localhost:3000",
-    "generatedAt": "2026-12-03T15:54:35.306Z",
-    "totalDurationMs": 70761,
+    "generatedAt": "2026-12-04T06:20:34.134Z",
+    "totalDurationMs": 84302,
     "authenticated": true
   },
   "results": [
@@ -18,15 +18,10 @@
       "hasOverflow": false,
       "scrollWidth": 1440,
       "innerWidth": 1440,
-      "scrollHeight": 6382,
-      "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-      ],
+      "scrollHeight": 6349,
+      "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 10676,
+      "durationMs": 10051,
       "ok": true,
       "captureFailed": false
     },
@@ -42,15 +37,10 @@
       "hasOverflow": false,
       "scrollWidth": 1440,
       "innerWidth": 1440,
-      "scrollHeight": 3140,
-      "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-      ],
+      "scrollHeight": 3108,
+      "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 9315,
+      "durationMs": 10700,
       "ok": true,
       "captureFailed": false
     },
@@ -66,15 +56,10 @@
       "hasOverflow": false,
       "scrollWidth": 1440,
       "innerWidth": 1440,
-      "scrollHeight": 2037,
-      "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-      ],
+      "scrollHeight": 2005,
+      "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 8714,
+      "durationMs": 8455,
       "ok": true,
       "captureFailed": false
     },
@@ -90,15 +75,10 @@
       "hasOverflow": false,
       "scrollWidth": 1440,
       "innerWidth": 1440,
-      "scrollHeight": 1114,
-      "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-      ],
+      "scrollHeight": 1082,
+      "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 8145,
+      "durationMs": 8451,
       "ok": true,
       "captureFailed": false
     },
@@ -114,15 +94,10 @@
       "hasOverflow": false,
       "scrollWidth": 1440,
       "innerWidth": 1440,
-      "scrollHeight": 1499,
-      "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-      ],
+      "scrollHeight": 1466,
+      "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 5406,
+      "durationMs": 8063,
       "ok": true,
       "captureFailed": false
     },
@@ -138,14 +113,12 @@
       "hasOverflow": false,
       "scrollWidth": 1440,
       "innerWidth": 1440,
-      "scrollHeight": 1490,
+      "scrollHeight": 1458,
       "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 404 (Not Found)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+        "Failed to load resource: the server responded with a status of 404 (Not Found)"
       ],
       "pageErrors": [],
-      "durationMs": 4338,
+      "durationMs": 8453,
       "ok": false,
       "captureFailed": false
     },
@@ -161,15 +134,10 @@
       "hasOverflow": false,
       "scrollWidth": 1440,
       "innerWidth": 1440,
-      "scrollHeight": 1058,
-      "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-      ],
+      "scrollHeight": 1026,
+      "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 4594,
+      "durationMs": 6912,
       "ok": true,
       "captureFailed": false
     },
@@ -185,15 +153,10 @@
       "hasOverflow": false,
       "scrollWidth": 1440,
       "innerWidth": 1440,
-      "scrollHeight": 1522,
-      "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-      ],
+      "scrollHeight": 1489,
+      "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 4009,
+      "durationMs": 6896,
       "ok": true,
       "captureFailed": false
     },
@@ -209,15 +172,10 @@
       "hasOverflow": false,
       "scrollWidth": 1440,
       "innerWidth": 1440,
-      "scrollHeight": 1179,
-      "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-      ],
+      "scrollHeight": 1147,
+      "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 3885,
+      "durationMs": 6728,
       "ok": true,
       "captureFailed": false
     },
@@ -233,15 +191,10 @@
       "hasOverflow": false,
       "scrollWidth": 1440,
       "innerWidth": 1440,
-      "scrollHeight": 1052,
-      "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-      ],
+      "scrollHeight": 1020,
+      "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 3901,
+      "durationMs": 5507,
       "ok": true,
       "captureFailed": false
     },
@@ -257,10 +210,10 @@
       "hasOverflow": false,
       "scrollWidth": 1440,
       "innerWidth": 1440,
-      "scrollHeight": 1211,
+      "scrollHeight": 1179,
       "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 7113,
+      "durationMs": 6259,
       "ok": true,
       "captureFailed": false
     },
@@ -276,15 +229,10 @@
       "hasOverflow": false,
       "scrollWidth": 1440,
       "innerWidth": 1440,
-      "scrollHeight": 2497,
-      "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-      ],
+      "scrollHeight": 2465,
+      "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 3647,
+      "durationMs": 6097,
       "ok": true,
       "captureFailed": false
     },
@@ -300,10 +248,10 @@
       "hasOverflow": false,
       "scrollWidth": 1440,
       "innerWidth": 1440,
-      "scrollHeight": 2181,
+      "scrollHeight": 2149,
       "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 3750,
+      "durationMs": 4383,
       "ok": true,
       "captureFailed": false
     },
@@ -322,7 +270,7 @@
       "scrollHeight": 900,
       "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 3850,
+      "durationMs": 3614,
       "ok": true,
       "captureFailed": false
     },
@@ -341,7 +289,7 @@
       "scrollHeight": 900,
       "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 2950,
+      "durationMs": 3823,
       "ok": true,
       "captureFailed": false
     },
@@ -358,14 +306,9 @@
       "scrollWidth": 1440,
       "innerWidth": 1440,
       "scrollHeight": 900,
-      "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-      ],
+      "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 4027,
+      "durationMs": 3578,
       "ok": true,
       "captureFailed": false
     },
@@ -382,14 +325,9 @@
       "scrollWidth": 1440,
       "innerWidth": 1440,
       "scrollHeight": 900,
-      "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-      ],
+      "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 4158,
+      "durationMs": 5264,
       "ok": true,
       "captureFailed": false
     },
@@ -405,15 +343,10 @@
       "hasOverflow": false,
       "scrollWidth": 1440,
       "innerWidth": 1440,
-      "scrollHeight": 1141,
-      "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-      ],
+      "scrollHeight": 1164,
+      "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 4382,
+      "durationMs": 6179,
       "ok": true,
       "captureFailed": false
     },
@@ -429,15 +362,10 @@
       "hasOverflow": false,
       "scrollWidth": 1440,
       "innerWidth": 1440,
-      "scrollHeight": 1011,
-      "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-      ],
+      "scrollHeight": 978,
+      "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 5180,
+      "durationMs": 5616,
       "ok": true,
       "captureFailed": false
     },
@@ -453,15 +381,10 @@
       "hasOverflow": false,
       "scrollWidth": 1440,
       "innerWidth": 1440,
-      "scrollHeight": 1011,
-      "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-      ],
+      "scrollHeight": 978,
+      "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 5968,
+      "durationMs": 5323,
       "ok": true,
       "captureFailed": false
     },
@@ -477,15 +400,10 @@
       "hasOverflow": false,
       "scrollWidth": 1440,
       "innerWidth": 1440,
-      "scrollHeight": 1031,
-      "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-        "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-      ],
+      "scrollHeight": 999,
+      "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 5673,
+      "durationMs": 4688,
       "ok": true,
       "captureFailed": false
     },
@@ -501,10 +419,10 @@
       "hasOverflow": false,
       "scrollWidth": 1440,
       "innerWidth": 1440,
-      "scrollHeight": 1228,
+      "scrollHeight": 1274,
       "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 4132,
+      "durationMs": 4680,
       "ok": true,
       "captureFailed": false
     },
@@ -523,7 +441,7 @@
       "scrollHeight": 1261,
       "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 3934,
+      "durationMs": 4672,
       "ok": true,
       "captureFailed": false
     },
@@ -542,7 +460,7 @@
       "scrollHeight": 901,
       "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 3809,
+      "durationMs": 4333,
       "ok": true,
       "captureFailed": false
     },
@@ -561,7 +479,7 @@
       "scrollHeight": 901,
       "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 7871,
+      "durationMs": 3184,
       "ok": true,
       "captureFailed": false
     },
@@ -579,10 +497,10 @@
       "innerWidth": 1440,
       "scrollHeight": 6040,
       "consoleErrors": [
-        "A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:\n\n- A server/client branch `if (typeof window !== 'undefined')`.\n- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.\n- Date formatting in a user's locale which doesn't match the server.\n- External changing data without sending a snapshot of it along with the HTML.\n- Invalid HTML tag nesting.\n\nIt can also happen if the client has a browser extension installed which messes with the HTML before React loaded.\n\n%s%s https://react.dev/link/hydration-mismatch \n\n  ...\n    <SegmentViewNode type=\"page\" pagePath=\"admin/cate...\">\n      <SegmentTrieNode>\n      <AdminCategoriesPage>\n        <div>\n        <Panel>\n          <section className=\"rounded-2x...\">\n            <BulkSelectionProvider>\n              <DataTable>\n                <div className=\"overflow-x...\">\n                  <table className=\"w-full tex...\">\n                    <thead>\n                    <tbody className={\"[&_td]:p...\"}>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                        <td>\n                        <td>\n                        <td>\n                          <div className=\"relative h...\">\n                            <img\n                              alt=\"\"\n                              fetchPriority={undefined}\n+                             loading=\"lazy\"\n-                             loading=\"eager\"\n                              width={undefined}\n                              height={undefined}\n                              decoding=\"async\"\n                              data-nimg=\"fill\"\n                              className=\"object-cover\"\n                              style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                              sizes=\"56px\"\n                              srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...\"}\n                              src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...\"}\n                              ref={function}\n                              onLoad={function onLoad}\n                              onError={function onError}\n                            >\n                        ...\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                        <td>\n                        <td>\n                        <td>\n                          <div className=\"relative h...\">\n                            <img\n                              alt=\"\"\n                              fetchPriority={undefined}\n+                             loading=\"lazy\"\n-                             loading=\"eager\"\n                              width={undefined}\n                              height={undefined}\n                              decoding=\"async\"\n                              data-nimg=\"fill\"\n                              className=\"object-cover\"\n                              style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                              sizes=\"56px\"\n                              srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...\"}\n                              src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...\"}\n                              ref={function}\n                              onLoad={function onLoad}\n                              onError={function onError}\n                            >\n                        ...\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                        <td>\n                        <td>\n                        <td>\n                          <div className=\"relative h...\">\n                            <img\n                              alt=\"\"\n                              fetchPriority={undefined}\n+                             loading=\"lazy\"\n-                             loading=\"eager\"\n                              width={undefined}\n                              height={undefined}\n                              decoding=\"async\"\n                              data-nimg=\"fill\"\n                              className=\"object-cover\"\n                              style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                              sizes=\"56px\"\n                              srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...\"}\n                              src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...\"}\n                              ref={function}\n                              onLoad={function onLoad}\n                              onError={function onError}\n                            >\n                        ...\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                      <tr>\n                        <td>\n                        <td>\n                        <td>\n                          <div className=\"relative h...\">\n                            <img\n                              alt=\"\"\n                              fetchPriority={undefined}\n+                             loading=\"lazy\"\n-                             loading=\"eager\"\n                              width={undefined}\n                              height={undefined}\n                              decoding=\"async\"\n                              data-nimg=\"fill\"\n                              className=\"object-cover\"\n                              style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                              sizes=\"56px\"\n                              srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...\"}\n                              src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...\"}\n                              ref={function}\n                              onLoad={function onLoad}\n                              onError={function onError}\n                            >\n                        ...\n                      <tr>\n                        <td>\n                        <td>\n                        <td>\n                          <div className=\"relative h...\">\n                            <img\n                              alt=\"\"\n                              fetchPriority={undefined}\n+                             loading=\"lazy\"\n-                             loading=\"eager\"\n                              width={undefined}\n                              height={undefined}\n                              decoding=\"async\"\n                              data-nimg=\"fill\"\n                              className=\"object-cover\"\n                              style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                              sizes=\"56px\"\n                              srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...\"}\n                              src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...\"}\n                              ref={function}\n                              onLoad={function onLoad}\n                              onError={function onError}\n                            >\n                        ...\n                      ...\n              ...\n    ...\n"
+        "A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:\n\n- A server/client branch `if (typeof window !== 'undefined')`.\n- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.\n- Date formatting in a user's locale which doesn't match the server.\n- External changing data without sending a snapshot of it along with the HTML.\n- Invalid HTML tag nesting.\n\nIt can also happen if the client has a browser extension installed which messes with the HTML before React loaded.\n\n%s%s https://react.dev/link/hydration-mismatch \n\n  ...\n    <InnerLayoutRouter url=\"/admin/cat...\" tree={[...]} params={{}} renderTree={{...}} segmentPath={[...]} ...>\n      <SegmentViewNode type=\"page\" pagePath=\"admin/cate...\">\n        <SegmentTrieNode>\n        <AdminCategoriesPage>\n          <div>\n          <Panel>\n            <section className=\"rounded-2x...\">\n              <BulkSelectionProvider>\n                <DataTable>\n                  <div className=\"overflow-x...\">\n                    <table className=\"w-full tex...\">\n                      <thead>\n                      <tbody className={\"[&_td]:p...\"}>\n                        <tr>\n                          <td>\n                          <td>\n                          <td>\n                            <div className=\"relative h...\">\n                              <img\n                                alt=\"\"\n                                fetchPriority={undefined}\n+                               loading=\"lazy\"\n-                               loading=\"eager\"\n                                width={undefined}\n                                height={undefined}\n                                decoding=\"async\"\n                                data-nimg=\"fill\"\n                                className=\"object-cover\"\n                                style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                                sizes=\"56px\"\n                                srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2F...\"}\n                                src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%...\"}\n                                ref={function}\n                                onLoad={function onLoad}\n                                onError={function onError}\n                              >\n                          ...\n                        <tr>\n                        <tr>\n                        <tr>\n                        <tr>\n                        <tr>\n                        <tr>\n                        <tr>\n                        <tr>\n                        <tr>\n                        <tr>\n                        <tr>\n                          <td>\n                          <td>\n                          <td>\n                            <div className=\"relative h...\">\n                              <img\n                                alt=\"\"\n                                fetchPriority={undefined}\n+                               loading=\"lazy\"\n-                               loading=\"eager\"\n                                width={undefined}\n                                height={undefined}\n                                decoding=\"async\"\n                                data-nimg=\"fill\"\n                                className=\"object-cover\"\n                                style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                                sizes=\"56px\"\n                                srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2F...\"}\n                                src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%...\"}\n                                ref={function}\n                                onLoad={function onLoad}\n                                onError={function onError}\n                              >\n                          ...\n                        <tr>\n                        <tr>\n                        <tr>\n                        <tr>\n                        <tr>\n                        <tr>\n                        <tr>\n                        <tr>\n                        <tr>\n                        <tr>\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"d845c7f6-2...\" label=\"Stroboscop...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Stroboscope led\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"c6e62d3f-b...\" label=\"Piste de d...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Piste de dance lumineuse\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"beea4361-1...\" label=\"Projecteur uv\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Projecteur uv\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"65538134-6...\" label=\"Console dmx\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Console dmx\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"2f4c0457-b...\" label=\"Boule a fa...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Boule a facette\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"2b035120-1...\" label=\"Decoupe et...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Decoupe et poursuite\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"f11699fc-c...\" label=\"Technique\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Technique\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          <td>\n                          <td>\n                            <div className=\"relative h...\">\n                              <img\n                                alt=\"\"\n                                fetchPriority={undefined}\n+                               loading=\"lazy\"\n-                               loading=\"eager\"\n                                width={undefined}\n                                height={undefined}\n                                decoding=\"async\"\n                                data-nimg=\"fill\"\n                                className=\"object-cover\"\n                                style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                                sizes=\"56px\"\n                                srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2F...\"}\n                                src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%...\"}\n                                ref={function}\n                                onLoad={function onLoad}\n                                onError={function onError}\n                              >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"571a3355-1...\" label=\"Video\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Video\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"7bbd46bd-3...\" label=\"Videoproje...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Videoprojecteur\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"48662738-e...\" label=\"Mur de led\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Mur de led\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"6a13ae59-6...\" label=\"Ecrans de ...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Ecrans de projection\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"9f894785-5...\" label=\"Ecrans plats\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Ecrans plats\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"24eea2b5-2...\" label=\"Distribution\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Distribution\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"5d0d2c5f-a...\" label=\"Cables\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Cables\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"dbc4601f-7...\" label=\"Armoire de...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Armoire de distribution\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"dee08bf5-f...\" label=\"Structure\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Structure\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"232ccfd6-5...\" label=\"Accessoire...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Accessoires structure\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"caf2a4bc-4...\" label=\"Embase\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Embase\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"07d22c77-3...\" label=\"Structure alu\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Structure alu\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"4470000c-9...\" label=\"Scene\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Scene\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"d2cbb4dd-9...\" label=\"Scene inte...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Scene interieure exterieure\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"6ab89c4a-7...\" label=\"Jeux\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Jeux\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          <td>\n                          <td>\n                            <div className=\"relative h...\">\n                              <img\n                                alt=\"\"\n                                fetchPriority={undefined}\n+                               loading=\"lazy\"\n-                               loading=\"eager\"\n                                width={undefined}\n                                height={undefined}\n                                decoding=\"async\"\n                                data-nimg=\"fill\"\n                                className=\"object-cover\"\n                                style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                                sizes=\"56px\"\n                                srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2F...\"}\n                                src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%...\"}\n                                ref={function}\n                                onLoad={function onLoad}\n                                onError={function onError}\n                              >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"3828a126-6...\" label=\"Coupe du m...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Coupe du monde football\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"048b40f4-0...\" label=\"Diffusion ...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Diffusion match football\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"6bf26aec-b...\" label=\"Animation ...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Animation football\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"d753193e-8...\" label=\"Jeux d ext...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Jeux d exterieur\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"b7d71af8-a...\" label=\"Petanque\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Petanque\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"745b33e1-2...\" label=\"Table ping...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Table ping pong\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"7ba8c6c5-f...\" label=\"Jeux forains\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Jeux forains\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"3883fb4b-f...\" label=\"Machine a ...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Machine a coup de pied\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"0a2a49ab-9...\" label=\"Machine a ...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Machine a pince\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"5161a780-1...\" label=\"Mailloche ...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Mailloche forraine\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"477176e5-3...\" label=\"Coup de poing\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Coup de poing\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"c536a4cb-4...\" label=\"Simulateurs\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Simulateurs\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"a5657e28-8...\" label=\"Simulateur...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Simulateur de tir\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"b90eb890-3...\" label=\"Simulateur...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Simulateur voiture\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"bddcd193-2...\" label=\"Danse quiz\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Danse quiz\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"d01fdf19-a...\" label=\"Quizz\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Quizz\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"2c5dbfe8-b...\" label=\"Dance revo...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Dance revolution\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"a612bdf0-a...\" label=\"Jeux d arc...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Jeux d arcades\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"567cfe35-4...\" label=\"Catch the ...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Catch the light\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"f5429a41-d...\" label=\"Borne d ar...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Borne d arcade\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"d3dc79f7-6...\" label=\"Flippers\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Flippers\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"0004cd03-9...\" label=\"Bartop\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Bartop\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"67a2e6ef-c...\" label=\"Jeux sportifs\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Jeux sportifs\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"ff6611fe-b...\" label=\"Panier de ...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Panier de basket\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"85397ba1-5...\" label=\"Jeu de fle...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Jeu de flechettes\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"9db1bba1-4...\" label=\"Jeux enfants\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Jeux enfants\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"cb57d341-4...\" label=\"Arcades en...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Arcades enfants\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"a38e7a45-2...\" label=\"Bornes photos\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Bornes photos\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"cb7bfa28-5...\" label=\"Photobooth\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Photobooth\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"b5b1bf07-8...\" label=\"Structures...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Structures gonflables\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"91b42c06-b...\" label=\"Autres jeu...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Autres jeux gonflables\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"6a0f59eb-3...\" label=\"Chateaux g...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Chateaux gonflables\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"e235be1b-7...\" label=\"Décoration\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Décoration\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          <td>\n                          <td>\n                            <div className=\"relative h...\">\n                              <img\n                                alt=\"\"\n                                fetchPriority={undefined}\n+                               loading=\"lazy\"\n-                               loading=\"eager\"\n                                width={undefined}\n                                height={undefined}\n                                decoding=\"async\"\n                                data-nimg=\"fill\"\n                                className=\"object-cover\"\n                                style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                                sizes=\"56px\"\n                                srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2F...\"}\n                                src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%...\"}\n                                ref={function}\n                                onLoad={function onLoad}\n                                onError={function onError}\n                              >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"a32b1c86-5...\" label=\"Nos packs\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Nos packs\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          <td>\n                          <td>\n                            <div className=\"relative h...\">\n                              <img\n                                alt=\"\"\n                                fetchPriority={undefined}\n+                               loading=\"lazy\"\n-                               loading=\"eager\"\n                                width={undefined}\n                                height={undefined}\n                                decoding=\"async\"\n                                data-nimg=\"fill\"\n                                className=\"object-cover\"\n                                style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                                sizes=\"56px\"\n                                srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2F...\"}\n                                src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%...\"}\n                                ref={function}\n                                onLoad={function onLoad}\n                                onError={function onError}\n                              >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"c2652a47-8...\" label=\"Packs sono...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Packs sonorisation et eclairage\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"b01aeb8c-4...\" label=\"Packs sono...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Packs sonorisation\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"113cdc72-a...\" label=\"Packs ecla...\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Packs eclairage\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                        <tr>\n                          <td>\n                            <RowCheckbox id=\"55a7ecfa-c...\" label=\"Packs karaoke\">\n                              <label className=\"-m-2 inlin...\">\n                                <input\n                                  type=\"checkbox\"\n                                  className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                  aria-label=\"Sélectionner Packs karaoke\"\n                                  checked={false}\n                                  onChange={function onChange}\n-                                 style={{caret-color:\"transparent\"}}\n                                >\n                          ...\n                ...\n      ...\n"
       ],
       "pageErrors": [],
-      "durationMs": 9974,
+      "durationMs": 12131,
       "ok": true,
       "captureFailed": false
     },
@@ -601,7 +519,7 @@
       "scrollHeight": 901,
       "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 7687,
+      "durationMs": 9912,
       "ok": true,
       "captureFailed": false
     },
@@ -620,7 +538,7 @@
       "scrollHeight": 901,
       "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 9462,
+      "durationMs": 9573,
       "ok": true,
       "captureFailed": false
     },
@@ -639,7 +557,7 @@
       "scrollHeight": 901,
       "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 5134,
+      "durationMs": 12641,
       "ok": true,
       "captureFailed": false
     },
@@ -658,7 +576,7 @@
       "scrollHeight": 901,
       "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 4687,
+      "durationMs": 5978,
       "ok": true,
       "captureFailed": false
     },
@@ -677,7 +595,7 @@
       "scrollHeight": 901,
       "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 2963,
+      "durationMs": 6316,
       "ok": true,
       "captureFailed": false
     },
@@ -696,7 +614,7 @@
       "scrollHeight": 901,
       "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 5080,
+      "durationMs": 4373,
       "ok": true,
       "captureFailed": false
     },
@@ -715,7 +633,7 @@
       "scrollHeight": 1810,
       "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 5400,
+      "durationMs": 6518,
       "ok": true,
       "captureFailed": false
     },
@@ -734,7 +652,7 @@
       "scrollHeight": 901,
       "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 4919,
+      "durationMs": 6204,
       "ok": true,
       "captureFailed": false
     },
@@ -753,7 +671,7 @@
       "scrollHeight": 6830,
       "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 5932,
+      "durationMs": 7308,
       "ok": true,
       "captureFailed": false
     },
@@ -772,7 +690,7 @@
       "scrollHeight": 901,
       "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 6056,
+      "durationMs": 5457,
       "ok": true,
       "captureFailed": false
     },
@@ -788,10 +706,10 @@
       "hasOverflow": false,
       "scrollWidth": 1440,
       "innerWidth": 1440,
-      "scrollHeight": 4645,
+      "scrollHeight": 2623,
       "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 5709,
+      "durationMs": 11756,
       "ok": true,
       "captureFailed": false
     },
@@ -808,9 +726,11 @@
       "scrollWidth": 1440,
       "innerWidth": 1440,
       "scrollHeight": 2018,
-      "consoleErrors": [],
+      "consoleErrors": [
+        "A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:\n\n- A server/client branch `if (typeof window !== 'undefined')`.\n- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.\n- Date formatting in a user's locale which doesn't match the server.\n- External changing data without sending a snapshot of it along with the HTML.\n- Invalid HTML tag nesting.\n\nIt can also happen if the client has a browser extension installed which messes with the HTML before React loaded.\n\n%s%s https://react.dev/link/hydration-mismatch \n\n  ...\n    <SegmentViewNode type=\"page\" pagePath=\"admin/prod...\">\n      <SegmentTrieNode>\n      <AdminProductsPage>\n        <div>\n        <Panel>\n          <section className=\"rounded-2x...\">\n            <form>\n            <BulkSelectionProvider>\n              <DataTable>\n                <div className=\"overflow-x...\">\n                  <table className=\"w-full tex...\">\n                    <thead>\n                    <tbody className={\"[&_td]:p...\"}>\n                      <tr>\n                        <td>\n                        <td>\n                          <div className=\"relative s...\">\n                            <img\n                              alt=\"\"\n                              fetchPriority={undefined}\n+                             loading=\"lazy\"\n-                             loading=\"eager\"\n                              width={undefined}\n                              height={undefined}\n                              decoding=\"async\"\n                              data-nimg=\"fill\"\n                              className=\"object-cover\"\n                              style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                              sizes=\"48px\"\n                              srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...\"}\n                              src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...\"}\n                              ref={function}\n                              onLoad={function onLoad}\n                              onError={function onError}\n                            >\n                        ...\n                      <tr>\n                        <td>\n                        <td>\n                          <div className=\"relative s...\">\n                            <img\n                              alt=\"\"\n                              fetchPriority={undefined}\n+                             loading=\"lazy\"\n-                             loading=\"eager\"\n                              width={undefined}\n                              height={undefined}\n                              decoding=\"async\"\n                              data-nimg=\"fill\"\n                              className=\"object-cover\"\n                              style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                              sizes=\"48px\"\n                              srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...\"}\n                              src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...\"}\n                              ref={function}\n                              onLoad={function onLoad}\n                              onError={function onError}\n                            >\n                        ...\n                      <tr>\n                        <td>\n                        <td>\n                          <div className=\"relative s...\">\n                            <img\n                              alt=\"\"\n                              fetchPriority={undefined}\n+                             loading=\"lazy\"\n-                             loading=\"eager\"\n                              width={undefined}\n                              height={undefined}\n                              decoding=\"async\"\n                              data-nimg=\"fill\"\n                              className=\"object-cover\"\n                              style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                              sizes=\"48px\"\n                              srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...\"}\n                              src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...\"}\n                              ref={function}\n                              onLoad={function onLoad}\n                              onError={function onError}\n                            >\n                        ...\n                      <tr>\n                        <td>\n                        <td>\n                          <div className=\"relative s...\">\n                            <img\n                              alt=\"\"\n                              fetchPriority={undefined}\n+                             loading=\"lazy\"\n-                             loading=\"eager\"\n                              width={undefined}\n                              height={undefined}\n                              decoding=\"async\"\n                              data-nimg=\"fill\"\n                              className=\"object-cover\"\n                              style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                              sizes=\"48px\"\n                              srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...\"}\n                              src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...\"}\n                              ref={function}\n                              onLoad={function onLoad}\n                              onError={function onError}\n                            >\n                        ...\n                      <tr>\n                        <td>\n                        <td>\n                          <div className=\"relative s...\">\n                            <img\n                              alt=\"\"\n                              fetchPriority={undefined}\n+                             loading=\"lazy\"\n-                             loading=\"eager\"\n                              width={undefined}\n                              height={undefined}\n                              decoding=\"async\"\n                              data-nimg=\"fill\"\n                              className=\"object-cover\"\n                              style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                              sizes=\"48px\"\n                              srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...\"}\n                              src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...\"}\n                              ref={function}\n                              onLoad={function onLoad}\n                              onError={function onError}\n                            >\n                        ...\n                      <tr>\n                        <td>\n                        <td>\n                          <div className=\"relative s...\">\n                            <img\n                              alt=\"\"\n                              fetchPriority={undefined}\n+                             loading=\"lazy\"\n-                             loading=\"eager\"\n                              width={undefined}\n                              height={undefined}\n                              decoding=\"async\"\n                              data-nimg=\"fill\"\n                              className=\"object-cover\"\n                              style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                              sizes=\"48px\"\n                              srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...\"}\n                              src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...\"}\n                              ref={function}\n                              onLoad={function onLoad}\n                              onError={function onError}\n                            >\n                        ...\n                      <tr>\n                        <td>\n                        <td>\n                          <div className=\"relative s...\">\n                            <img\n                              alt=\"\"\n                              fetchPriority={undefined}\n+                             loading=\"lazy\"\n-                             loading=\"eager\"\n                              width={undefined}\n                              height={undefined}\n                              decoding=\"async\"\n                              data-nimg=\"fill\"\n                              className=\"object-cover\"\n                              style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                              sizes=\"48px\"\n                              srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...\"}\n                              src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...\"}\n                              ref={function}\n                              onLoad={function onLoad}\n                              onError={function onError}\n                            >\n                        ...\n                      <tr>\n                        <td>\n                        <td>\n                          <div className=\"relative s...\">\n                            <img\n                              alt=\"\"\n                              fetchPriority={undefined}\n+                             loading=\"lazy\"\n-                             loading=\"eager\"\n                              width={undefined}\n                              height={undefined}\n                              decoding=\"async\"\n                              data-nimg=\"fill\"\n                              className=\"object-cover\"\n                              style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                              sizes=\"48px\"\n                              srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...\"}\n                              src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...\"}\n                              ref={function}\n                              onLoad={function onLoad}\n                              onError={function onError}\n                            >\n                        ...\n                      <tr>\n                        <td>\n                        <td>\n                          <div className=\"relative s...\">\n                            <img\n                              alt=\"\"\n                              fetchPriority={undefined}\n+                             loading=\"lazy\"\n-                             loading=\"eager\"\n                              width={undefined}\n                              height={undefined}\n                              decoding=\"async\"\n                              data-nimg=\"fill\"\n                              className=\"object-cover\"\n                              style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                              sizes=\"48px\"\n                              srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...\"}\n                              src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...\"}\n                              ref={function}\n                              onLoad={function onLoad}\n                              onError={function onError}\n                            >\n                        ...\n                      <tr>\n                        <td>\n                        <td>\n                          <div className=\"relative s...\">\n                            <img\n                              alt=\"\"\n                              fetchPriority={undefined}\n+                             loading=\"lazy\"\n-                             loading=\"eager\"\n                              width={undefined}\n                              height={undefined}\n                              decoding=\"async\"\n                              data-nimg=\"fill\"\n                              className=\"object-cover\"\n                              style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                              sizes=\"48px\"\n                              srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...\"}\n                              src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...\"}\n                              ref={function}\n                              onLoad={function onLoad}\n                              onError={function onError}\n                            >\n                        ...\n                      <tr>\n                        <td>\n                        <td>\n                          <div className=\"relative s...\">\n                            <img\n                              alt=\"\"\n                              fetchPriority={undefined}\n+                             loading=\"lazy\"\n-                             loading=\"eager\"\n                              width={undefined}\n                              height={undefined}\n                              decoding=\"async\"\n                              data-nimg=\"fill\"\n                              className=\"object-cover\"\n                              style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                              sizes=\"48px\"\n                              srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...\"}\n                              src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...\"}\n                              ref={function}\n                              onLoad={function onLoad}\n                              onError={function onError}\n                            >\n                        ...\n                      <tr>\n                        <td>\n                        <td>\n                          <div className=\"relative s...\">\n                            <img\n                              alt=\"\"\n                              fetchPriority={undefined}\n+                             loading=\"lazy\"\n-                             loading=\"eager\"\n                              width={undefined}\n                              height={undefined}\n                              decoding=\"async\"\n                              data-nimg=\"fill\"\n                              className=\"object-cover\"\n                              style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                              sizes=\"48px\"\n                              srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...\"}\n                              src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...\"}\n                              ref={function}\n                              onLoad={function onLoad}\n                              onError={function onError}\n                            >\n                        ...\n                      <tr>\n                        <td>\n                        <td>\n                          <div className=\"relative s...\">\n                            <img\n                              alt=\"\"\n                              fetchPriority={undefined}\n+                             loading=\"lazy\"\n-                             loading=\"eager\"\n                              width={undefined}\n                              height={undefined}\n                              decoding=\"async\"\n                              data-nimg=\"fill\"\n                              className=\"object-cover\"\n                              style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                              sizes=\"48px\"\n                              srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...\"}\n                              src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...\"}\n                              ref={function}\n                              onLoad={function onLoad}\n                              onError={function onError}\n                            >\n                        ...\n                      <tr>\n                        <td>\n                        <td>\n                          <div className=\"relative s...\">\n                            <img\n                              alt=\"\"\n                              fetchPriority={undefined}\n+                             loading=\"lazy\"\n-                             loading=\"eager\"\n                              width={undefined}\n                              height={undefined}\n                              decoding=\"async\"\n                              data-nimg=\"fill\"\n                              className=\"object-cover\"\n                              style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                              sizes=\"48px\"\n                              srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...\"}\n                              src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...\"}\n                              ref={function}\n                              onLoad={function onLoad}\n                              onError={function onError}\n                            >\n                        ...\n                      <tr>\n                        <td>\n                        <td>\n                          <div className=\"relative s...\">\n                            <img\n                              alt=\"\"\n                              fetchPriority={undefined}\n+                             loading=\"lazy\"\n-                             loading=\"eager\"\n                              width={undefined}\n                              height={undefined}\n                              decoding=\"async\"\n                              data-nimg=\"fill\"\n                              className=\"object-cover\"\n                              style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                              sizes=\"48px\"\n                              srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...\"}\n                              src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...\"}\n                              ref={function}\n                              onLoad={function onLoad}\n                              onError={function onError}\n                            >\n                        ...\n                      <tr>\n                        <td>\n                          <RowCheckbox id=\"2cc37ded-6...\" label=\"Boule à Fa...\">\n                            <label className=\"-m-2 inlin...\">\n                              <input\n                                type=\"checkbox\"\n                                className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                aria-label=\"Sélectionner Boule à Facettes 50 cm\"\n                                checked={false}\n                                onChange={function onChange}\n-                               style={{caret-color:\"transparent\"}}\n                              >\n                        <td>\n                          <div className=\"relative s...\">\n                            <img\n                              alt=\"\"\n                              fetchPriority={undefined}\n+                             loading=\"lazy\"\n-                             loading=\"eager\"\n                              width={undefined}\n                              height={undefined}\n                              decoding=\"async\"\n                              data-nimg=\"fill\"\n                              className=\"object-cover\"\n                              style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                              sizes=\"48px\"\n                              srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...\"}\n                              src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...\"}\n                              ref={function}\n                              onLoad={function onLoad}\n                              onError={function onError}\n                            >\n                        ...\n                      <tr>\n                        <td>\n                          <RowCheckbox id=\"63d37e5f-0...\" label=\"Boule à Fa...\">\n                            <label className=\"-m-2 inlin...\">\n                              <input\n                                type=\"checkbox\"\n                                className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                aria-label=\"Sélectionner Boule à Facettes 75 cm\"\n                                checked={false}\n                                onChange={function onChange}\n-                               style={{caret-color:\"transparent\"}}\n                              >\n                        <td>\n                          <div className=\"relative s...\">\n                            <img\n                              alt=\"\"\n                              fetchPriority={undefined}\n+                             loading=\"lazy\"\n-                             loading=\"eager\"\n                              width={undefined}\n                              height={undefined}\n                              decoding=\"async\"\n                              data-nimg=\"fill\"\n                              className=\"object-cover\"\n                              style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                              sizes=\"48px\"\n                              srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...\"}\n                              src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...\"}\n                              ref={function}\n                              onLoad={function onLoad}\n                              onError={function onError}\n                            >\n                        ...\n                      <tr>\n                        <td>\n                          <RowCheckbox id=\"ab457ac5-6...\" label=\"Boule lumi...\">\n                            <label className=\"-m-2 inlin...\">\n                              <input\n                                type=\"checkbox\"\n                                className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                aria-label=\"Sélectionner Boule lumineuses 60 cm RGB\"\n                                checked={false}\n                                onChange={function onChange}\n-                               style={{caret-color:\"transparent\"}}\n                              >\n                        <td>\n                          <div className=\"relative s...\">\n                            <img\n                              alt=\"\"\n                              fetchPriority={undefined}\n+                             loading=\"lazy\"\n-                             loading=\"eager\"\n                              width={undefined}\n                              height={undefined}\n                              decoding=\"async\"\n                              data-nimg=\"fill\"\n                              className=\"object-cover\"\n                              style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                              sizes=\"48px\"\n                              srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...\"}\n                              src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...\"}\n                              ref={function}\n                              onLoad={function onLoad}\n                              onError={function onError}\n                            >\n                        ...\n                      <tr>\n                        <td>\n                          <RowCheckbox id=\"cd9fa2ee-7...\" label=\"Boules lum...\">\n                            <label className=\"-m-2 inlin...\">\n                              <input\n                                type=\"checkbox\"\n                                className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                aria-label=\"Sélectionner Boules lumineuses 20 cm mobilier extérieur\"\n                                checked={false}\n                                onChange={function onChange}\n-                               style={{caret-color:\"transparent\"}}\n                              >\n                        <td>\n                          <div className=\"relative s...\">\n                            <img\n                              alt=\"\"\n                              fetchPriority={undefined}\n+                             loading=\"lazy\"\n-                             loading=\"eager\"\n                              width={undefined}\n                              height={undefined}\n                              decoding=\"async\"\n                              data-nimg=\"fill\"\n                              className=\"object-cover\"\n                              style={{position:\"absolute\",height:\"100%\",width:\"100%\",left:0,top:0,right:0,bottom:0,objectFit:undefined, ...}}\n                              sizes=\"48px\"\n                              srcSet={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1...\"}\n                              src={\"/_next/image?url=https%3A%2F%2Fzlorrtrdnevhnkdzfyta.supabase.co%2Fstorage%2Fv1%2F...\"}\n                              ref={function}\n                              onLoad={function onLoad}\n                              onError={function onError}\n                            >\n                        ...\n                      <tr>\n                        <td>\n                          <RowCheckbox id=\"7307033a-c...\" label=\"Câble Trip...\">\n                            <label className=\"-m-2 inlin...\">\n                              <input\n                                type=\"checkbox\"\n                                className=\"size-4 cursor-pointer accent-[#c7a45b] align-middle\"\n                                aria-label=\"Sélectionner Câble Triphasé 32 A - 10m\"\n                                checked={false}\n                                onChange={function onChange}\n-                               style={{caret-color:\"transparent\"}}\n                              >\n                        ...\n              ...\n            ...\n    ...\n"
+      ],
       "pageErrors": [],
-      "durationMs": 5870,
+      "durationMs": 15308,
       "ok": true,
       "captureFailed": false
     },
@@ -829,7 +749,7 @@
       "scrollHeight": 1281,
       "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 4831,
+      "durationMs": 10873,
       "ok": true,
       "captureFailed": false
     },
@@ -848,7 +768,7 @@
       "scrollHeight": 16213,
       "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 12601,
+      "durationMs": 17867,
       "ok": true,
       "captureFailed": false
     },
@@ -867,7 +787,7 @@
       "scrollHeight": 901,
       "consoleErrors": [],
       "pageErrors": [],
-      "durationMs": 9209,
+      "durationMs": 6973,
       "ok": true,
       "captureFailed": false
     }
