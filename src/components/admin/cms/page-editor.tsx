@@ -39,10 +39,16 @@ const link = (prefix: string, what: string): FieldDef[] => [
   { key: `${prefix}_label`, label: `Texte du ${what}`, kind: "text" },
   { key: `${prefix}_href`, label: `Lien du ${what}`, kind: "href" },
 ];
+const display: FieldDef[] = [
+  { key: "effect", label: "Effet d’apparition", kind: "select", options: [["auto", "Par défaut"], ["rise", "Montée douce"], ["fade", "Fondu"], ["zoom", "Zoom"], ["slide", "Glissement latéral"], ["reveal", "Dévoilement (masque)"]] },
+  { key: "title_size", label: "Taille du titre", kind: "select", options: [["auto", "Automatique (selon la présentation)"], ["s", "Petite"], ["m", "Moyenne"], ["l", "Grande"], ["xl", "Très grande"]] },
+  { key: "text_size", label: "Taille du texte", kind: "select", options: [["auto", "Automatique"], ["s", "Petite"], ["m", "Normale"], ["l", "Grande"]] },
+];
 
 const FIELDS: Record<BlockType, FieldDef[]> = {
   hero: [
     { key: "variant", label: "Présentation", kind: "select", options: [["overlay", "Texte sur le média"], ["centered", "Texte centré sur le média"], ["split", "Texte + média côte à côte"], ["bottom", "Texte en bas du média"], ["minimal", "Typographique (média en dessous)"], ["reverse", "Média + texte côte à côte (inversé)"], ["boxed", "Encadré arrondi"], ["glass", "Texte sur carte vitrée"]] },
+    ...display,
     { key: "eyebrow", label: "Surtitre", kind: "text" },
     { key: "title", label: "Titre", kind: "text", hint: "Entourez un mot d'astérisques (*mot*) pour l'afficher en doré." },
     { key: "text", label: "Texte", kind: "textarea" },
@@ -93,6 +99,7 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
   ],
   cta: [
     { key: "variant", label: "Présentation", kind: "select", options: [["dark", "Fond sombre centré"], ["light", "Fond clair centré"], ["band", "Bande compacte (texte + bouton)"], ["card", "Carte sombre flottante"], ["gold", "Fond doré"], ["split", "Grand titre + texte à droite"], ["outline", "Encadré à coins dorés"], ["minimal", "Épuré (lien souligné)"]] },
+    ...display,
     { key: "title", label: "Titre", kind: "text" },
     { key: "text", label: "Texte", kind: "textarea" },
     ...link("cta", "bouton"),
@@ -211,6 +218,7 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
   ],
   assistant: [
     { key: "variant", label: "Présentation", kind: "select", options: [["split", "Portrait + texte (fond sombre)"], ["light", "Portrait + texte (fond clair)"], ["centered", "Centrée (portrait au-dessus)"], ["card", "Carte encadrée"], ["chat", "Aperçu de discussion"]] },
+    ...display,
     { key: "eyebrow", label: "Surtitre", kind: "text" },
     { key: "title", label: "Titre", kind: "text", hint: "« {nom} » affiche le nom de l’assistant ; entourez un mot d'astérisques (*mot*) pour l'afficher en doré animé." },
     { key: "text", label: "Texte", kind: "textarea" },

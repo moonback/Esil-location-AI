@@ -1294,7 +1294,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
       // "Texte + image" frames the photo beside the text; without a photo it falls back to the left layout.
       const framed = v === "split" && !!block.image;
       return (
-        <InViewSection id={anchor} aria-labelledby={titleId} data-variant={v} data-effect={block.effect} className={cn("cms-anim bg-ink text-paper relative isolate flex scroll-mt-20 flex-col overflow-hidden", block.height === "screen" ? "min-h-[100svh]" : "min-h-[34rem] sm:min-h-[40rem]")}>
+        <InViewSection id={anchor} aria-labelledby={titleId} data-variant={v} className={cn("cms-anim bg-ink text-paper relative isolate flex scroll-mt-20 flex-col overflow-hidden", block.height === "screen" ? "min-h-[100svh]" : "min-h-[34rem] sm:min-h-[40rem]")}>
           {block.image && !framed && <div className="cms-anim__media absolute inset-0 -z-20"><Picture image={block.image} sizes="100vw" priority={first} /></div>}
           <div className={cn("absolute inset-0 -z-10", block.image && !framed ? "cms-anim__shade" : "cms-cta")} aria-hidden />
           <div className="cms-anim__aurora" aria-hidden><span /><span /><span /></div>
@@ -1765,7 +1765,13 @@ export function Blocks({ blocks, title, home = false }: { blocks: Block[]; title
   return (
     <div className={home ? "cms-home" : undefined}>
       {needsTitle && <h1 className="mx-auto max-w-7xl px-4 pt-12 text-4xl sm:px-6 sm:text-5xl">{title}</h1>}
-      {visible.map((block, i) => <BlockView key={block.id} block={block} first={i === 0 && !needsTitle} home={home} />)}
+      {visible.map((block, i) => {
+        const view = <BlockView key={block.id} block={block} first={i === 0 && !needsTitle} home={home} />;
+        if (!("effect" in block)) return view;
+        // Display settings reach every presentation through data attributes read by globals.css; the animated block sizes its own text.
+        const sized = block.type !== "animated";
+        return <div key={block.id} className="contents" data-effect={block.effect} data-title-size={sized ? block.title_size : undefined} data-text-size={sized ? block.text_size : undefined}>{view}</div>;
+      })}
     </div>
   );
 }

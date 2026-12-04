@@ -517,13 +517,31 @@
 .cms-anim[data-inview="true"] .cms-anim__eyebrow > span { animation: cms-anim-line 1.1s cubic-bezier(0.22, 1, 0.36, 1) 200ms both; }
 .cms-anim[data-variant]:not([data-variant="centered"], [data-variant="card"]) .cms-anim__eyebrow > span { transform-origin: left; }
 
-/* Entrance effect picked in the admin (data-effect); "rise" keeps the defaults above. */
-.cms-anim[data-effect="fade"][data-inview="true"] :is(.cms-anim__word, .cms-anim__in) { animation-name: cms-anim-fade; animation-duration: 1.2s; }
-.cms-anim[data-effect="zoom"][data-inview="true"] .cms-anim__word { animation-name: cms-anim-zoom; animation-duration: 800ms; }
-.cms-anim[data-effect="zoom"][data-inview="true"] .cms-anim__in { animation-name: cms-anim-zoom-in; }
-.cms-anim[data-effect="slide"][data-inview="true"] .cms-anim__word { animation-name: cms-anim-slide; animation-duration: 700ms; }
-.cms-anim[data-effect="slide"][data-inview="true"] .cms-anim__in { animation-name: cms-anim-slide-in; }
-.cms-anim[data-effect="reveal"][data-inview="true"] .cms-anim__word { animation-name: cms-anim-reveal; animation-duration: 900ms; animation-delay: calc(80ms + var(--i) * 70ms); }
+/* Entrance effect picked in the admin (data-effect on the block's wrapper); "rise"/"auto" keep the defaults above. */
+[data-effect="fade"] .cms-anim[data-inview="true"] :is(.cms-anim__word, .cms-anim__in) { animation-name: cms-anim-fade; animation-duration: 1.2s; }
+[data-effect="zoom"] .cms-anim[data-inview="true"] .cms-anim__word { animation-name: cms-anim-zoom; animation-duration: 800ms; }
+[data-effect="zoom"] .cms-anim[data-inview="true"] .cms-anim__in { animation-name: cms-anim-zoom-in; }
+[data-effect="slide"] .cms-anim[data-inview="true"] .cms-anim__word { animation-name: cms-anim-slide; animation-duration: 700ms; }
+[data-effect="slide"] .cms-anim[data-inview="true"] .cms-anim__in { animation-name: cms-anim-slide-in; }
+[data-effect="reveal"] .cms-anim[data-inview="true"] .cms-anim__word { animation-name: cms-anim-reveal; animation-duration: 900ms; animation-delay: calc(80ms + var(--i) * 70ms); }
+[data-effect="reveal"] .cms-anim[data-inview="true"] .cms-anim__in { animation-name: cms-anim-reveal-in; }
+
+/* Same effects on the hero (load entrance) and call-to-action (scroll reveal): only the keyframes change, timing stays. */
+[data-effect="rise"] :is(.cms-hero__content > *, .cms-reveal) { animation-name: cms-anim-in; }
+[data-effect="fade"] :is(.cms-hero__content > *, .cms-reveal) { animation-name: cms-anim-fade; }
+[data-effect="zoom"] :is(.cms-hero__content > *, .cms-reveal) { animation-name: cms-anim-zoom-in; }
+[data-effect="slide"] :is(.cms-hero__content > *, .cms-reveal) { animation-name: cms-anim-slide-in; }
+[data-effect="reveal"] :is(.cms-hero__content > *, .cms-reveal) { animation-name: cms-anim-reveal-in; }
+
+/* Title and text sizes picked in the admin. Unlayered, so they win over the Tailwind size utilities; clamp keeps them fluid from phone to desktop. */
+[data-title-size="s"] :is(h1, h2) { font-size: clamp(1.75rem, 1.2rem + 2.5vw, 3rem); line-height: 1.1; }
+[data-title-size="m"] :is(h1, h2) { font-size: clamp(2.1rem, 1.4rem + 3.5vw, 4.5rem); line-height: 1.08; }
+[data-title-size="l"] :is(h1, h2) { font-size: clamp(2.5rem, 1.5rem + 5vw, 6rem); line-height: 1.05; }
+[data-title-size="xl"] :is(h1, h2) { font-size: clamp(2.9rem, 1.5rem + 7vw, 8rem); line-height: 1.02; }
+/* The lead paragraph follows the title, or opens the column beside it (call-to-action "split"). */
+[data-text-size="s"] :is(:is(h1, h2) ~ p, :is(h1, h2) + div > p:first-child) { font-size: 0.9375rem; line-height: 1.7; }
+[data-text-size="m"] :is(:is(h1, h2) ~ p, :is(h1, h2) + div > p:first-child) { font-size: 1.125rem; line-height: 1.75; }
+[data-text-size="l"] :is(:is(h1, h2) ~ p, :is(h1, h2) + div > p:first-child) { font-size: clamp(1.2rem, 1rem + 0.6vw, 1.4rem); line-height: 1.65; }
 
 /* Side and poster layouts: darken where the text sits instead of the centre. */
 .cms-anim:is([data-variant="left"], [data-variant="split"]) .cms-anim__shade {
@@ -585,6 +603,12 @@
 @keyframes cms-anim-reveal {
   from { opacity: 1; transform: translate3d(0, 0.7em, 0); clip-path: inset(-0.3em -0.2em 100% -0.2em); }
   to { opacity: 1; transform: none; clip-path: inset(-0.3em -0.2em -0.3em -0.2em); }
+}
+@keyframes cms-anim-reveal-in {
+  from { opacity: 1; transform: translate3d(0, 24px, 0); clip-path: inset(0 0 100% 0); }
+  99% { clip-path: inset(-1rem); }
+  /* Unclip at the end so card shadows are not cut off. */
+  to { opacity: 1; transform: none; clip-path: none; }
 }
 @keyframes cms-anim-float { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -0.08em, 0); } }
 @keyframes cms-anim-pulse {

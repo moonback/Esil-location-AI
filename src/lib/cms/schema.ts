@@ -42,11 +42,19 @@ const base = {
   hidden: z.boolean().default(false),
 };
 
+// Title/text size and entrance effect for title-led blocks; "auto" keeps each presentation's own look.
+const display = {
+  effect: z.enum(["auto", "rise", "fade", "zoom", "slide", "reveal"]).default("auto"),
+  title_size: z.enum(["auto", "s", "m", "l", "xl"]).default("auto"),
+  text_size: z.enum(["auto", "s", "m", "l"]).default("auto"),
+};
+
 export const FEATURE_ICONS = ["check", "shield", "messages", "truck", "headset", "star", "calendar", "sparkles"] as const;
 
 export const blockSchema = z.discriminatedUnion("type", [
   z.object({
     ...base,
+    ...display,
     type: z.literal("hero"), variant: z.enum(["overlay", "centered", "split", "bottom", "minimal", "reverse", "boxed", "glass"]).default("overlay"),
     eyebrow: str(80),
     title: z.string().trim().min(1, "Le titre est requis.").max(160),
@@ -91,7 +99,7 @@ export const blockSchema = z.discriminatedUnion("type", [
     })).min(1, "Ajoutez au moins une diapositive.").max(12),
   }),
   z.object({ ...base, type: z.literal("gallery"), variant: z.enum(["bento", "grid", "strip", "masonry", "polaroid", "duo", "spotlight", "film"]).default("bento"), title: str(160), images: z.array(imageSchema).min(1, "Ajoutez au moins une image.").max(24) }),
-  z.object({ ...base, type: z.literal("cta"), variant: z.enum(["dark", "light", "band", "card", "gold", "split", "outline", "minimal"]).default("dark"), title: z.string().trim().min(1, "Le titre est requis.").max(160), text: str(400), cta_label: str(60), cta_href: href }),
+  z.object({ ...base, ...display, type: z.literal("cta"), variant: z.enum(["dark", "light", "band", "card", "gold", "split", "outline", "minimal"]).default("dark"), title: z.string().trim().min(1, "Le titre est requis.").max(160), text: str(400), cta_label: str(60), cta_href: href }),
   z.object({ ...base, type: z.literal("faq"), variant: z.enum(["list", "split", "cards", "columns", "dark", "boxed", "numbered"]).default("list"), title: str(160), theme: str(80) }),
   z.object({
     ...base,
@@ -199,6 +207,7 @@ export const blockSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     ...base,
+    ...display,
     type: z.literal("assistant"),
     variant: z.enum(["split", "light", "centered", "card", "chat"]).default("split"),
     eyebrow: str(80),
