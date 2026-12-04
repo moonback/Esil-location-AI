@@ -50,8 +50,8 @@ export const getNavigation = cache(async () => {
       return p ? [{ id: p.id, name: p.name, href: `/produits/${p.slug}`, imageUrl: p.product_images[0]?.url ?? null, dailyPriceCents: p.daily_price_cents }] : [];
     }),
     promo: item.promo,
-    layout: "showcase" as MainItem["layout"],
-    intro: "Tout le matériel pour vos soirées, livré et installé.",
+    layout: item.layout,
+    intro: item.intro,
   }));
 
   return { main: items, footer };
