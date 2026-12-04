@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef, useTransition } from "react";
-import { ArrowDown, ArrowUp, ImagePlus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ImagePlus, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { deleteProductImage, moveProductImage, uploadProductImages } from "@/app/actions/admin-catalog";
 import { Button } from "@/components/ui/button";
@@ -52,6 +52,7 @@ export function ImageManager({ productId, images }: { productId: string; images:
             </div>
             <div className="flex justify-between p-1">
               <div className="flex">
+                <Button type="button" size="icon-sm" variant="ghost" disabled={pending || i === 0} onClick={() => run(() => moveProductImage(img.id, "first"))} aria-label="Définir comme image principale" title="Définir comme image principale"><Star className={i === 0 ? "fill-brass text-brass" : undefined} /></Button>
                 <Button type="button" size="icon-sm" variant="ghost" disabled={pending || i === 0} onClick={() => run(() => moveProductImage(img.id, "up"))} aria-label="Avancer l'image"><ArrowUp /></Button>
                 <Button type="button" size="icon-sm" variant="ghost" disabled={pending || i === images.length - 1} onClick={() => run(() => moveProductImage(img.id, "down"))} aria-label="Reculer l'image"><ArrowDown /></Button>
               </div>

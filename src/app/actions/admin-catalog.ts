@@ -523,7 +523,7 @@ export async function importProductsCsv(formData: FormData): Promise<ActionResul
   return { ok: true, data: report, message };
 }
 
-export async function moveProductImage(imageId: string, direction: "up" | "down"): Promise<ActionResult> {
+export async function moveProductImage(imageId: string, direction: "up" | "down" | "first"): Promise<ActionResult> {
   const db = await adminDb();
   if (!uuid.safeParse(imageId).success) return { ok: false, error: "Image invalide." };
   const { data: image } = await db.from("product_images").select("product_id").eq("id", imageId).single();
@@ -531,9 +531,15 @@ export async function moveProductImage(imageId: string, direction: "up" | "down"
   const { data: list } = await db.from("product_images").select("id").eq("product_id", image.product_id).order("sort_order").order("created_at");
   const items = list ?? [];
   const index = items.findIndex((i) => i.id === imageId);
-  const target = direction === "up" ? index - 1 : index + 1;
-  if (target < 0 || target >= items.length) return { ok: true, data: undefined };
-  [items[index], items[target]] = [items[target], items[index]];
+  if (index < 0) return { ok: false, error: "Image introuvable." };
+  if (direction === "first") {
+    if (index === 0) return { ok: true, data: undefined };
+    items.unshift(...items.splice(index, 1));
+  } else {
+    const target = direction === "up" ? index - 1 : index + 1;
+    if (target < 0 || target >= items.length) return { ok: true, data: undefined };
+    [items[index], items[target]] = [items[target], items[index]];
+  }
   for (const [i, item] of items.entries()) {
     const { error } = await db.from("product_images").update({ sort_order: i }).eq("id", item.id);
     if (error) return fail(error);
