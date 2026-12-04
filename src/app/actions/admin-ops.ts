@@ -10,7 +10,7 @@ import { toISODate } from "@/lib/pricing";
 import { notifyQuoteSent, notifyRentalConfirmed } from "@/lib/services/notifications";
 import { createClient } from "@/lib/supabase/server";
 import { validateImage } from "@/lib/uploads";
-import { themeSchema } from "@/lib/theme";
+import { HEADER_VARIANTS, headerVariantSchema, readHeaderVariant, themeSchema } from "@/lib/theme";
 import { quoteSchema, rentalUpdateSchema, settingsSchema } from "@/lib/validation";
 import { Constants } from "@/types/database";
 
@@ -206,11 +206,28 @@ export async function saveAppearanceTheme(input: unknown): Promise<ActionResult>
   const { db } = await adminDb();
   const parsed = themeSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
-  const { error } = await db.from("company_settings").update({ theme: parsed.data }).eq("id", 1);
+  // themeSchema strips `header`: carry the stored header variant over so saving colours keeps it.
+  const { data: current, error: readError } = await db.from("company_settings").select("theme").eq("id", 1).single();
+  if (readError) return fail(readError);
+  const { error } = await db.from("company_settings").update({ theme: { ...parsed.data, header: readHeaderVariant(current.theme) } }).eq("id", 1);
   if (error) return fail(error);
   revalidatePath("/", "layout");
   revalidatePath("/admin/apparence");
   return { ok: true, data: undefined, message: "Apparence enregistrée." };
+}
+
+export async function saveHeaderVariant(input: unknown): Promise<ActionResult> {
+  const { db } = await adminDb();
+  const parsed = headerVariantSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const { data: current, error: readError } = await db.from("company_settings").select("theme").eq("id", 1).single();
+  if (readError) return fail(readError);
+  const theme = current.theme && typeof current.theme === "object" && !Array.isArray(current.theme) ? current.theme : {};
+  const { error } = await db.from("company_settings").update({ theme: { ...theme, header: parsed.data } }).eq("id", 1);
+  if (error) return fail(error);
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/apparence");
+  return { ok: true, data: undefined, message: `En-tête « ${HEADER_VARIANTS[parsed.data].label} » appliqué.` };
 }
 
 export async function uploadLogo(formData: FormData): Promise<ActionResult> {

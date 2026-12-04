@@ -64,6 +64,22 @@ export function readTheme(value: unknown): Theme {
   return parsed.success ? parsed.data : { ...DEFAULT_THEME };
 }
 
+/** Public header layouts, chosen in Admin › Apparence and stored as `theme.header` (kept apart from themeSchema so a theme save never resets it). */
+export const HEADER_VARIANTS = {
+  classique: { label: "Classique", description: "Logo à gauche, navigation et actions sur une seule ligne." },
+  centre: { label: "Logo centré", description: "Logo au centre, navigation sur une seconde ligne sur grand écran." },
+  compact: { label: "Compact", description: "Barre plus fine et bouton devis discret, pour laisser place au contenu." },
+  contact: { label: "Avec barre de contact", description: "Classique, surmonté d’une fine barre téléphone et e-mail." },
+} as const;
+export type HeaderVariant = keyof typeof HEADER_VARIANTS;
+export const headerVariantSchema = z.enum(Object.keys(HEADER_VARIANTS) as [HeaderVariant, ...HeaderVariant[]]);
+
+/** Stored theme → header variant; read on its own so an illegible palette doesn't also reset the header. */
+export function readHeaderVariant(value: unknown): HeaderVariant {
+  const header = value && typeof value === "object" ? (value as { header?: unknown }).header : undefined;
+  return headerVariantSchema.catch("classique").parse(header);
+}
+
 /** Blends two #rrggbb colours (amount of `b` from 0 to 1). */
 export function mix(a: string, b: string, amount: number) {
   const ch = (c: string, i: number) => parseInt(c.slice(i, i + 2), 16);
