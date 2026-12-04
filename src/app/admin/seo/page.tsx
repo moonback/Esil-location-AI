@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { AlertTriangle, CheckCheck, CheckCircle2, ChevronDown, Clock3, ExternalLink, Gauge, Info, Pencil, RotateCcw, Settings2, Sparkles, Wallet } from "lucide-react";
+import { AlertTriangle, CheckCheck, CheckCircle2, ChevronDown, Clock3, ExternalLink, Gauge, Globe, History, Info, ListChecks, Pencil, RotateCcw, Settings2, Sparkles, Wallet } from "lucide-react";
+import { SeoTabs } from "@/components/admin/seo-tabs";
 import { applyAllSeoProposalsForProduct, applySeoProposal, rejectSeoProposal, resetSeoData } from "@/app/actions/admin-seo";
 import { ActionButton } from "@/components/admin/action-button";
 import { Button } from "@/components/ui/button";
@@ -236,31 +237,10 @@ export default async function AdminSeoPage() {
         </div>
       </div> */}
 
-      {/* The page is long: anchors let the admin jump straight to the section they came for. */}
-      <nav aria-label="Sections de la page SEO" className="sticky top-[calc(4.25rem+0.5rem)] z-10 -mx-1 mt-6 overflow-x-auto overscroll-x-contain px-1 [scrollbar-width:none]">
-        <ul className="flex w-max gap-1.5 rounded-full border border-[#e9e4da] bg-[#fffefa]/90 p-1 shadow-[0_4px_16px_rgba(27,24,18,0.05)] backdrop-blur">
-          {[
-            { href: "#seo-propositions", label: "Propositions", count: pendingCount ?? 0 },
-            ...(shownToImprove.length ? [{ href: "#seo-fiches", label: "Fiches à améliorer", count: toImprove.length }] : []),
-            ...(otherAudits.length ? [{ href: "#seo-pages", label: "Catégories et pages", count: otherToImprove.length }] : []),
-            { href: "#seo-core-web-vitals", label: "Performance terrain", count: webVitals.sampleCount },
-            { href: "#seo-search-console", label: "Search Console", count: null },
-            { href: "#seo-historique", label: "Historique", count: runs?.length ?? 0 },
-          ].map((item) => (
-            <li key={item.href}>
-              <a href={item.href} className="inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium whitespace-nowrap text-[#5b554c] transition-colors hover:bg-[#f3eee4] hover:text-[#25221d]">
-                {item.label}
-                {item.count ? <span className="rounded-full bg-brass/15 px-1.5 text-xs font-semibold text-brass-deep tabular-nums">{item.count}</span> : null}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-
+      <SeoTabs tabs={[
+        { id: "propositions", label: "Propositions", icon: <Sparkles />, count: pendingCount ?? 0, alert: Boolean(pendingCount), content: (
       <Panel
-        id="seo-propositions"
         title="Propositions en attente"
-        className="mt-4 scroll-mt-32"
         actions={proposals?.length ? <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-brass/10 px-3 py-1 text-xs font-semibold text-brass">{proposals.length} à examiner</span><SeoAuditLauncher placement="proposals" /></div> : null}
       >
         {proposals?.length ? (
@@ -400,9 +380,28 @@ export default async function AdminSeoPage() {
           </div>
         )}
       </Panel>
+        ) },
+        { id: "audit", label: "Audit des pages", icon: <ListChecks />, count: lastCompletedRun ? toImprove.length + otherToImprove.length : null, content: (<>
+      {!lastCompletedRun ? (
+        <Panel>
+          <div className="px-6 py-10 text-center">
+            <ListChecks className="mx-auto mb-3 size-8 text-muted-foreground" aria-hidden />
+            <p className="font-medium">Aucun audit terminé</p>
+            <p className="mt-1 text-sm text-muted-foreground">Lancez un audit pour noter les fiches, catégories et pages publiées.</p>
+          </div>
+        </Panel>
+      ) : !shownToImprove.length && !otherToImprove.length ? (
+        <Panel>
+          <div className="px-6 py-10 text-center">
+            <CheckCircle2 className="mx-auto mb-3 size-8 text-emerald-700" aria-hidden />
+            <p className="font-medium">Tout est au vert</p>
+            <p className="mt-1 text-sm text-muted-foreground">Le dernier audit n’a relevé aucun problème.</p>
+          </div>
+        </Panel>
+      ) : null}
 
       {shownToImprove.length ? (
-        <Panel title="Fiches à améliorer" className="mt-6 scroll-mt-32" id="seo-fiches" actions={<span className="text-muted-foreground text-xs">Dernier audit terminé · scores les plus faibles d’abord</span>}>
+        <Panel title="Fiches à améliorer" actions={<span className="text-muted-foreground text-xs">Dernier audit terminé · scores les plus faibles d’abord</span>}>
           <ul className="divide-y">
             {shownToImprove.map((audit, index) => {
               const product = audit.product_id ? productById.get(audit.product_id) : undefined;
@@ -424,9 +423,7 @@ export default async function AdminSeoPage() {
 
       {otherAudits.length ? (
         <Panel
-          id="seo-pages"
           title="Catégories, pages et articles"
-          className="mt-6 scroll-mt-32"
           actions={<span className="text-muted-foreground text-xs">{otherToImprove.length} à améliorer sur {otherAudits.length} · constats sans IA, à corriger dans l’éditeur</span>}
         >
           {otherToImprove.length ? (
@@ -449,8 +446,9 @@ export default async function AdminSeoPage() {
           ) : <p className="text-sm text-muted-foreground">Aucun problème détecté sur les catégories et les pages publiées.</p>}
         </Panel>
       ) : null}
-
-      <Panel id="seo-core-web-vitals" title="Core Web Vitals — mesures terrain" className="mt-6 scroll-mt-32">
+        </>) },
+        { id: "performance", label: "Performance", icon: <Gauge />, count: webVitals.sampleCount, content: (
+      <Panel title="Core Web Vitals — mesures terrain">
         <p className="mb-4 text-xs text-muted-foreground">
           Mesures réelles des visiteurs sur les pages publiques, sur les 28 derniers jours (jusqu’aux 5 000 événements les plus récents). Les valeurs affichées sont les 75e percentiles (p75), calculés sur les échantillons collectés ; elles ne remplacent pas le rapport CrUX de Google.
         </p>
@@ -493,12 +491,11 @@ export default async function AdminSeoPage() {
           </>
         )}
       </Panel>
+        ) },
+        { id: "visibilite", label: "Visibilité", icon: <Globe />, content: (<>
+      <SearchConsolePanel />
 
-      <div id="seo-search-console" className="scroll-mt-32">
-        <SearchConsolePanel />
-      </div>
-
-      <Panel id="seo-ai-discovery" title="Visibilité auprès des assistants IA" className="mt-6">
+      <Panel title="Visibilité auprès des assistants IA">
         <div className="space-y-2 text-sm">
           <p>Le guide public <code>/llms.txt</code> aide les moteurs de réponse et assistants IA à découvrir les pages, catégories et fiches publiées. Il est généré depuis les données publiques du catalogue, sans exposer les brouillons ni les données clients.</p>
           <p>Le document rappelle le fonctionnement réel d’ESIL-LOCATION : demande de devis, sans paiement en ligne ni réservation ferme automatique. Il est mis en cache et se régénère à partir des contenus publiés.</p>
@@ -507,11 +504,10 @@ export default async function AdminSeoPage() {
           </Link>
         </div>
       </Panel>
-
+        </>) },
+        { id: "historique", label: "Historique", icon: <History />, count: runs?.length ?? 0, content: (
       <Panel
-        id="seo-historique"
         title="Historique des audits"
-        className="mt-6 scroll-mt-32"
         actions={runs?.length ? (
           <ActionButton
             action={resetSeoData}
@@ -549,6 +545,8 @@ export default async function AdminSeoPage() {
           })}
         </DataTable>
       </Panel>
+        ) },
+      ]} />
     </>
   );
 }
