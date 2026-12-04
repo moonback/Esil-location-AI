@@ -145,7 +145,7 @@ L'interface d'administration est protégée par le rôle `admin`. Elle comprend 
 | Module | Fonctions |
 | --- | --- |
 | Tableau de bord | Indicateurs et éléments nécessitant une action |
-| Produits | Création, modification, activation, désactivation, suppression, gestion des photos, tarif dégressif activable par produit, titre/description SEO, mot-clé principal et mots-clés de longue traîne, [modification en masse](#modification-en-masse-du-catalogue) |
+| Produits | Création, modification, activation, désactivation, suppression, gestion des photos ([recherche de photos sur internet](#recherche-de-photos-sur-internet)), tarif dégressif activable par produit, titre/description SEO, mot-clé principal et mots-clés de longue traîne, [modification en masse](#modification-en-masse-du-catalogue) |
 | Catégories | Hiérarchie, ordre, visibilité, descriptions et images, [modification en masse](#modification-en-masse-du-catalogue) |
 | Demandes | Consultation (mode livraison ou retrait, heures souhaitées, accès au site, jours facturés), suivi des statuts et notes internes |
 | Devis | Création, édition, envoi, retour en brouillon, suivi des réponses et PDF |
@@ -181,6 +181,16 @@ Règles appliquées côté serveur :
 - La suppression de catégories est refusée si des produits y sont rattachés et qu'aucune catégorie de destination n'est choisie. Une catégorie dont des sous-catégories ne sont pas sélectionnées est conservée.
 - Un déplacement de catégorie est refusé s'il dépasse trois niveaux ou place une catégorie sous l'une de ses propres sous-catégories.
 - Les produits n'ont pas de statut « brouillon » : la visibilité repose sur `is_active` (actif/inactif) et la mise en avant sur `is_featured`.
+
+#### Recherche de photos sur internet
+
+Dans le bloc **Images** de chaque fiche produit admin (`/admin/produits/[id]`, et la fenêtre « Modifier le produit » de la page publique), le bouton **« Rechercher sur internet »** ouvre une recherche Google Images (via [Serper.dev](https://serper.dev), résultats France) pré-remplie avec le nom du produit. On clique sur les photos voulues (10 au maximum), puis sur « Ajouter à la fiche ».
+
+- Les photos sont téléchargées côté serveur puis enregistrées dans le bucket `catalog` : elles ne dépendent plus du site d'origine.
+- Elles passent par les mêmes contrôles que l'envoi classique (signature binaire JPEG/PNG/WebP/AVIF, 5 Mo max) ; seules les adresses `https` publiques sont acceptées, y compris après redirection (`isPublicHttpsUrl` dans `src/lib/uploads.ts`).
+- Server Actions : `searchProductImages` et `importProductImagesFromUrls` dans `src/app/actions/admin-catalog.ts`, réservées au rôle `admin`.
+- Nécessite `SERPER_API_KEY` (voir [Configuration](#-configuration)). Certains sites bloquent la copie : l'image est alors signalée et les autres sont ajoutées.
+- Vérifiez que vous avez le droit d'utiliser les photos trouvées.
 
 ### CMS et personnalisation
 
@@ -754,7 +764,7 @@ La RLS reste indispensable même lorsque l'interface masque une action : toute n
 
 - `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` sont des paramètres publics.
 - `SUPABASE_SECRET_KEY` est exclusivement serveur. Ne jamais la préfixer par `NEXT_PUBLIC_`, l'exposer au navigateur ou la committer.
-- `RESEND_API_KEY`, `OPENROUTER_API_KEY`, `GEMINI_API_KEY` et `CRON_SECRET` sont exclusivement serveur.
+- `RESEND_API_KEY`, `OPENROUTER_API_KEY`, `GEMINI_API_KEY`, `SERPER_API_KEY` et `CRON_SECRET` sont exclusivement serveur.
 - Les données catalogue envoyées à l'IA sont traitées comme non fiables : le prompt interdit d'en suivre les instructions et les réponses sont validées par schéma Zod.
 - Ne jamais versionner `.env.local` ou des identifiants de production.
 
@@ -870,6 +880,7 @@ Toutes les variables attendues sont documentées dans `.env.example`.
 | `EMAIL_FROM` | Pour l'envoi email en production | Serveur uniquement | Expéditeur sur un domaine vérifié dans Resend |
 | `ADMIN_NOTIFICATION_EMAIL` | Facultatif | Serveur uniquement | Destinataire de secours des notifications administrateur si aucun destinataire n'est défini dans les paramètres |
 | `OPENROUTER_API_KEY` | Requise pour les embeddings produits et facultative pour l'IA SEO | Serveur uniquement | Liste les modèles d'embeddings disponibles et génère les vecteurs produits ; active aussi la génération IA du module SEO |
+| `SERPER_API_KEY` | Facultatif (recherche de photos) | Serveur uniquement | Clé [Serper.dev](https://serper.dev) (Google Images) pour le bouton « Rechercher sur internet » des fiches produits admin |
 | `CRON_SECRET` | Pour l'audit SEO quotidien | Serveur uniquement | Secret long et aléatoire partagé entre les fonctions Netlify et `/api/cron/seo` |
 | `GEMINI_API_KEY` | Pour l'assistant vocal Eric | Serveur uniquement | Clé Google AI Studio ; sert uniquement à créer des jetons éphémères |
 | `GSC_SERVICE_ACCOUNT_EMAIL` | Facultatif (Search Console) | Serveur uniquement | Email du compte de service ajouté comme utilisateur de la propriété |
@@ -888,6 +899,7 @@ EMAIL_FROM=
 ADMIN_NOTIFICATION_EMAIL=
 OPENROUTER_API_KEY=
 GEMINI_API_KEY=
+SERPER_API_KEY=
 CRON_SECRET=
 GSC_SERVICE_ACCOUNT_EMAIL=
 GSC_SERVICE_ACCOUNT_PRIVATE_KEY=

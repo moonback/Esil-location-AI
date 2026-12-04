@@ -34,7 +34,7 @@ export function AdminProductEdit({ product, categories, defaults, images }: {
         </DialogHeader>
         <section aria-label="Images" className="rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-4 sm:p-6">
           <h3 className="mb-3 text-sm font-semibold">Images</h3>
-          <ImageManager productId={product.id} images={images} />
+          <ImageManager productId={product.id} productName={defaults.name} images={images} />
         </section>
         <ProductForm
           id={product.id}

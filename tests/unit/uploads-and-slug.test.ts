@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { slugify } from "@/lib/slug";
-import { sniffImageType, sniffVideoType, validateImage, validateVideo } from "@/lib/uploads";
+import { isPublicHttpsUrl, sniffImageType, sniffVideoType, validateImage, validateVideo } from "@/lib/uploads";
 
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0];
 const file = (bytes: number[], name: string, type: string) => new File([new Uint8Array(bytes)], name, { type });
@@ -48,5 +48,14 @@ describe("slugify", () => {
     expect(slugify("  Table 180 × 75 cm !! ")).toBe("table-180-75-cm");
     expect(slugify("Œuvre & Décor")).toBe("oeuvre-decor");
     expect(slugify("Été")).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+  });
+});
+
+describe("isPublicHttpsUrl", () => {
+  it("accepts a public https host", () => expect(isPublicHttpsUrl("https://cdn.example.fr/photo.jpg")).toBe(true));
+  it("rejects http, localhost, IP literals and junk", () => {
+    for (const url of ["http://cdn.example.fr/a.jpg", "https://localhost/a.jpg", "https://127.0.0.1/a.jpg", "https://169.254.169.254/latest", "https://[::1]/a", "https://intranet/a", "https://api.internal/a", "pas une url"]) {
+      expect(isPublicHttpsUrl(url), url).toBe(false);
+    }
   });
 });

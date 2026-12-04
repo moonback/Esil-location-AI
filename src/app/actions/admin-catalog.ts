@@ -6,7 +6,7 @@ import { requireAdmin } from "@/lib/auth";
 import { fail, invalid, toUserMessage, type ActionResult } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
 import { REQUIRED_HEADERS, categoryName, mapRow, parseCsv } from "@/lib/products/csv-import";
-import { sniffImageType, validateImage } from "@/lib/uploads";
+import { isPublicHttpsUrl, sniffImageType, validateImage } from "@/lib/uploads";
 import { sanitizeProductHtml } from "@/lib/sanitize-html";
 import { categorySchema, productSchema, splitKeywords } from "@/lib/validation";
 import { categoryTree } from "@/lib/categories";
@@ -170,6 +170,70 @@ export async function uploadProductImages(productId: string, formData: FormData)
   refreshCatalog();
   if (errors.length) return { ok: false, error: `${uploaded} image(s) ajoutée(s). ${errors.join(" ")}` };
   return { ok: true, data: { uploaded }, message: `${uploaded} image(s) ajoutée(s)` };
+}
+
+// ------------------------------------------------------------------ web image search (Serper.dev / Google Images)
+export type WebImage = { imageUrl: string; thumbnailUrl: string; title: string; domain: string; width: number; height: number };
+
+export async function searchProductImages(query: unknown): Promise<ActionResult<WebImage[]>> {
+  await requireAdmin();
+  const q = z.string().trim().min(2).max(200).safeParse(query);
+  if (!q.success) return { ok: false, error: "Saisissez au moins 2 caractères." };
+  const key = process.env.SERPER_API_KEY;
+  if (!key) return { ok: false, error: "Recherche indisponible : ajoutez SERPER_API_KEY dans la configuration du serveur." };
+  try {
+    const res = await fetch("https://google.serper.dev/images", {
+      method: "POST",
+      headers: { "X-API-KEY": key, "Content-Type": "application/json" },
+      body: JSON.stringify({ q: q.data, gl: "fr", hl: "fr", num: 40 }),
+      signal: AbortSignal.timeout(15_000),
+      cache: "no-store",
+    });
+    if (!res.ok) return { ok: false, error: `Le service de recherche a répondu ${res.status}.` };
+    const json = (await res.json()) as { images?: Partial<{ imageUrl: string; thumbnailUrl: string; title: string; domain: string; imageWidth: number; imageHeight: number }>[] };
+    const images = (json.images ?? [])
+      .filter((i) => i.imageUrl?.startsWith("https://") && i.thumbnailUrl)
+      .map((i) => ({ imageUrl: i.imageUrl!, thumbnailUrl: i.thumbnailUrl!, title: i.title ?? "", domain: i.domain ?? "", width: i.imageWidth ?? 0, height: i.imageHeight ?? 0 }));
+    return { ok: true, data: images };
+  } catch {
+    return { ok: false, error: "La recherche a échoué. Réessayez." };
+  }
+}
+
+export async function importProductImagesFromUrls(productId: string, urls: unknown): Promise<ActionResult<{ uploaded: number }>> {
+  await requireAdmin();
+  const parsed = z.array(z.string().url().max(2000)).min(1).max(10).safeParse(urls);
+  if (!parsed.success) return { ok: false, error: "Sélectionnez entre 1 et 10 images." };
+  const data = new FormData();
+  const errors: string[] = [];
+  for (const [i, url] of parsed.data.entries()) {
+    if (!isPublicHttpsUrl(url)) {
+      errors.push(`Image ${i + 1} : adresse refusée.`);
+      continue;
+    }
+    try {
+      const res = await fetch(url, {
+        signal: AbortSignal.timeout(15_000),
+        // Many image CDNs answer 403 to Node's default user agent.
+        headers: { Accept: "image/avif,image/webp,image/png,image/jpeg", "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36" },
+        cache: "no-store",
+      });
+      if (!res.ok || !isPublicHttpsUrl(res.url)) throw new Error(); // res.url = final hop after redirects
+      if (Number(res.headers.get("content-length") ?? 0) > MAX_IMAGE) {
+        errors.push(`Image ${i + 1} : dépasse 5 Mo.`);
+        continue;
+      }
+      // validateImage (via uploadProductImages) re-checks the size and sniffs the real format.
+      data.append("files", new File([await res.arrayBuffer()], `web-${i + 1}`));
+    } catch {
+      errors.push(`Image ${i + 1} : téléchargement impossible (le site bloque peut-être la copie).`);
+    }
+  }
+  if (!data.has("files")) return { ok: false, error: errors.join(" ") || "Aucune image récupérée." };
+  const result = await uploadProductImages(productId, data);
+  if (!errors.length) return result;
+  const uploaded = result.ok ? result.data.uploaded : 0;
+  return { ok: false, error: [result.ok ? `${uploaded} image(s) ajoutée(s).` : result.error, ...errors].join(" ") };
 }
 
 export async function deleteProductImage(imageId: string): Promise<ActionResult> {

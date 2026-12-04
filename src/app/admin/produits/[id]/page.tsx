@@ -41,7 +41,7 @@ export default async function EditProductPage({ params }: PageProps<"/admin/prod
           />
         </Panel>
         <Panel title="Images">
-          <ImageManager productId={product.id} images={product.product_images} />
+          <ImageManager productId={product.id} productName={product.name} images={product.product_images} />
         </Panel>
         <Panel title="Mouvements de stock récents">
           <DataTable head={["Date", "Motif", "Variation", "Stock après", "Référence"]} empty={movements?.length ? undefined : "Aucun mouvement."}>

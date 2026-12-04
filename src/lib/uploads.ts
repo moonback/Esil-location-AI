@@ -1,5 +1,16 @@
 export type ImageType = "image/jpeg" | "image/png" | "image/webp" | "image/avif";
 
+/** Rejects obvious internal targets before a server-side fetch. Defence in depth, not a full SSRF filter (no DNS check). */
+export function isPublicHttpsUrl(raw: string) {
+  try {
+    const url = new URL(raw);
+    const host = url.hostname;
+    return url.protocol === "https:" && host.includes(".") && !/^[\d.]+$/.test(host) && !host.startsWith("[") && !/(^|\.)(localhost|local|internal)$/.test(host);
+  } catch {
+    return false;
+  }
+}
+
 const EXT: Record<ImageType, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",

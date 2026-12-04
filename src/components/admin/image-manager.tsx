@@ -6,9 +6,10 @@ import { useRef, useTransition } from "react";
 import { ArrowDown, ArrowUp, ImagePlus, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { deleteProductImage, moveProductImage, uploadProductImages } from "@/app/actions/admin-catalog";
+import { ImageWebSearch } from "@/components/admin/image-web-search";
 import { Button } from "@/components/ui/button";
 
-export function ImageManager({ productId, images }: { productId: string; images: { id: string; url: string }[] }) {
+export function ImageManager({ productId, productName, images }: { productId: string; productName: string; images: { id: string; url: string }[] }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [pending, start] = useTransition();
@@ -62,9 +63,12 @@ export function ImageManager({ productId, images }: { productId: string; images:
         ))}
       </ul>
       <input ref={input} id="product-images" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple className="sr-only" onChange={(e) => upload(e.target.files)} />
-      <Button type="button" variant="outline" disabled={pending} onClick={() => input.current?.click()}>
-        <ImagePlus /> {pending ? "Envoi…" : "Ajouter des images"}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="outline" disabled={pending} onClick={() => input.current?.click()}>
+          <ImagePlus /> {pending ? "Envoi…" : "Ajouter des images"}
+        </Button>
+        <ImageWebSearch productId={productId} defaultQuery={productName} />
+      </div>
       <p className="text-muted-foreground text-xs">JPEG, PNG, WebP ou AVIF, 5 Mo maximum par image, 10 à la fois.</p>
     </div>
   );
