@@ -181,6 +181,11 @@ export const blockSchema = z.discriminatedUnion("type", [
   z.object({
     ...base,
     type: z.literal("animated"),
+    variant: z.enum(["centered", "left", "bottom", "split", "card"]).default("centered"),
+    effect: z.enum(["rise", "fade", "zoom", "slide", "reveal"]).default("rise"),
+    // "auto" lets the presentation pick the title size.
+    title_size: z.enum(["auto", "s", "m", "l", "xl"]).default("auto"),
+    text_size: z.enum(["s", "m", "l"]).default("m"),
     eyebrow: str(80),
     title: z.string().trim().min(1, "Le titre est requis.").max(160),
     text: str(400),

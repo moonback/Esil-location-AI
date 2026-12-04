@@ -1289,17 +1289,33 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
       // Text, button and band enter once the title's words have landed (70 ms per word, capped).
       const after = Math.min(1400, 250 + block.title.replace(/\*/g, "").split(/\s+/).filter(Boolean).length * 70);
       const delay = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
+      const v = block.variant;
+      const centered = v === "centered" || v === "card";
+      // "Texte + image" frames the photo beside the text; without a photo it falls back to the left layout.
+      const framed = v === "split" && !!block.image;
       return (
-        <InViewSection id={anchor} aria-labelledby={titleId} className={cn("cms-anim bg-ink text-paper relative isolate flex scroll-mt-20 flex-col overflow-hidden", block.height === "screen" ? "min-h-[100svh]" : "min-h-[34rem] sm:min-h-[40rem]")}>
-          {block.image && <div className="cms-anim__media absolute inset-0 -z-20"><Picture image={block.image} sizes="100vw" priority={first} /></div>}
-          <div className={cn("absolute inset-0 -z-10", block.image ? "cms-anim__shade" : "cms-cta")} aria-hidden />
+        <InViewSection id={anchor} aria-labelledby={titleId} data-variant={v} data-effect={block.effect} className={cn("cms-anim bg-ink text-paper relative isolate flex scroll-mt-20 flex-col overflow-hidden", block.height === "screen" ? "min-h-[100svh]" : "min-h-[34rem] sm:min-h-[40rem]")}>
+          {block.image && !framed && <div className="cms-anim__media absolute inset-0 -z-20"><Picture image={block.image} sizes="100vw" priority={first} /></div>}
+          <div className={cn("absolute inset-0 -z-10", block.image && !framed ? "cms-anim__shade" : "cms-cta")} aria-hidden />
           <div className="cms-anim__aurora" aria-hidden><span /><span /><span /></div>
           <div className="cms-anim__grid" aria-hidden />
-          <div className="cms-anim__content mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center px-4 py-20 text-center sm:px-6 sm:py-28">
-            {block.eyebrow && <p className="cms-anim__in cms-anim__eyebrow text-brass mb-5 flex items-center gap-3 text-xs font-semibold tracking-[0.2em] uppercase" style={delay(0)}><span className="bg-brass h-px w-8" aria-hidden />{block.eyebrow}<span className="bg-brass h-px w-8" aria-hidden /></p>}
-            <Heading id={titleId} className="cms-anim__title text-[2.6rem] leading-[1.08] tracking-[-0.04em] text-balance sm:text-7xl lg:text-8xl"><AnimatedTitle text={block.title} /></Heading>
-            {block.text && <p className="cms-anim__in text-paper/75 mt-6 max-w-2xl text-base leading-8 text-pretty sm:text-lg" style={delay(after)}><span className="cms-anim__float inline-block" style={{ "--i": 3 } as CSSProperties}>{block.text}</span></p>}
-            {block.cta_label && block.cta_href && <div className="cms-anim__in mt-10" style={delay(after + 150)}><Button asChild size="lg"><Link className="cms-hero__button cms-anim__cta" href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button></div>}
+          <div className={cn("cms-anim__content mx-auto flex w-full flex-1 flex-col gap-12 px-4 py-20 sm:px-6 sm:py-28", centered ? "max-w-5xl items-center justify-center text-center" : "max-w-6xl text-left", v === "bottom" ? "justify-end" : "justify-center", framed && "lg:flex-row lg:items-center lg:gap-16")}>
+            <div className={cn("flex flex-col", centered ? "items-center" : "items-start", framed && "lg:flex-1", v === "card" && "w-full rounded-[2rem] border border-white/10 bg-black/30 px-6 py-12 shadow-[0_30px_80px_rgba(0,0,0,0.45)] backdrop-blur-md sm:px-14 sm:py-16")}>
+              {block.eyebrow && <p className="cms-anim__in cms-anim__eyebrow text-brass mb-5 flex items-center gap-3 text-xs font-semibold tracking-[0.2em] uppercase" style={delay(0)}><span className="bg-brass h-px w-8" aria-hidden />{block.eyebrow}{centered && <span className="bg-brass h-px w-8" aria-hidden />}</p>}
+              <Heading id={titleId} className={cn("cms-anim__title leading-[1.08] tracking-[-0.04em] text-balance", {
+                s: "text-3xl sm:text-5xl lg:text-6xl",
+                m: "text-[2.3rem] sm:text-6xl lg:text-7xl",
+                l: "text-[2.6rem] sm:text-7xl lg:text-8xl",
+                xl: "text-5xl sm:text-8xl lg:text-9xl",
+              }[block.title_size === "auto" ? (v === "bottom" ? "xl" : framed || v === "card" ? "m" : "l") : block.title_size])}><AnimatedTitle text={block.title} /></Heading>
+              {block.text && <p className={cn("cms-anim__in text-paper/75 mt-6 max-w-2xl text-pretty", { s: "text-sm leading-7 sm:text-base", m: "text-base leading-8 sm:text-lg", l: "text-lg leading-8 sm:text-xl sm:leading-9" }[block.text_size])} style={delay(after)}><span className="cms-anim__float inline-block" style={{ "--i": 3 } as CSSProperties}>{block.text}</span></p>}
+              {block.cta_label && block.cta_href && <div className="cms-anim__in mt-10" style={delay(after + 150)}><Button asChild size="lg"><Link className="cms-hero__button cms-anim__cta" href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button></div>}
+            </div>
+            {framed && block.image && (
+              <div className="cms-anim__in cms-anim__media relative aspect-[4/5] w-full max-w-md self-center overflow-hidden rounded-[2rem] border border-white/10 shadow-[0_30px_80px_rgba(0,0,0,0.45)] lg:max-w-none lg:flex-1" style={delay(200)}>
+                <Picture image={block.image} sizes="(min-width: 1024px) 50vw, 100vw" priority={first} />
+              </div>
+            )}
           </div>
           {band.length > 0 && (
             <div className="cms-anim__in cms-anim__marquee border-t border-white/10 bg-black/20 py-4 backdrop-blur-sm" style={delay(after + 300)}>
