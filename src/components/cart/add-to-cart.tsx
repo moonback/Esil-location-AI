@@ -59,15 +59,16 @@ export function AddToCart({ product }: Props) {
       </p>
       <div className="flex flex-wrap items-end gap-3">
         <QuantityInput id="product-quantity" label="Quantité" value={quantity} max={max} onChange={setQuantity} />
-        <Button size="lg" className="flex-1" onClick={add} disabled={unavailable}>
-          <ShoppingCart /> Ajouter au panier
-        </Button>
+        {product.dailyPriceCents > 0 && (
+          <Button size="lg" className="flex-1" onClick={add} disabled={unavailable}>
+            <ShoppingCart /> Ajouter au panier
+          </Button>
+        )}
       </div>
       <Button
         size="lg"
         variant="dark"
         className="w-full"
-        disabled={unavailable}
         onClick={() => {
           cartActions.add(product, quantity);
           router.push("/demande-de-devis");

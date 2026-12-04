@@ -43,25 +43,37 @@ export function ProductCard({ product, priority = false }: { product: CatalogPro
           <Link href={href} className="transition-colors hover:text-[#806126]">{product.name}</Link>
         </h3>
         <div className="mt-1 flex items-baseline gap-1.5">
-          <span className="text-[1.08rem] font-semibold tracking-[-0.025em] text-[#806126]">{formatEuros(product.daily_price_cents)}</span>
-          <span className="text-xs text-[#8a847a]">TTC / jour</span>
+          {product.daily_price_cents > 0 ? (
+            <>
+              <span className="text-[1.08rem] font-semibold tracking-[-0.025em] text-[#806126]">{formatEuros(product.daily_price_cents).replace(/,00(?=\s*€)/, "")}</span>
+              <span className="text-xs text-[#8a847a]">TTC / jour</span>
+            </>
+          ) : (
+            <span className="text-[1.08rem] font-semibold tracking-[-0.025em] text-[#806126]">Sur devis</span>
+          )}
         </div>
         <p className="flex items-center gap-2 text-xs text-[#777166]">
           <span className={product.stock_quantity > 0 ? "size-1.5 rounded-full bg-emerald-600" : "size-1.5 rounded-full bg-[#b49a68]"} />
-          {product.stock_quantity > 0 ? "Disponible sur demande" : "Disponibilité sur demande"}
+          {product.stock_quantity > 0 ? "Stock disponible — confirmation au devis" : "Disponibilité à confirmer"}
         </p>
         <div className="mt-auto flex flex-wrap gap-2 border-t border-[#eee9df] pt-4">
-          <QuickAdd
-            product={{
-              productId: product.id,
-              slug: product.slug,
-              name: product.name,
-              imageUrl: image?.url ?? null,
-              dailyPriceCents: product.daily_price_cents,
-              stock: product.stock_quantity,
-              degressive: product.degressive_pricing ?? true,
-            }}
-          />
+          {product.daily_price_cents > 0 ? (
+            <QuickAdd
+              product={{
+                productId: product.id,
+                slug: product.slug,
+                name: product.name,
+                imageUrl: image?.url ?? null,
+                dailyPriceCents: product.daily_price_cents,
+                stock: product.stock_quantity,
+                degressive: product.degressive_pricing ?? true,
+              }}
+            />
+          ) : (
+            <Button asChild size="sm" className="flex-1 rounded-full text-xs">
+              <Link href={`${href}#product-cta`}>Demander un devis</Link>
+            </Button>
+          )}
           <Button asChild variant="outline" size="sm" className="rounded-full border-[#ded7ca] px-4 text-xs hover:border-[#bda36d] hover:bg-[#f7f3e9]">
             <Link href={href}>Découvrir</Link>
           </Button>

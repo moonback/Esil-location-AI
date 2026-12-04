@@ -206,9 +206,14 @@ export default async function CataloguePage({ searchParams }: { searchParams: Se
           </aside>
 
           <section aria-label="Résultats">
-            <p className="text-muted-foreground mb-4 text-sm" aria-live="polite">
-              {result.total} produit{result.total > 1 ? "s" : ""}{q ? ` pour « ${q} »` : ""}
-              {features.length > 0 && <> · {features.map((f) => `${f.label} : ${f.value}`).join(", ")} <Link href={href(Object.fromEntries(features.map((f) => [filterKey(f.label), undefined])))} className="text-brass-deep underline">effacer les filtres</Link></>}
+            <p className="text-muted-foreground mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" aria-live="polite">
+              <span>{result.total} produit{result.total > 1 ? "s" : ""}{q ? ` pour « ${q} »` : ""}</span>
+              {features.length > 0 && <span>· {features.map((f) => `${f.label} : ${f.value}`).join(", ")}</span>}
+              {(q || min || max || sort !== "pertinence" || features.length > 0) && (
+                <Link href={category ? `/catalogue?categorie=${encodeURIComponent(category)}` : "/catalogue"} className="text-brass-deep underline underline-offset-2">
+                  Réinitialiser les filtres
+                </Link>
+              )}
             </p>
             {result.products.length === 0 ? (
               <div className="rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-8 shadow-[0_5px_22px_rgba(27,24,18,0.03)] sm:p-12">
