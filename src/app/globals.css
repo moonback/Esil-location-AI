@@ -441,6 +441,12 @@
 /* FAQ answer eases in when a question opens. */
 .cms-faq[open] > :not(summary) { animation: cms-faq-open 300ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 
+/* Slider: new slide text rises in, split photos settle from a slight zoom, progress bars fill over the interval. */
+.cms-slide-in { animation: cms-slide-in 550ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.cms-slide-zoom { animation: cms-unveil-zoom 1200ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.cms-progress { animation: cms-line linear both; }
+@keyframes cms-slide-in { from { opacity: 0; transform: translate3d(0, 14px, 0); } to { opacity: 1; transform: none; } }
+
 @keyframes cms-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes cms-unveil { from { clip-path: inset(9% 7% round 1rem); } to { clip-path: inset(0 round 1rem); } }
 @keyframes cms-unveil-zoom { from { transform: scale(1.18); } to { transform: scale(1); } }
@@ -453,6 +459,9 @@
   .cms-unveil img,
   .cms-anim__aurora span,
   .cms-anim__cta,
+  .cms-slide-in,
+  .cms-slide-zoom,
+  .cms-progress,
   .cms-faq[open] > :not(summary) { animation: none !important; }
   .cms-icon { transform: none !important; }
 }

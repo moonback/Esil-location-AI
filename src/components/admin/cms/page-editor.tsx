@@ -42,7 +42,7 @@ const link = (prefix: string, what: string): FieldDef[] => [
 
 const FIELDS: Record<BlockType, FieldDef[]> = {
   hero: [
-    { key: "variant", label: "Présentation", kind: "select", options: [["overlay", "Texte sur le média"], ["centered", "Texte centré sur le média"], ["split", "Texte + média côte à côte"]] },
+    { key: "variant", label: "Présentation", kind: "select", options: [["overlay", "Texte sur le média"], ["centered", "Texte centré sur le média"], ["split", "Texte + média côte à côte"], ["bottom", "Texte en bas du média"], ["minimal", "Typographique (média en dessous)"], ["reverse", "Média + texte côte à côte (inversé)"], ["boxed", "Encadré arrondi"], ["glass", "Texte sur carte vitrée"]] },
     { key: "eyebrow", label: "Surtitre", kind: "text" },
     { key: "title", label: "Titre", kind: "text", hint: "Entourez un mot d'astérisques (*mot*) pour l'afficher en doré." },
     { key: "text", label: "Texte", kind: "textarea" },
@@ -75,35 +75,35 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     ...link("cta", "bouton"),
   ],
   image: [
-    { key: "variant", label: "Présentation", kind: "select", options: [["contained", "Classique arrondie"], ["full", "Bord à bord"], ["framed", "Encadrée (cadre doré)"]] },
+    { key: "variant", label: "Présentation", kind: "select", options: [["contained", "Classique arrondie"], ["full", "Bord à bord"], ["framed", "Encadrée (cadre doré)"], ["polaroid", "Tirage photo (polaroid)"], ["dark", "Fond sombre"], ["wide", "Panoramique"], ["overlay", "Légende sur l’image"], ["portrait", "Portrait (format vertical)"]] },
     { key: "image", label: "Image", kind: "image" },
     { key: "caption", label: "Légende", kind: "text" },
   ],
   slider: [
-    { key: "variant", label: "Présentation", kind: "select", options: [["overlay", "Texte sur l’image"], ["split", "Texte à gauche, image à droite"], ["centered", "Texte centré sur l’image"]] },
+    { key: "variant", label: "Présentation", kind: "select", options: [["overlay", "Texte sur l’image"], ["split", "Texte à gauche, image à droite"], ["centered", "Texte centré sur l’image"], ["fade", "Fondu enchaîné"], ["progress", "Fondu + barres de progression"], ["thumbs", "Fondu + miniatures"], ["reverse", "Image à gauche, texte à droite"], ["dark", "Côte à côte sur fond sombre"]] },
     { key: "title", label: "Titre de section", kind: "text" },
     { key: "autoplay", label: "Défilement automatique", kind: "select", options: [["true", "Activé"], ["false", "Désactivé"]] },
     { key: "interval", label: "Intervalle (secondes)", kind: "number" },
     { key: "slides", label: "Diapositives", kind: "slides" },
   ],
   gallery: [
-    { key: "variant", label: "Présentation", kind: "select", options: [["bento", "Mosaïque (première photo en grand)"], ["grid", "Grille régulière"], ["strip", "Défilement horizontal"]] },
+    { key: "variant", label: "Présentation", kind: "select", options: [["bento", "Mosaïque (première photo en grand)"], ["grid", "Grille régulière"], ["strip", "Défilement horizontal"], ["masonry", "Mur de photos (colonnes)"], ["polaroid", "Tirages photo inclinés"], ["duo", "Deux grandes colonnes"], ["spotlight", "Grande photo + vignettes"], ["film", "Pellicule sur fond sombre"]] },
     { key: "title", label: "Titre", kind: "text" },
     { key: "images", label: "Images", kind: "images" },
   ],
   cta: [
-    { key: "variant", label: "Présentation", kind: "select", options: [["dark", "Fond sombre centré"], ["light", "Fond clair centré"], ["band", "Bande compacte (texte + bouton)"]] },
+    { key: "variant", label: "Présentation", kind: "select", options: [["dark", "Fond sombre centré"], ["light", "Fond clair centré"], ["band", "Bande compacte (texte + bouton)"], ["card", "Carte sombre flottante"], ["gold", "Fond doré"], ["split", "Grand titre + texte à droite"], ["outline", "Encadré à coins dorés"], ["minimal", "Épuré (lien souligné)"]] },
     { key: "title", label: "Titre", kind: "text" },
     { key: "text", label: "Texte", kind: "textarea" },
     ...link("cta", "bouton"),
   ],
   faq: [
-    { key: "variant", label: "Présentation", kind: "select", options: [["list", "Liste simple"], ["split", "Deux colonnes (titre à gauche)"]] },
+    { key: "variant", label: "Présentation", kind: "select", options: [["list", "Liste simple"], ["split", "Deux colonnes (titre à gauche)"], ["cards", "Cartes (réponses visibles)"], ["columns", "Questions sur deux colonnes"], ["dark", "Fond sombre"], ["boxed", "Questions encadrées séparées"], ["numbered", "Questions numérotées"]] },
     { key: "title", label: "Titre", kind: "text" },
     { key: "theme", label: "Thème", kind: "theme", hint: "Les questions se gèrent dans Contenus › FAQ." },
   ],
   products: [
-    { key: "variant", label: "Présentation", kind: "select", options: [["grid", "Grille"], ["carousel", "Carrousel horizontal"]] },
+    { key: "variant", label: "Présentation", kind: "select", options: [["grid", "Grille"], ["carousel", "Carrousel horizontal"], ["duo", "Deux grandes colonnes"], ["compact", "Grille compacte (5 colonnes)"], ["bento", "Mosaïque (premier produit en grand)"], ["staggered", "Grille en escalier"], ["dark", "Grille sur panneau sombre"]] },
     { key: "title", label: "Titre", kind: "text" },
     { key: "source", label: "Produits affichés", kind: "select", options: [["featured", "Produits mis en avant"], ["category", "Une catégorie"], ["manual", "Sélection manuelle"]] },
     { key: "category", label: "Catégorie", kind: "category", when: (b) => b.source === "category" },
@@ -115,7 +115,7 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "title", label: "Titre de section", kind: "text" },
     { key: "text", label: "Texte d’introduction", kind: "textarea" },
     { key: "product_ids", label: "Produits phares (dans l'ordre d'affichage)", kind: "products" },
-    { key: "variant", label: "Présentation", kind: "select", options: [["grid", "Grille de cartes"], ["carousel", "Carrousel horizontal"], ["spotlight", "Produit vedette + sélection"]] },
+    { key: "variant", label: "Présentation", kind: "select", options: [["grid", "Grille de cartes"], ["carousel", "Carrousel horizontal"], ["spotlight", "Produit vedette + sélection"], ["duo", "Deux grandes colonnes"], ["compact", "Grille compacte (5 colonnes)"], ["bento", "Mosaïque (premier produit en grand)"], ["staggered", "Grille en escalier"], ["dark", "Grille sur panneau sombre"]] },
     { key: "columns", label: "Colonnes (grille)", kind: "select", options: [["2", "2 colonnes"], ["3", "3 colonnes"], ["4", "4 colonnes"]], when: (b) => b.variant === "grid" },
     { key: "cta_label", label: "Texte du bouton", kind: "text" },
     { key: "cta_href", label: "Lien du bouton", kind: "href" },
@@ -128,7 +128,7 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
   ],
   features: [
     { key: "title", label: "Titre", kind: "text" },
-    { key: "variant", label: "Présentation", kind: "select", options: [["steps", "Étapes numérotées (fond sombre)"], ["icons", "Liste avec icônes"]] },
+    { key: "variant", label: "Présentation", kind: "select", options: [["steps", "Étapes numérotées (fond sombre)"], ["icons", "Liste avec icônes"], ["bento", "Mosaïque (premier élément en grand)"], ["numbered", "Grands numéros"], ["split", "Titre fixe + liste"], ["glow", "Cartes lumineuses (fond sombre)"], ["minimal", "Icônes centrées épurées"]] },
     { key: "items", label: "Éléments", kind: "items" },
   ],
   beforeAfter: [
@@ -143,7 +143,7 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "cta_href", label: "Lien du bouton", kind: "href" },
   ],
   thematic: [
-    { key: "variant", label: "Présentation", kind: "select", options: [["grid", "Grille"], ["carousel", "Carrousel horizontal"]] },
+    { key: "variant", label: "Présentation", kind: "select", options: [["grid", "Grille"], ["carousel", "Carrousel horizontal"], ["duo", "Deux grandes colonnes"], ["compact", "Grille compacte (5 colonnes)"], ["bento", "Mosaïque (premier produit en grand)"], ["staggered", "Grille en escalier"], ["dark", "Grille sur panneau sombre"]] },
     { key: "title", label: "Titre", kind: "text" },
     { key: "text", label: "Introduction", kind: "textarea" },
     { key: "product_ids", label: "Produits de la sélection", kind: "products" },
@@ -151,13 +151,13 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "cta_href", label: "Lien du bouton", kind: "href" },
   ],
   process: [
-    { key: "variant", label: "Présentation", kind: "select", options: [["cards", "Cartes sur fond sombre"], ["timeline", "Frise verticale (fond clair)"]] },
+    { key: "variant", label: "Présentation", kind: "select", options: [["cards", "Cartes sur fond sombre"], ["timeline", "Frise verticale (fond clair)"], ["bento", "Mosaïque (premier élément en grand)"], ["numbered", "Grands numéros"], ["split", "Titre fixe + liste"], ["glow", "Cartes lumineuses (fond sombre)"], ["minimal", "Icônes centrées épurées"]] },
     { key: "title", label: "Titre", kind: "text" },
     { key: "text", label: "Introduction", kind: "textarea" },
     { key: "items", label: "Étapes", kind: "items" },
   ],
   services: [
-    { key: "variant", label: "Présentation", kind: "select", options: [["cards", "Cartes"], ["list", "Liste à icônes sur deux colonnes"]] },
+    { key: "variant", label: "Présentation", kind: "select", options: [["cards", "Cartes"], ["list", "Liste à icônes sur deux colonnes"], ["bento", "Mosaïque (premier élément en grand)"], ["numbered", "Grands numéros"], ["split", "Titre fixe + liste"], ["glow", "Cartes lumineuses (fond sombre)"], ["minimal", "Icônes centrées épurées"]] },
     { key: "title", label: "Titre", kind: "text" },
     { key: "text", label: "Introduction", kind: "textarea" },
     { key: "items", label: "Services", kind: "items" },
@@ -165,7 +165,7 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "cta_href", label: "Lien du bouton", kind: "href" },
   ],
   testimonials: [
-    { key: "variant", label: "Présentation", kind: "select", options: [["cards", "Cartes"], ["quotes", "Grandes citations (fond sombre)"]] },
+    { key: "variant", label: "Présentation", kind: "select", options: [["cards", "Cartes"], ["quotes", "Grandes citations (fond sombre)"], ["spotlight", "Avis vedette + sélection"], ["masonry", "Mur d’avis (colonnes)"], ["carousel", "Carrousel horizontal"], ["bubbles", "Bulles de discussion"], ["rating", "Note moyenne + avis"]] },
     { key: "title", label: "Titre", kind: "text" },
     { key: "limit", label: "Nombre maximum", kind: "number", hint: "Seuls les témoignages publiés avec l'accord du client s'affichent." },
   ],
@@ -183,7 +183,7 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "cta_href", label: "Lien du bouton", kind: "href" },
   ],
   packages: [
-    { key: "variant", label: "Présentation", kind: "select", options: [["cards", "Cartes"], ["featured", "Formule du milieu mise en avant"], ["rows", "Formules en lignes"]] },
+    { key: "variant", label: "Présentation", kind: "select", options: [["cards", "Cartes"], ["featured", "Formule du milieu mise en avant"], ["rows", "Formules en lignes"], ["dark", "Cartes sombres"], ["first", "Première formule mise en avant"], ["outline", "Cartes à bordure dorée"], ["duo", "Deux colonnes"], ["carousel", "Carrousel horizontal"]] },
     { key: "title", label: "Titre", kind: "text" },
     { key: "text", label: "Introduction", kind: "textarea" },
     { key: "packages", label: "Formules", kind: "packages" },
@@ -191,7 +191,7 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "cta_href", label: "Lien des boutons", kind: "href" },
   ],
   advantages: [
-    { key: "variant", label: "Présentation", kind: "select", options: [["cards", "Cartes"], ["dark", "Cartes sur fond sombre"], ["inline", "Bandeau compact"]] },
+    { key: "variant", label: "Présentation", kind: "select", options: [["cards", "Cartes"], ["dark", "Cartes sur fond sombre"], ["inline", "Bandeau compact"], ["bento", "Mosaïque (premier élément en grand)"], ["numbered", "Grands numéros"], ["split", "Titre fixe + liste"], ["glow", "Cartes lumineuses (fond sombre)"], ["minimal", "Icônes centrées épurées"]] },
     { key: "title", label: "Titre", kind: "text" },
     { key: "items", label: "Avantages", kind: "items" },
   ],

@@ -12,7 +12,7 @@ export function ProductCard({ product, priority = false }: { product: CatalogPro
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#e9e4da] bg-[#fffefa] shadow-[0_3px_14px_rgba(27,24,18,0.035)] transition-[translate,border-color,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:-translate-y-1 hover:border-[#d8c69f] hover:shadow-[0_16px_38px_rgba(27,24,18,0.09)]">
-      <Link href={href} className="relative block aspect-[5/4] overflow-hidden bg-[#f1eee8]" tabIndex={-1} aria-hidden>
+      <Link href={href} className="relative block aspect-[5/4] overflow-hidden bg-[#ffffff]" tabIndex={-1} aria-hidden>
         {image ? (
           <Image
             src={image.url}

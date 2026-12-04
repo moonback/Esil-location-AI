@@ -47,7 +47,7 @@ export const FEATURE_ICONS = ["check", "shield", "messages", "truck", "headset",
 export const blockSchema = z.discriminatedUnion("type", [
   z.object({
     ...base,
-    type: z.literal("hero"), variant: z.enum(["overlay", "centered", "split"]).default("overlay"),
+    type: z.literal("hero"), variant: z.enum(["overlay", "centered", "split", "bottom", "minimal", "reverse", "boxed", "glass"]).default("overlay"),
     eyebrow: str(80),
     title: z.string().trim().min(1, "Le titre est requis.").max(160),
     text: str(400),
@@ -75,10 +75,10 @@ export const blockSchema = z.discriminatedUnion("type", [
     cta_href: href,
   }),
   z.object({ ...base, type: z.literal("custom"), eyebrow: str(80), title: str(160), body: str(10_000), image: imageSchema.nullable().default(null), image_side: z.enum(["left", "right"]).default("right"), variant: z.enum(["plain", "soft", "dark"]).default("plain"), cta_label: str(60), cta_href: href }),
-  z.object({ ...base, type: z.literal("image"), variant: z.enum(["contained", "full", "framed"]).default("contained"), image: imageSchema, caption: str(300) }),
+  z.object({ ...base, type: z.literal("image"), variant: z.enum(["contained", "full", "framed", "polaroid", "dark", "wide", "overlay", "portrait"]).default("contained"), image: imageSchema, caption: str(300) }),
   z.object({
     ...base,
-    type: z.literal("slider"), variant: z.enum(["overlay", "split", "centered"]).default("overlay"),
+    type: z.literal("slider"), variant: z.enum(["overlay", "split", "centered", "fade", "progress", "thumbs", "reverse", "dark"]).default("overlay"),
     title: str(160),
     autoplay: z.union([z.boolean(), z.enum(["true", "false"]).transform((v) => v === "true")]).default(true),
     interval: z.coerce.number().int().min(3).max(12).default(5),
@@ -90,12 +90,12 @@ export const blockSchema = z.discriminatedUnion("type", [
       cta_href: href,
     })).min(1, "Ajoutez au moins une diapositive.").max(12),
   }),
-  z.object({ ...base, type: z.literal("gallery"), variant: z.enum(["bento", "grid", "strip"]).default("bento"), title: str(160), images: z.array(imageSchema).min(1, "Ajoutez au moins une image.").max(24) }),
-  z.object({ ...base, type: z.literal("cta"), variant: z.enum(["dark", "light", "band"]).default("dark"), title: z.string().trim().min(1, "Le titre est requis.").max(160), text: str(400), cta_label: str(60), cta_href: href }),
-  z.object({ ...base, type: z.literal("faq"), variant: z.enum(["list", "split"]).default("list"), title: str(160), theme: str(80) }),
+  z.object({ ...base, type: z.literal("gallery"), variant: z.enum(["bento", "grid", "strip", "masonry", "polaroid", "duo", "spotlight", "film"]).default("bento"), title: str(160), images: z.array(imageSchema).min(1, "Ajoutez au moins une image.").max(24) }),
+  z.object({ ...base, type: z.literal("cta"), variant: z.enum(["dark", "light", "band", "card", "gold", "split", "outline", "minimal"]).default("dark"), title: z.string().trim().min(1, "Le titre est requis.").max(160), text: str(400), cta_label: str(60), cta_href: href }),
+  z.object({ ...base, type: z.literal("faq"), variant: z.enum(["list", "split", "cards", "columns", "dark", "boxed", "numbered"]).default("list"), title: str(160), theme: str(80) }),
   z.object({
     ...base,
-    type: z.literal("products"), variant: z.enum(["grid", "carousel"]).default("grid"),
+    type: z.literal("products"), variant: z.enum(["grid", "carousel", "duo", "compact", "bento", "staggered", "dark"]).default("grid"),
     title: str(160),
     source: z.enum(["featured", "category", "manual"]).default("featured"),
     category: str(160),
@@ -110,7 +110,7 @@ export const blockSchema = z.discriminatedUnion("type", [
     title: str(160),
     text: str(500),
     product_ids: z.array(z.uuid()).max(12).default([]),
-    variant: z.enum(["grid", "carousel", "spotlight"]).default("grid"),
+    variant: z.enum(["grid", "carousel", "spotlight", "duo", "compact", "bento", "staggered", "dark"]).default("grid"),
     columns: z.coerce.number().int().min(2).max(4).default(4),
     cta_label: str(60),
     cta_href: href,
@@ -128,17 +128,17 @@ export const blockSchema = z.discriminatedUnion("type", [
     ...base,
     type: z.literal("features"),
     title: str(160),
-    variant: z.enum(["steps", "icons"]).default("icons"),
+    variant: z.enum(["steps", "icons", "bento", "numbered", "split", "glow", "minimal"]).default("icons"),
     items: z
       .array(z.object({ title: z.string().trim().min(1, "Titre requis.").max(100), text: str(300), icon: z.enum(FEATURE_ICONS).default("check") }))
       .min(1, "Ajoutez au moins un élément.")
       .max(12),
   }),
   z.object({ ...base, type: z.literal("beforeAfter"), variant: z.enum(["side", "compare"]).default("side"), title: str(160), text: str(500), before_image: imageSchema.nullable().default(null), after_image: imageSchema.nullable().default(null), before_caption: str(120), after_caption: str(120), cta_label: str(60), cta_href: href }),
-  z.object({ ...base, type: z.literal("thematic"), variant: z.enum(["grid", "carousel"]).default("grid"), title: str(160), text: str(500), product_ids: z.array(z.uuid()).max(12).default([]), cta_label: str(60), cta_href: href }),
-  z.object({ ...base, type: z.literal("process"), variant: z.enum(["cards", "timeline"]).default("cards"), title: str(160), text: str(500), items: z.array(z.object({ title: z.string().trim().min(1).max(100), text: str(300), icon: z.enum(FEATURE_ICONS).default("check") })).min(2, "Ajoutez au moins deux étapes.").max(8) }),
-  z.object({ ...base, type: z.literal("services"), variant: z.enum(["cards", "list"]).default("cards"), title: str(160), text: str(500), items: z.array(z.object({ title: z.string().trim().min(1).max(100), text: str(300), icon: z.enum(FEATURE_ICONS).default("sparkles") })).min(1, "Ajoutez au moins un service.").max(8), cta_label: str(60), cta_href: href }),
-  z.object({ ...base, type: z.literal("testimonials"), variant: z.enum(["cards", "quotes"]).default("cards"), title: str(160), limit: z.coerce.number().int().min(1).max(12).default(3) }),
+  z.object({ ...base, type: z.literal("thematic"), variant: z.enum(["grid", "carousel", "duo", "compact", "bento", "staggered", "dark"]).default("grid"), title: str(160), text: str(500), product_ids: z.array(z.uuid()).max(12).default([]), cta_label: str(60), cta_href: href }),
+  z.object({ ...base, type: z.literal("process"), variant: z.enum(["cards", "timeline", "bento", "numbered", "split", "glow", "minimal"]).default("cards"), title: str(160), text: str(500), items: z.array(z.object({ title: z.string().trim().min(1).max(100), text: str(300), icon: z.enum(FEATURE_ICONS).default("check") })).min(2, "Ajoutez au moins deux étapes.").max(8) }),
+  z.object({ ...base, type: z.literal("services"), variant: z.enum(["cards", "list", "bento", "numbered", "split", "glow", "minimal"]).default("cards"), title: str(160), text: str(500), items: z.array(z.object({ title: z.string().trim().min(1).max(100), text: str(300), icon: z.enum(FEATURE_ICONS).default("sparkles") })).min(1, "Ajoutez au moins un service.").max(8), cta_label: str(60), cta_href: href }),
+  z.object({ ...base, type: z.literal("testimonials"), variant: z.enum(["cards", "quotes", "spotlight", "masonry", "carousel", "bubbles", "rating"]).default("cards"), title: str(160), limit: z.coerce.number().int().min(1).max(12).default(3) }),
   z.object({
     ...base,
     type: z.literal("delivery"), variant: z.enum(["map", "compact"]).default("map"),
@@ -156,7 +156,7 @@ export const blockSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     ...base,
-    type: z.literal("packages"), variant: z.enum(["cards", "featured", "rows"]).default("cards"),
+    type: z.literal("packages"), variant: z.enum(["cards", "featured", "rows", "dark", "first", "outline", "duo", "carousel"]).default("cards"),
     title: str(160),
     text: str(500),
     packages: z.array(z.object({
@@ -170,7 +170,7 @@ export const blockSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     ...base,
-    type: z.literal("advantages"), variant: z.enum(["cards", "dark", "inline"]).default("cards"),
+    type: z.literal("advantages"), variant: z.enum(["cards", "dark", "inline", "bento", "numbered", "split", "glow", "minimal"]).default("cards"),
     title: str(160),
     items: z.array(z.object({
       title: z.string().trim().min(1).max(100),

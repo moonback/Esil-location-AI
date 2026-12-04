@@ -178,20 +178,20 @@ export async function generateBlocksWithAi(input: unknown): Promise<ActionResult
 const PAGE_TYPES = [...AI_TYPES, "animated", "categories", "products", "testimonials", "faq"] as const;
 
 const PAGE_SPEC = `
-hero: { variant: "overlay" | "centered" | "split", eyebrow, title (un mot clé entre *astérisques* s'affiche en doré), text (≤ 400 car.), primary_label, primary_href, secondary_label, secondary_href }
+hero: { variant: "overlay" | "centered" | "split" | "bottom" | "minimal" | "reverse" | "boxed" | "glass", eyebrow, title (un mot clé entre *astérisques* s'affiche en doré), text (≤ 400 car.), primary_label, primary_href, secondary_label, secondary_href }
 animated: { eyebrow, title (un mot clé entre *astérisques*), text (≤ 400 car.), height: "screen" | "large", words: "Mot 1\\nMot 2\\n…" (4 à 8 mots ou courtes expressions, un par ligne, défilent en bandeau), speed: "slow" | "normal" | "fast", cta_label, cta_href }
 text: { variant: "classic" | "centered" | "highlight", eyebrow, title, body, cta_label, cta_href }
 custom: { variant: "plain" | "soft" | "dark", eyebrow, title, body, cta_label, cta_href }
-cta: { variant: "dark" | "light" | "band", title, text, cta_label, cta_href }
-features: { variant: "steps" | "icons", title, items: [{ title, text, icon }] (2 à 8) }
-process: { variant: "cards" | "timeline", title, text, items: [{ title, text, icon }] (2 à 6 étapes) }
-services: { variant: "cards" | "list", title, text, items: [{ title, text, icon }] (2 à 6), cta_label, cta_href }
-advantages: { variant: "cards" | "dark" | "inline", title, items: [{ title, text, icon }] (2 à 8) }
-packages: { variant: "cards" | "featured" | "rows", title, text, packages: [{ name, description, indicative_price: "" }] (2 à 4), cta_label, cta_href }
+cta: { variant: "dark" | "light" | "band" | "card" | "gold" | "split" | "outline" | "minimal", title, text, cta_label, cta_href }
+features: { variant: "steps" | "icons" | "bento" | "numbered" | "split" | "glow" | "minimal", title, items: [{ title, text, icon }] (2 à 8) }
+process: { variant: "cards" | "timeline" | "bento" | "numbered" | "split" | "glow" | "minimal", title, text, items: [{ title, text, icon }] (2 à 6 étapes) }
+services: { variant: "cards" | "list" | "bento" | "numbered" | "split" | "glow" | "minimal", title, text, items: [{ title, text, icon }] (2 à 6), cta_label, cta_href }
+advantages: { variant: "cards" | "dark" | "inline" | "bento" | "numbered" | "split" | "glow" | "minimal", title, items: [{ title, text, icon }] (2 à 8) }
+packages: { variant: "cards" | "featured" | "rows" | "dark" | "first" | "outline" | "duo" | "carousel", title, text, packages: [{ name, description, indicative_price: "" }] (2 à 4), cta_label, cta_href }
 categories: { variant: "grid" | "cards" | "carousel" | "mosaic" | "list" | "circles" | "accordion" | "banners" | "pills", title, limit (3 à 8), link_label, link_href } — affiche les vraies catégories du catalogue
-products: { variant: "grid" | "carousel", title, source: "featured", limit (4 à 8), link_label, link_href } — affiche les vrais produits mis en avant
-testimonials: { variant: "cards" | "quotes", title, limit (3) } — affiche les vrais avis publiés
-faq: { variant: "list" | "split", title } — affiche la vraie FAQ du site`;
+products: { variant: "grid" | "carousel" | "duo" | "compact" | "bento" | "staggered" | "dark", title, source: "featured", limit (4 à 8), link_label, link_href } — affiche les vrais produits mis en avant
+testimonials: { variant: "cards" | "quotes" | "spotlight" | "masonry" | "carousel" | "bubbles" | "rating", title, limit (3) } — affiche les vrais avis publiés
+faq: { variant: "list" | "split" | "cards" | "columns" | "dark" | "boxed" | "numbered", title } — affiche la vraie FAQ du site`;
 
 const PAGE_SYSTEM = [
   "Tu conçois des pages web complètes pour ESIL-LOCATION, loueur de matériel événementiel (mariages, anniversaires, séminaires, réceptions).",
