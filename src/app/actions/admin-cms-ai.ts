@@ -183,7 +183,7 @@ const PAGE_TYPES = [...AI_TYPES, "animated", "categories", "products", "testimon
 
 const PAGE_SPEC = `
 hero: { variant: "overlay" | "centered" | "split" | "bottom" | "minimal" | "reverse" | "boxed" | "glass", ${DISPLAY}, eyebrow, title (un mot clé entre *astérisques* s'affiche en doré), text (≤ 400 car.), primary_label, primary_href, secondary_label, secondary_href }
-animated: { variant: "centered" | "left" | "bottom" | "split" | "card", effect: "rise" | "fade" | "zoom" | "slide" | "reveal", title_size: "auto" | "s" | "m" | "l" | "xl", text_size: "s" | "m" | "l", eyebrow, title (un mot clé entre *astérisques*), text (≤ 400 car.), height: "screen" | "large", words: "Mot 1\\nMot 2\\n…" (4 à 8 mots ou courtes expressions, un par ligne, défilent en bandeau), speed: "slow" | "normal" | "fast", cta_label, cta_href }
+animated: { variant: "centered" | "left" | "bottom" | "split" | "card", effect: "rise" | "fade" | "zoom" | "slide" | "reveal", title_size: "auto" | "s" | "m" | "l" | "xl", text_size: "s" | "m" | "l", overlay_style: "auto" | "flat" | "gold" | "light", eyebrow, title (un mot clé entre *astérisques*), text (≤ 400 car.), height: "screen" | "large", words: "Mot 1\\nMot 2\\n…" (4 à 8 mots ou courtes expressions, un par ligne, défilent en bandeau), speed: "slow" | "normal" | "fast", cta_label, cta_href }
 text: { variant: "classic" | "centered" | "highlight", eyebrow, title, body, cta_label, cta_href }
 custom: { variant: "plain" | "soft" | "dark", eyebrow, title, body, cta_label, cta_href }
 cta: { variant: "dark" | "light" | "band" | "card" | "gold" | "split" | "outline" | "minimal", ${DISPLAY}, title, text, cta_label, cta_href }

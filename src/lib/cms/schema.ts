@@ -198,6 +198,10 @@ export const blockSchema = z.discriminatedUnion("type", [
     title: z.string().trim().min(1, "Le titre est requis.").max(160),
     text: str(400),
     image: imageSchema.nullable().default(null),
+    // A looping MP4 background takes the place of the background image.
+    video: videoSchema.nullable().default(null),
+    overlay_style: z.enum(["auto", "flat", "gold", "light"]).default("auto"),
+    overlay_opacity: z.coerce.number().int().min(0).max(100).default(100),
     height: z.enum(["screen", "large"]).default("screen"),
     // One word or short phrase per line, shown in the scrolling band.
     words: str(600),

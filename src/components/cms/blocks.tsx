@@ -1294,9 +1294,12 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
       // "Texte + image" frames the photo beside the text; without a photo it falls back to the left layout.
       const framed = v === "split" && !!block.image;
       return (
-        <InViewSection id={anchor} aria-labelledby={titleId} data-variant={v} className={cn("cms-anim bg-ink text-paper relative isolate flex scroll-mt-20 flex-col overflow-hidden", block.height === "screen" ? "min-h-[100svh]" : "min-h-[34rem] sm:min-h-[40rem]")}>
-          {block.image && !framed && <div className="cms-anim__media absolute inset-0 -z-20"><Picture image={block.image} sizes="100vw" priority={first} /></div>}
-          <div className={cn("absolute inset-0 -z-10", block.image && !framed ? "cms-anim__shade" : "cms-cta")} aria-hidden />
+        <InViewSection id={anchor} aria-labelledby={titleId} data-variant={v} data-overlay={block.overlay_style} className={cn("cms-anim bg-ink text-paper relative isolate flex scroll-mt-20 flex-col overflow-hidden", block.height === "screen" ? "min-h-[100svh]" : "min-h-[34rem] sm:min-h-[40rem]")}>
+          {block.video ? <HeroMedia images={[]} video={block.video} autoplay interval={5} dim={false} /> : block.image && !framed && <div className="cms-anim__media absolute inset-0 -z-20"><Picture image={block.image} sizes="100vw" priority={first} /></div>}
+          {/* Over a photo or video the veil's style and strength come from the admin; 0 % shows the media untouched. */}
+          {block.video || (block.image && !framed)
+            ? <div className="cms-anim__shade absolute inset-0 -z-10" style={{ opacity: block.overlay_opacity / 100 }} aria-hidden />
+            : <div className="cms-cta absolute inset-0 -z-10" aria-hidden />}
           <div className="cms-anim__aurora" aria-hidden><span /><span /><span /></div>
           <div className="cms-anim__grid" aria-hidden />
           <div className={cn("cms-anim__content mx-auto flex w-full flex-1 flex-col gap-12 px-4 py-20 sm:px-6 sm:py-28", centered ? "max-w-5xl items-center justify-center text-center" : "max-w-6xl text-left", v === "bottom" ? "justify-end" : "justify-center", framed && "lg:flex-row lg:items-center lg:gap-16")}>

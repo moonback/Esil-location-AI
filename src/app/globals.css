@@ -557,6 +557,14 @@
 .cms-anim[data-variant="bottom"] .cms-anim__shade {
   background: linear-gradient(to top, color-mix(in srgb, var(--ink) 96%, transparent) 15%, color-mix(in srgb, var(--ink) 30%, transparent) 75%);
 }
+/* Overlay style picked in the admin ("auto" keeps the layout's shade above). */
+.cms-anim[data-overlay="flat"] .cms-anim__shade { background: color-mix(in srgb, var(--ink) 72%, transparent); }
+.cms-anim[data-overlay="gold"] .cms-anim__shade {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--ink) 92%, transparent) 30%, color-mix(in srgb, var(--brass) 38%, transparent));
+}
+.cms-anim[data-overlay="light"] .cms-anim__shade {
+  background: radial-gradient(ellipse at center, transparent 30%, color-mix(in srgb, var(--ink) 75%, transparent));
+}
 
 /* Continuous life: each word floats on its own phase, so the title moves like a slow wave. */
 .cms-anim__float { animation: cms-anim-float 5s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -0.4s); }
