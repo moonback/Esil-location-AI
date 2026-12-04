@@ -43,12 +43,18 @@ export function ProductCard({ product, priority = false }: { product: CatalogPro
           <Link href={href} className="transition-colors hover:text-[#806126]">{product.name}</Link>
         </h3>
         <div className="mt-1 flex items-baseline gap-1.5">
-          <span className="text-[1.08rem] font-semibold tracking-[-0.025em] text-[#806126]">{formatEuros(product.daily_price_cents)}</span>
-          <span className="text-xs text-[#8a847a]">TTC / jour</span>
+          {product.daily_price_cents > 0 ? (
+            <>
+              <span className="text-[1.08rem] font-semibold tracking-[-0.025em] text-[#806126]">{formatEuros(product.daily_price_cents).replace(/,00(?=\s*€)/, "")}</span>
+              <span className="text-xs text-[#8a847a]">TTC / jour</span>
+            </>
+          ) : (
+            <span className="text-[1.08rem] font-semibold tracking-[-0.025em] text-[#806126]">Sur devis</span>
+          )}
         </div>
         <p className="flex items-center gap-2 text-xs text-[#777166]">
           <span className={product.stock_quantity > 0 ? "size-1.5 rounded-full bg-emerald-600" : "size-1.5 rounded-full bg-[#b49a68]"} />
-          {product.stock_quantity > 0 ? "Disponible sur demande" : "Disponibilité sur demande"}
+          {product.stock_quantity > 0 ? "Stock disponible — confirmation au devis" : "Disponibilité à confirmer"}
         </p>
         <div className="mt-auto flex flex-wrap gap-2 border-t border-[#eee9df] pt-4">
           <QuickAdd
