@@ -1,0 +1,83 @@
+.lights {
+  position: relative;
+  z-index: 40;
+  display: flex;
+  justify-content: space-around;
+  height: 7px;
+  margin-bottom: -2px;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 27px, color-mix(in srgb, var(--brass) 65%, transparent) 28px 29px, transparent 30px 54px);
+}
+.lights span {
+  position: relative;
+  top: 2px;
+  width: 7px;
+  height: 10px;
+  border-radius: 50% 50% 45% 45%;
+  background: #d7b76b;
+  box-shadow: 0 0 7px 2px #d7b76b88;
+  animation: holiday-glow 2.8s ease-in-out infinite alternate;
+}
+.lights span:nth-child(3n) { background: #a9c7b1; box-shadow: 0 0 8px 2px #a9c7b188; animation-delay: -1s; }
+.lights span:nth-child(3n + 1) { background: #c97b78; box-shadow: 0 0 8px 2px #c97b7888; animation-delay: -1.8s; }
+.banner {
+  position: relative;
+  z-index: 39;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 38px;
+  padding: 7px 16px;
+  color: #f9f6ec;
+  background: linear-gradient(100deg, #173b31, #20503f 48%, #173b31);
+  border-bottom: 1px solid #c7a45b88;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+.bannerText { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.bannerSub { color: #e6d9b8; letter-spacing: .04em; text-transform: none; }
+.bannerLine { width: clamp(18px, 5vw, 64px); height: 1px; background: linear-gradient(90deg, transparent, #d6bd7e); }
+.bannerLine:last-child { transform: rotate(180deg); }
+.sparkle { color: #e4c77e; font-size: 12px; }
+.snow {
+  position: fixed;
+  z-index: 35;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.flake {
+  position: absolute;
+  top: -12px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: .68;
+  filter: drop-shadow(0 0 3px #dbe8f5);
+  animation-name: holiday-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes holiday-fall {
+  0% { transform: translate3d(0, -2vh, 0); opacity: 0; }
+  12% { opacity: .72; }
+  88% { opacity: .58; }
+  100% { transform: translate3d(24px, 108vh, 0); opacity: 0; }
+}
+@keyframes holiday-glow {
+  from { opacity: .55; filter: brightness(.8); }
+  to { opacity: 1; filter: brightness(1.3); }
+}
+@media (max-width: 640px) {
+  .banner { min-height: 36px; font-size: 9px; letter-spacing: .07em; gap: 6px; }
+  .bannerSub { display: none; }
+  .lights { height: 5px; }
+  .lights span { width: 5px; height: 7px; }
+  .snow .flake:nth-child(2n) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lights span, .flake { animation: none !important; }
+  .flake { display: none; }
+}
