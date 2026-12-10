@@ -72,12 +72,12 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     ...link("cta", "bouton"),
   ],
   text: [
-    { key: "variant", label: "Présentation", kind: "select", options: [["classic", "Classique"], ["centered", "Centrée (image au-dessus)"], ["highlight", "Encadré mis en valeur"]] },
+    { key: "variant", label: "Présentation", kind: "select", options: [["image-left", "Image à gauche · texte à droite"], ["image-right", "Texte à gauche · image à droite"], ["image-top", "Image au-dessus · texte en dessous"], ["classic", "Classique"], ["centered", "Centrée (ancienne présentation)"], ["highlight", "Encadré mis en valeur"]] },
     { key: "eyebrow", label: "Surtitre", kind: "text" },
     { key: "title", label: "Titre", kind: "text" },
     { key: "body", label: "Texte", kind: "richtext", hint: RICH_HINT },
     { key: "image", label: "Image", kind: "optionalImage" },
-    { key: "image_side", label: "Position de l'image", kind: "select", options: [["left", "À gauche"], ["right", "À droite"]], when: (b) => !!b.image && b.variant !== "centered" },
+    { key: "image_side", label: "Position de l'image", kind: "select", options: [["left", "À gauche"], ["right", "À droite"]], when: (b) => !!b.image && !["centered", "image-top", "image-left", "image-right"].includes(String(b.variant)) },
     ...link("cta", "bouton"),
   ],
   image: [

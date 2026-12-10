@@ -334,7 +334,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
           {block.cta_label && block.cta_href && <Button asChild size="lg" className="mt-8"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button>}
         </>
       );
-      if (block.variant === "centered") {
+      if (block.variant === "centered" || block.variant === "image-top") {
         return (
           <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className={cn("mx-auto max-w-4xl scroll-mt-20 px-4 text-center sm:px-6", pad)}>
             {block.image && <div className="cms-reveal cms-unveil relative mb-10 aspect-[16/9] overflow-hidden rounded-2xl shadow-[0_24px_60px_rgba(27,24,18,0.14)]"><Picture image={block.image} sizes="(min-width: 1024px) 56rem, 100vw" /></div>}
@@ -352,9 +352,10 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
           </section>
         );
       }
+      const imageRight = block.variant === "image-right" || (block.variant === "classic" && block.image_side === "right");
       return (
         <section id={anchor} aria-labelledby={block.title ? titleId : undefined} className={cn("mx-auto max-w-7xl scroll-mt-20 px-4 sm:px-6", pad, block.image && "grid items-center gap-12 lg:grid-cols-2 lg:gap-16")}>
-          {block.image && <FramedPicture image={block.image} right={block.image_side === "right"} />}
+          {block.image && <FramedPicture image={block.image} right={imageRight} />}
           <div className={cn("cms-reveal", !block.image && "mx-auto max-w-3xl")}>{content()}</div>
         </section>
       );
