@@ -464,10 +464,10 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
     <section data-app-page onClickCapture={trackQuoteClick} className="relative mx-auto flex min-h-0 w-full min-w-0 max-w-12xl flex-1 flex-col px-4 sm:px-6">
       <div className="flex shrink-0 items-center gap-3 border-b border-black/5 py-3">
         {/* <span className="size-7 shrink-0 [&>svg]:size-full">{emblem}</span> */}
-        <span aria-hidden className="bg-ink text-brass relative grid size-9 shrink-0 place-items-center rounded-full font-heading text-base">
+        {/* <span aria-hidden className="bg-ink text-brass relative grid size-9 shrink-0 place-items-center rounded-full font-heading text-base">
           {name.charAt(0)}
           <span className={cn("absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-white", chat.sending ? "bg-brass motion-safe:animate-pulse" : "bg-emerald-500")} />
-        </span>
+        </span> */}
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-lg leading-tight">{name}</h1>
           <p className="text-muted-foreground text-xs" aria-live="polite">{chat.sending ? "Rédige une réponse…" : "Assistant · en ligne"}</p>
