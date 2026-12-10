@@ -255,3 +255,5 @@ export const settingsSchema = z.object({
   path: ["announcement_ends_on"],
   message: "La date de fin doit suivre la date de début.",
 });
+
+export type AnnouncementVariant = z.infer<typeof settingsSchema>["announcement_variant"];

@@ -1,6 +1,7 @@
 import { SettingsForm } from "@/components/admin/settings-form";
 import { AdminHeader } from "@/components/admin/ui";
 import { createClient } from "@/lib/supabase/server";
+import type { AnnouncementVariant } from "@/lib/validation";
 
 export const metadata = { title: "Paramètres" };
 
@@ -34,7 +35,7 @@ export default async function AdminSettingsPage() {
           quote_footer: s.quote_footer ?? "",
           admin_notification_email: s.admin_notification_email ?? "",
           announcement_text: s.announcement_text ?? "",
-          announcement_variant: s.announcement_variant ?? "classic",
+          announcement_variant: (s.announcement_variant ?? "classic") as AnnouncementVariant,
           announcement_link: s.announcement_link ?? "",
           announcement_starts_on: s.announcement_starts_on ?? "",
           announcement_ends_on: s.announcement_ends_on ?? "",
