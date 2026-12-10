@@ -80,6 +80,62 @@ export function readHeaderVariant(value: unknown): HeaderVariant {
   return headerVariantSchema.catch("classique").parse(header);
 }
 
+/**
+ * Seasonal themes, each stored under its own key of `theme` and kept apart from themeSchema like `header`.
+ * Order = priority when several are active the same day. Default dates are MM-DD (end before start = crosses the year end).
+ */
+export const SEASONS = {
+  newyear: { label: "Nouvel An", start: "12-26", end: "01-15", message: "Bonne année {année} ! Merci pour votre confiance", description: "Bandeau « Bonne année » et confettis multicolores." },
+  festive: { label: "Noël", start: "12-10", end: "01-05", message: "Joyeux Noël ! Toute l'équipe vous souhaite de belles fêtes", description: "Logo de Noël, bandeau « Joyeux Noël » et neige." },
+  valentin: { label: "Saint-Valentin", start: "02-07", end: "02-15", message: "Joyeuse Saint-Valentin ! Créez une soirée inoubliable", description: "Bandeau rose et cœurs qui s'envolent." },
+  halloween: { label: "Halloween", start: "10-24", end: "11-01", message: "Joyeux Halloween ! Préparez vos soirées frissons avec nous", description: "Bandeau orange et violet, citrouilles, chauves-souris et fantômes." },
+} as const;
+export type Season = keyof typeof SEASONS;
+export const seasonKeySchema = z.enum(Object.keys(SEASONS) as [Season, ...Season[]]);
+
+export const festiveSchema = z
+  .object({
+    enabled: z.boolean(),
+    starts_on: z.iso.date("Date de début invalide."),
+    ends_on: z.iso.date("Date de fin invalide."),
+    // Empty = the season's default message. Rendered as plain text by React, never as HTML.
+    message: z.string().trim().max(160, "160 caractères maximum.").default(""),
+  })
+  .refine((f) => f.ends_on >= f.starts_on, { path: ["ends_on"], message: "La fin doit être après le début." });
+export type Festive = z.infer<typeof festiveSchema>;
+
+/** Today as YYYY-MM-DD in Paris time, like the announcement banner. */
+export const parisToday = (date = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(date);
+
+/** Stored theme → one season's settings; when never saved, its current or next default dates, enabled. */
+export function readSeason(value: unknown, season: Season, today = parisToday()): Festive {
+  const stored = value && typeof value === "object" ? (value as Record<string, unknown>)[season] : undefined;
+  const parsed = festiveSchema.safeParse(stored);
+  if (parsed.success) return parsed.data;
+  const { start, end } = SEASONS[season];
+  const crosses = end < start;
+  const md = today.slice(5);
+  let year = Number(today.slice(0, 4));
+  if (crosses && md <= end) year -= 1; // still in the window that began last year
+  else if (!crosses && md > end) year += 1; // this year's window is over: show next year's
+  return { enabled: true, starts_on: `${year}-${start}`, ends_on: `${crosses ? year + 1 : year}-${end}`, message: "" };
+}
+
+/** Banner text: the admin's message (or the season default) with {année} replaced by the coming (or current) year. */
+export function seasonalGreeting(season: Season, message: string, today = parisToday()) {
+  const [year, month] = today.split("-").map(Number);
+  return (message || SEASONS[season].message).replaceAll("{année}", String(month === 12 ? year + 1 : year));
+}
+
+export const isFestiveActive = (f: Festive, today = parisToday()) => f.enabled && f.starts_on <= today && today <= f.ends_on;
+
+export const SEASON_KEYS = Object.keys(SEASONS) as Season[];
+
+/** The season shown today; the first in SEASONS order wins (New Year over Christmas). */
+export function activeSeason(value: unknown, today = parisToday()): Season | null {
+  return SEASON_KEYS.find((s) => isFestiveActive(readSeason(value, s, today), today)) ?? null;
+}
+
 /** Blends two #rrggbb colours (amount of `b` from 0 to 1). */
 export function mix(a: string, b: string, amount: number) {
   const ch = (c: string, i: number) => parseInt(c.slice(i, i + 2), 16);

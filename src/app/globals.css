@@ -801,3 +801,94 @@ body:has([data-app-page]) #contenu {
   .cms-product-showcase__cta:hover,
   .cms-product-showcase__media:hover img { transform: none !important; }
 }
+
+
+/* Seasonal themes (Christmas, New Year), dates and message set in Admin › Apparence: see src/components/site/seasonal.tsx. */
+.seasonal-banner {
+  position: relative;
+  overflow: hidden;
+  color: var(--paper);
+  background: linear-gradient(90deg, #5c1a1a, #7d2d26 30%, #1f3d2b 70%, #153024);
+  border-bottom: 1px solid color-mix(in srgb, var(--brass) 55%, transparent);
+}
+.seasonal-banner--newyear { background: linear-gradient(90deg, #11100e, #3a2d12 50%, #11100e); }
+/* Light sweep across the bar every few seconds. */
+.seasonal-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 35%, rgba(255, 248, 225, 0.28) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: seasonal-shine 5s cubic-bezier(0.77, 0, 0.175, 1) infinite;
+  pointer-events: none;
+}
+.seasonal-banner__star { display: inline-block; color: var(--brass); animation: seasonal-twinkle 1.8s ease-in-out infinite alternate; }
+.seasonal-banner__star:last-child { animation-delay: 0.9s; }
+@keyframes seasonal-shine { 0%, 40% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+@keyframes seasonal-twinkle { from { opacity: 0.45; transform: scale(0.8) rotate(0deg); } to { opacity: 1; transform: scale(1.15) rotate(45deg); } }
+
+.seasonal-snow { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
+.seasonal-snow span {
+  position: absolute;
+  top: -16px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 0 4px rgba(17, 16, 14, 0.25);
+  will-change: transform;
+  animation: seasonal-snowfall linear infinite;
+}
+/* Flakes sway left and right on the way down. */
+@keyframes seasonal-snowfall {
+  25% { transform: translate3d(calc(var(--drift, 0px) * -0.6), 26vh, 0); }
+  50% { transform: translate3d(var(--drift, 0px), 52vh, 0); }
+  75% { transform: translate3d(calc(var(--drift, 0px) * -0.4), 78vh, 0); }
+  to { transform: translate3d(var(--drift, 0px), 105vh, 0); }
+}
+
+/* New Year: colourful confetti that flip in 3D and flutter as they fall. */
+.seasonal-snow--newyear span { border-radius: 2px; box-shadow: none; animation-name: seasonal-confetti; }
+.seasonal-snow--newyear span:nth-child(7n) { background: #e63946; }
+.seasonal-snow--newyear span:nth-child(7n + 1) { background: #ffd166; }
+.seasonal-snow--newyear span:nth-child(7n + 2) { background: #06d6a0; }
+.seasonal-snow--newyear span:nth-child(7n + 3) { background: #118ab2; }
+.seasonal-snow--newyear span:nth-child(7n + 4) { background: #9b5de5; }
+.seasonal-snow--newyear span:nth-child(7n + 5) { background: #f15bb5; }
+.seasonal-snow--newyear span:nth-child(7n + 6) { background: #c7a45b; }
+.seasonal-snow--newyear span:nth-child(4n) { border-radius: 9999px; }
+@keyframes seasonal-confetti {
+  25% { transform: translate3d(calc(var(--drift, 0px) * -0.8), 26vh, 0) rotate3d(1, 0.4, 0.2, 200deg); }
+  50% { transform: translate3d(var(--drift, 0px), 52vh, 0) rotate3d(0.3, 1, 0.2, 400deg); }
+  75% { transform: translate3d(calc(var(--drift, 0px) * -0.5), 78vh, 0) rotate3d(1, 0.2, 0.6, 600deg); }
+  to { transform: translate3d(var(--drift, 0px), 105vh, 0) rotate3d(0.5, 1, 0.3, 800deg); }
+}
+
+
+/* Valentine's Day: pink bar, hearts drifting up from the bottom. */
+.seasonal-banner--valentin { background: linear-gradient(90deg, #7a1035, #b0174f 50%, #7a1035); }
+.seasonal-banner--valentin .seasonal-banner__star { color: #ffc2d4; }
+.seasonal-snow--valentin span,
+.seasonal-snow--halloween span { background: none; box-shadow: none; border-radius: 0; line-height: 1; }
+.seasonal-snow--valentin span { top: auto; bottom: -24px; animation-name: seasonal-rise; }
+.seasonal-snow--valentin span:nth-child(3n) { color: #e63973; }
+.seasonal-snow--valentin span:nth-child(3n + 1) { color: #ff8fab; }
+.seasonal-snow--valentin span:nth-child(3n + 2) { color: #c9184a; }
+@keyframes seasonal-rise {
+  25% { transform: translate3d(calc(var(--drift, 0px) * -0.6), -26vh, 0) rotate(-12deg) scale(1.05); }
+  50% { transform: translate3d(var(--drift, 0px), -52vh, 0) rotate(10deg) scale(0.95); }
+  75% { transform: translate3d(calc(var(--drift, 0px) * -0.4), -78vh, 0) rotate(-8deg) scale(1.05); }
+  to { transform: translate3d(var(--drift, 0px), -110vh, 0) rotate(6deg); }
+}
+
+/* Halloween: night-purple to pumpkin bar, pumpkins, bats and ghosts floating down. */
+.seasonal-banner--halloween { background: linear-gradient(90deg, #1a0b2e, #4a1d6b 45%, #9a3412); }
+.seasonal-snow--halloween span { animation-name: seasonal-haunt; }
+@keyframes seasonal-haunt {
+  25% { transform: translate3d(calc(var(--drift, 0px) * -1.2), 26vh, 0) rotate(-15deg); }
+  50% { transform: translate3d(var(--drift, 0px), 52vh, 0) rotate(12deg); }
+  75% { transform: translate3d(calc(var(--drift, 0px) * -0.8), 78vh, 0) rotate(-10deg); }
+  to { transform: translate3d(var(--drift, 0px), 105vh, 0) rotate(8deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seasonal-snow { display: none; }
+  .seasonal-banner::after, .seasonal-banner__star { animation: none; }
+}

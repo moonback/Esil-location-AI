@@ -2,6 +2,7 @@ import { useId } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { getSettings } from "@/lib/data/settings";
+import { activeSeason } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 /** Gold emblem used on standalone system pages such as the 404 page. */
@@ -16,13 +17,6 @@ export function Emblem({ className }: { className?: string }) {
       <path d="M17 27 V22.5 M23 27 V22.5" />
     </svg>
   );
-}
-
-/** True between December 10 and January 5 (inclusive), when the Christmas logo is shown. */
-export function isChristmasLogoPeriod(date = new Date()) {
-  const month = date.getMonth();
-  const day = date.getDate();
-  return (month === 11 && day >= 10) || (month === 0 && day <= 5);
 }
 
 /** Animated vector recreation of the ESIL-LOCATIONS brand mark. */
@@ -176,10 +170,11 @@ export async function Logo({
   const companyName = settings.company_name || "ESIL-LOCATION";
 
   if (variant === "header") {
+    const festive = activeSeason(settings.theme) === "festive";
     return (
       <Link href="/" aria-label={`${companyName}, accueil`} className={cn("group inline-flex min-w-0 items-center", className)}>
         <span className="relative block aspect-[380/72] w-[clamp(7.5rem,38vw,10.5rem)] shrink-0 sm:w-[187px]">
-          {isChristmasLogoPeriod() ? (
+          {festive ? (
             <Image
               src="/logo-noel.png"
               alt="ESIL-LOCATIONS — Location de matériel événementiel"

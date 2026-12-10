@@ -4,6 +4,7 @@ import { CompareBar } from "@/components/product/compare";
 import { FloatingContact } from "@/components/site/floating-contact";
 import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader } from "@/components/site/header";
+import { SeasonalBanner, Snowfall } from "@/components/site/seasonal";
 import { activeAnnouncement } from "@/lib/data/cms";
 import { getSettings } from "@/lib/data/settings";
 import { publicEnv } from "@/lib/env";
@@ -55,6 +56,8 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       <a href="#contenu" className="bg-ink text-paper sr-only z-50 px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Aller au contenu
       </a>
+      {!announcement && <SeasonalBanner />}
+      <Snowfall />
       {announcement && (() => {
         const styles = {
           classic: "bg-[#c7a45b] text-[#17140e] px-4 py-2 text-center text-sm font-medium",

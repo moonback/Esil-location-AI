@@ -160,6 +160,7 @@ L'interface d'administration est protégée par le rôle `admin`. Elle comprend 
 | Navigation | Édition des menus et éléments mis en avant |
 | Paramètres | Identité, coordonnées, informations légales, devis, livraison, grille des coefficients de durée (tarif dégressif), modèle IA de l'éditeur de pages, notifications et annonce |
 | Apparence | Logo, palette, typographies et paramètres visuels du thème |
+| Thèmes saisonniers (`/admin/themes`) | Nouvel An, Noël, Saint-Valentin et Halloween : activation, dates et message du bandeau (voir [Thèmes saisonniers](#thèmes-saisonniers)) |
 | SEO intelligent | Audits des fiches produits, catégories et pages CMS en arrière-plan, scores, constats, propositions à valider, aperçu Google, budget IA, données Google Search Console, réinitialisation (voir [SEO intelligent](#-seo-intelligent)) |
 | Assistant vocal (`/admin/assistant`) | Nom de l'assistant, réglages du assistant vocal Gemini Live, test de connexion, budget et historique des sessions (voir [assistant](#-assistant-technicien-vocal)) |
 
@@ -223,6 +224,27 @@ L'icône (onglet du navigateur, favoris, écran d'accueil iOS) est le logo rond 
 | `public/apple-touch-icon.png` | 180 px pour l'écran d'accueil iOS |
 
 Les fichiers sont déclarés dans `generateMetadata` (`src/app/layout.tsx`). Si la colonne `company_settings.favicon_url` est renseignée, cette URL remplace l'icône par défaut (aucun écran d'administration ne la modifie encore). Pour changer l'icône, modifier `public/icon.svg` puis régénérer les PNG et l'ICO à partir de ce fichier.
+
+### Thèmes saisonniers
+
+Depuis `/admin/themes` (menu **Configuration › Thèmes saisonniers**), chaque thème s'active ou se désactive, avec ses dates de début et de fin (incluses) et le message de son bandeau. Le thème s'applique au site public et aux pages de connexion et d'inscription ; l'administration n'est pas décorée.
+
+| Thème | Dates par défaut | Visuel |
+| --- | --- | --- |
+| Nouvel An | 26 déc. → 15 janv. | Bandeau noir et or « Bonne année », confettis multicolores en 3D |
+| Noël | 10 déc. → 5 janv. | Logo de Noël (`public/logo-noel.png`), bandeau bordeaux et vert, neige |
+| Saint-Valentin | 7 → 15 févr. | Bandeau rose, cœurs qui s'envolent |
+| Halloween | 24 oct. → 1er nov. | Bandeau violet et orange, citrouilles, chauves-souris et fantômes |
+
+Règles :
+
+- **Priorité** : si plusieurs thèmes sont actifs le même jour, le premier du tableau ci-dessus l'emporte (le Nouvel An passe devant Noël). La page admin indique le thème affiché aujourd'hui (heure de Paris).
+- **Message** : laissé vide, le message par défaut du thème s'affiche. `{année}` est remplacé par l'année à venir en décembre, par l'année en cours sinon. 160 caractères au maximum, affichés comme du texte (jamais comme du HTML).
+- **Annonce** : une annonce active (Paramètres) remplace le bandeau saisonnier ; les animations restent.
+- **Dates par défaut** : tant qu'un thème n'a jamais été enregistré, ses dates suivent la saison en cours ou la prochaine. Une fois enregistrées, elles sont fixes : il faut les reporter d'une année sur l'autre.
+- **Accessibilité** : décors en CSS uniquement, ignorés par les lecteurs d'écran et sans effet sur les clics ; ils disparaissent si l'utilisateur a demandé à réduire les animations.
+
+Stockage : chaque thème est une clé de la colonne JSON `company_settings.theme` (`newyear`, `festive`, `valentin`, `halloween`, au format `{ enabled, starts_on, ends_on, message }`), sans migration. Logique et validation : `src/lib/theme.ts` (`SEASONS`, `readSeason`, `activeSeason`) ; rendu : `src/components/site/seasonal.tsx` ; Server Action : `saveSeasonTheme` dans `src/app/actions/admin-ops.ts` ; tests : `tests/unit/festive-theme.test.ts`.
 
 ## 🔎 SEO intelligent
 
@@ -592,7 +614,7 @@ Vue fonctionnelle des principaux répertoires :
 │   │   ├── supabase/               # Clients Supabase
 │   │   ├── auth.ts                 # Contrôles d'accès
 │   │   ├── pricing.ts              # Calculs tarifaires
-│   │   ├── theme.ts                # Thème et contraste
+│   │   ├── theme.ts                # Thème, contraste et thèmes saisonniers
 │   │   ├── uploads.ts              # Validation des images
 │   │   └── validation.ts           # Schémas Zod
 │   ├── proxy.ts

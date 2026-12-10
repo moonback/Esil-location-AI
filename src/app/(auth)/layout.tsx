@@ -1,11 +1,14 @@
 import Image from "next/image";
-import { EsilAnimatedLogo, Logo, isChristmasLogoPeriod } from "@/components/site/logo";
+import { EsilAnimatedLogo, Logo } from "@/components/site/logo";
+import { Snowfall, seasonNow } from "@/components/site/seasonal";
 import { AuthTabs } from "./auth-tabs";
 
 /** Mockup layout: a dark brand panel beside a white card with Connexion / Inscription tabs. */
-export default function AuthLayout({ children }: LayoutProps<"/">) {
+export default async function AuthLayout({ children }: LayoutProps<"/">) {
+  const festive = (await seasonNow()) === "festive";
   return (
     <div className="bg-ink flex min-h-screen flex-col">
+      <Snowfall />
       <header className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6">
         <Logo variant="header" />
       </header>
@@ -14,7 +17,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
           <div className="bg-ink relative isolate hidden min-h-[38rem] flex-col items-center justify-center p-12 text-center lg:flex">
             <Image src="https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?w=1400&q=75" alt="" fill sizes="50vw" className="-z-10 object-cover opacity-40" />
             <span className="block aspect-[380/72] w-full max-w-sm">
-              {isChristmasLogoPeriod() ? (
+              {festive ? (
                 <Image
                   src="/logo-noel.png"
                   alt="ESIL-LOCATIONS — Location de matériel événementiel"

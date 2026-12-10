@@ -10,7 +10,7 @@ import { toISODate } from "@/lib/pricing";
 import { notifyQuoteSent, notifyRentalConfirmed } from "@/lib/services/notifications";
 import { createClient } from "@/lib/supabase/server";
 import { validateImage } from "@/lib/uploads";
-import { HEADER_VARIANTS, headerVariantSchema, readHeaderVariant, themeSchema } from "@/lib/theme";
+import { HEADER_VARIANTS, SEASONS, SEASON_KEYS, festiveSchema, headerVariantSchema, readHeaderVariant, seasonKeySchema, themeSchema } from "@/lib/theme";
 import { quoteSchema, rentalUpdateSchema, settingsSchema } from "@/lib/validation";
 import { Constants } from "@/types/database";
 
@@ -206,10 +206,12 @@ export async function saveAppearanceTheme(input: unknown): Promise<ActionResult>
   const { db } = await adminDb();
   const parsed = themeSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
-  // themeSchema strips `header`: carry the stored header variant over so saving colours keeps it.
+  // themeSchema strips `header` and the seasonal themes: carry them over (as stored, so unsaved seasons keep rolling defaults).
   const { data: current, error: readError } = await db.from("company_settings").select("theme").eq("id", 1).single();
   if (readError) return fail(readError);
-  const { error } = await db.from("company_settings").update({ theme: { ...parsed.data, header: readHeaderVariant(current.theme) } }).eq("id", 1);
+  const stored = current.theme && typeof current.theme === "object" && !Array.isArray(current.theme) ? current.theme : {};
+  const seasons = Object.fromEntries(SEASON_KEYS.filter((s) => stored[s] !== undefined).map((s) => [s, stored[s]]));
+  const { error } = await db.from("company_settings").update({ theme: { ...parsed.data, header: readHeaderVariant(current.theme), ...seasons } }).eq("id", 1);
   if (error) return fail(error);
   revalidatePath("/", "layout");
   revalidatePath("/admin/apparence");
@@ -228,6 +230,24 @@ export async function saveHeaderVariant(input: unknown): Promise<ActionResult> {
   revalidatePath("/", "layout");
   revalidatePath("/admin/apparence");
   return { ok: true, data: undefined, message: `En-tête « ${HEADER_VARIANTS[parsed.data].label} » appliqué.` };
+}
+
+/** Saves one seasonal theme's (Christmas or New Year) switch and dates. */
+export async function saveSeasonTheme(seasonInput: unknown, input: unknown): Promise<ActionResult> {
+  const { db } = await adminDb();
+  const season = seasonKeySchema.safeParse(seasonInput);
+  if (!season.success) return bad("Thème");
+  const parsed = festiveSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const { data: current, error: readError } = await db.from("company_settings").select("theme").eq("id", 1).single();
+  if (readError) return fail(readError);
+  const theme = current.theme && typeof current.theme === "object" && !Array.isArray(current.theme) ? current.theme : {};
+  const { error } = await db.from("company_settings").update({ theme: { ...theme, [season.data]: parsed.data } }).eq("id", 1);
+  if (error) return fail(error);
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/themes");
+  const label = SEASONS[season.data].label;
+  return { ok: true, data: undefined, message: parsed.data.enabled ? `Thème ${label} enregistré.` : `Thème ${label} désactivé.` };
 }
 
 export async function uploadLogo(formData: FormData): Promise<ActionResult> {
