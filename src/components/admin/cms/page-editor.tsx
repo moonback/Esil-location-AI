@@ -276,6 +276,7 @@ const BLOCK_META: Record<BlockType, { icon: LucideIcon; hint: string }> = {
   cta: { icon: Megaphone, hint: "Bandeau sombre avec un bouton d'action." },
   faq: { icon: MessageCircleQuestion, hint: "Questions fréquentes d'un thème." },
   products: { icon: ShoppingBag, hint: "Produits mis en avant, d'une catégorie ou choisis." },
+  productShowcase: { icon: Star, hint: "Met en valeur un produit unique avec dix présentations visuelles." },
   featuredProducts: { icon: Star, hint: "Sélection manuelle de produits phares avec plusieurs présentations." },
   categories: { icon: LayoutGrid, hint: "Vignettes, cartes, carrousel, mosaïque ou bandeau des catégories." },
   features: { icon: ListOrdered, hint: "Étapes numérotées ou engagements avec icônes." },
