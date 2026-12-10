@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Block, CmsImage } from "@/lib/cms/schema";
-import { RichText } from "@/components/cms/blocks";
+import { RichText } from "@/components/cms/rich-text";
 
 type Slide = { image: CmsImage; title: string; text: string; cta_label: string; cta_href: string };
 type Variant = Extract<Block, { type: "slider" }>["variant"];
