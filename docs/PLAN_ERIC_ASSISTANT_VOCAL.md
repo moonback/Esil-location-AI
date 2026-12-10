@@ -13,7 +13,7 @@ Donner à chaque **administrateur connecté** un bouton flottant, présent en ba
 - il connaît la page où se trouve l'administrateur ;
 - il peut être interrompu à tout moment, comme une vraie conversation.
 
-Le modèle est **Gemini 3.8 Live** (`gemini-3.8-live`), recommandé par Google pour les agents vocaux à faible latence. Tous les réglages se font dans l'administration.
+Le modèle est **Gemini 3.8 Live** (`gemini-4-live`), recommandé par Google pour les agents vocaux à faible latence. Tous les réglages se font dans l'administration.
 
 **Hors périmètre de la première version** : accès pour les clients, vidéo ou partage d'écran, actions d'écriture automatiques dans la base.
 
@@ -68,7 +68,7 @@ Nouvelle page **`/admin/eric`** (entrée « Eric » dans la barre latérale), su
 | --- | --- | --- |
 | Activer Eric | interrupteur | désactivé |
 | Afficher aussi sur le site public | interrupteur | activé (admins uniquement) |
-| Modèle | liste | `gemini-3.8-live` |
+| Modèle | liste | `gemini-4-live` |
 | Voix | liste des voix proposées par l'API | à choisir |
 | Langue | liste | français |
 | Personnalité et consignes | zone de texte | prompt par défaut (§ 6) |

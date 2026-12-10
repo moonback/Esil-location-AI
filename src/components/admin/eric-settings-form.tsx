@@ -181,7 +181,7 @@ export function EricSettingsForm({ defaults, searchModels, chatModels, geminiCon
         <Card id="eric-voix" icon={AudioLines} title="Voix et modèle" hint={`Le modèle Gemini Live utilisé, la langue parlée et le timbre de ${name}.`}>
           <div className="space-y-6">
             <div className="grid gap-5 sm:grid-cols-2">
-              <Field label="Modèle Gemini Live" hint="Par défaut : gemini-3.8-live."><Input className="font-mono text-[0.85rem]" value={values.model} onChange={(e) => set("model", e.target.value)} /></Field>
+              <Field label="Modèle Gemini Live" hint="Par défaut : gemini-4-live."><Input className="font-mono text-[0.85rem]" value={values.model} onChange={(e) => set("model", e.target.value)} /></Field>
               <Field label="Langue" hint="Code de langue, ex. fr-FR."><Input className="font-mono text-[0.85rem]" value={values.language_code} onChange={(e) => set("language_code", e.target.value)} /></Field>
               <EricChatModelPicker value={values.chat_model} onChange={(model) => set("chat_model", model)} models={chatModels} configured={{ google: geminiConfigured, openrouter: openRouterConfigured }} />
             </div>

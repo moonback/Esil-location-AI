@@ -406,22 +406,22 @@ export function PublicAssistant({ name, emblem, greeting, suggestions }: { name:
         {history}
         {/* Auto margins centre the block without clipping its top when the screen is short. */}
         <div className="mx-auto mt-auto w-full max-w-3xl motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500 motion-safe:ease-out">
-          <span aria-hidden className="bg-ink text-brass font-heading relative mx-auto mb-5 grid size-14 place-items-center rounded-2xl text-2xl shadow-[0_14px_34px_-14px_rgba(0,0,0,0.55)] ring-1 ring-white/10">
+          {/* <span aria-hidden className="bg-ink text-brass font-heading relative mx-auto mb-5 grid size-14 place-items-center rounded-2xl text-2xl shadow-[0_14px_34px_-14px_rgba(0,0,0,0.55)] ring-1 ring-white/10">
             {name.charAt(0)}
             <span className="border-paper absolute -right-1 -bottom-1 size-3.5 rounded-full border-2 bg-emerald-500" />
-          </span>
+          </span> */}
           <p className="border-brass/30 text-brass-deep mx-auto flex w-fit items-center gap-2 rounded-full border bg-white/70 px-3 py-1 text-xs font-medium backdrop-blur">
             <span className="relative flex size-2">
               <span className="bg-brass absolute inline-flex size-full rounded-full opacity-60 motion-safe:animate-ping" />
               <span className="bg-brass relative inline-flex size-2 rounded-full" />
             </span>
-            {name} · Assistant disponible
+            {name} · Conseiller disponible
           </p>
           <h1 className="font-heading mt-5 text-center text-4xl tracking-tight text-balance sm:text-5xl">
             {/* <span className="size-9 shrink-0 sm:size-11 [&>svg]:size-full">{emblem}</span> */}
             {greeting}
           </h1>
-          <p className="text-muted-foreground mx-auto mt-4 max-w-xl text-center text-pretty">Je suis {name}, je vous aide à trouver le bon matériel et à vérifier sa disponibilité.</p>
+          <p className="text-muted-foreground mx-auto mt-4 max-w-xl text-center text-pretty">Trouvez le matériel adapté à votre événement et vérifiez sa disponibilité.</p>
           {resume ? (
             <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-white/90 px-4 py-3 text-sm shadow-[0_10px_30px_-18px_rgba(0,0,0,0.3)] ring-1 ring-black/[0.06] motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
               <span className="bg-brass/10 text-brass-deep grid size-8 shrink-0 place-items-center rounded-xl"><History className="size-4" aria-hidden /></span>

@@ -296,7 +296,7 @@ Facultatif. Lorsque `GSC_SERVICE_ACCOUNT_EMAIL`, `GSC_SERVICE_ACCOUNT_PRIVATE_KE
 
 ## 🎧 assistant, assistant vocal
 
-Assistant vocal **réservé aux administrateurs** : un bouton dans l'en-tête (back-office et, si activé, site public) ouvre une conversation vocale bidirectionnelle en temps réel avec Gemini Live (`gemini-3.8-live` par défaut). Eric est le nom par défaut : il se change dans **Réglages › Personnalité › Nom de l'assistant** ; le bouton, la fenêtre d'appel, le menu d'administration et la présentation vocale (les « Eric » des prompts sont remplacés au moment de l'appel) reprennent ce nom. Eric aide à utiliser l'administration, à consulter les données métier et à préparer certaines opérations. Il peut être interrompu à tout moment.
+Assistant vocal **réservé aux administrateurs** : un bouton dans l'en-tête (back-office et, si activé, site public) ouvre une conversation vocale bidirectionnelle en temps réel avec Gemini Live (`gemini-4-live` par défaut). Eric est le nom par défaut : il se change dans **Réglages › Personnalité › Nom de l'assistant** ; le bouton, la fenêtre d'appel, le menu d'administration et la présentation vocale (les « Eric » des prompts sont remplacés au moment de l'appel) reprennent ce nom. Eric aide à utiliser l'administration, à consulter les données métier et à préparer certaines opérations. Il peut être interrompu à tout moment.
 
 ```mermaid
 sequenceDiagram

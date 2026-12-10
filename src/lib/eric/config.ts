@@ -226,7 +226,7 @@ export const ERIC_PUBLIC_DEFAULT_SUGGESTIONS: EricSuggestion[] = [
   { label: "Livraison et installation", prompt: "Comment se passent la livraison, l'installation et la reprise du matériel ?" },
 ];
 export const isEricToolName = (value: string): value is EricToolName => Object.hasOwn(ERIC_TOOLS, value);
-export const ERIC_DEFAULT_MODEL = "gemini-3.8-live";
+export const ERIC_DEFAULT_MODEL = "gemini-4-live";
 /** Written chat (generateContent + function calling): default and suggestions for the admin setting. */
 export const ERIC_DEFAULT_CHAT_MODEL = "gemini-flash-latest";
 /** Tried when the chosen chat model is overloaded or retired. */
