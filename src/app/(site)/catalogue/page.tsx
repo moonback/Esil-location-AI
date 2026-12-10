@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LayoutGrid, Search } from "lucide-react";
-import { RichText } from "@/components/cms/blocks";
+import { RichText } from "@/components/cms/rich-text";
 import { Button } from "@/components/ui/button";
 import { CategoryIcon } from "@/components/product/category-icon";
 import { MobileCatalogueDrawer } from "@/components/product/mobile-catalogue-drawer";
