@@ -99,6 +99,11 @@ describe("rich text", () => {
   it("keeps supported editor formatting and removes unsafe markup and attributes", () => {
     expect(sanitizeProductHtml('<p onclick="alert(1)">Texte <strong>gras</strong></p><script>alert(1)</script><a href="javascript:alert(1)">lien</a>')).toBe("<p>Texte <strong>gras</strong></p><a>lien</a>");
   });
+  it("accepts rich HTML in block text and nested item descriptions", () => {
+    const html = '<p>Texte <strong>enrichi</strong> avec <em>italique</em>.</p>';
+    expect(blockSchema.parse({ ...emptyBlock("cta"), text: html }).text).toBe(html);
+    expect(blockSchema.parse({ ...emptyBlock("features"), items: [{ title: "Étape", text: html, icon: "check" }] }).items[0].text).toBe(html);
+  });
   it("splits paragraphs, headings and lists", () => {
     const blocks = parseRichText("## Titre\n\nLigne 1\nLigne 2\n\n- un\n- deux");
     expect(blocks.map((b) => b.kind)).toEqual(["h", "p", "ul"]);
