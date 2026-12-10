@@ -1301,7 +1301,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
                 return (
                   <Link key={product.id} href={`/produits/${product.slug}`} className={`cms-anim__product cms-anim__product--${index + 1}`}>
                     <span className="cms-anim__product-image">
-                      {photo ? <Image src={photo.url} alt={photo.alt ?? product.name} fill sizes="(min-width: 1024px) 18vw, 34vw" className="object-contain" /> : <PackageCheck aria-hidden />}
+                      {photo ? <Image src={photo.url} alt={product.name} fill sizes="(min-width: 1024px) 18vw, 34vw" className="object-contain" /> : <PackageCheck aria-hidden />}
                     </span>
                     <span className="cms-anim__product-info">
                       <span className="cms-anim__product-name">{product.name}</span>
