@@ -210,6 +210,8 @@ export const blockSchema = z.discriminatedUnion("type", [
     title: z.string().trim().min(1, "Le titre est requis.").max(160),
     text: str(10_000),
     image: imageSchema.nullable().default(null),
+    // Optional floating product cards (3 to 5) over the animated full-screen scene.
+    floating_product_ids: z.array(z.uuid()).max(5, "5 produits flottants maximum.").default([]),
     // A looping MP4 background takes the place of the background image.
     video: videoSchema.nullable().default(null),
     overlay_style: z.enum(["auto", "flat", "gold", "light"]).default("auto"),

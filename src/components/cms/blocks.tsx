@@ -7,6 +7,7 @@ import { CategoryIcon } from "@/components/product/category-icon";
 import { ProductCard } from "@/components/product/product-card";
 import { ProductShowcase } from "@/components/cms/product-showcase";
 import { youtubeId, type Block, type CmsImage } from "@/lib/cms/schema";
+import { formatEuros } from "@/lib/pricing";
 import { getCategoryTree, getProductSelection, getProductsByIds, type CatalogProduct } from "@/lib/data/catalog";
 import { getFaq, getTestimonials } from "@/lib/data/cms";
 import { cn } from "@/lib/utils";
@@ -1272,6 +1273,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
       );
 
     case "animated": {
+      const floatingProducts = block.floating_product_ids.length ? await getProductsByIds(block.floating_product_ids) : [];
       const words = block.words.split("\n").map((w) => w.trim()).filter(Boolean);
       // Repeat short lists so one copy of the band is wider than the screen and the loop has no gap.
       const band = words.length ? Array.from({ length: Math.ceil(12 / words.length) }, () => words).flat() : [];
@@ -1292,6 +1294,24 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
             : <div className="cms-cta absolute inset-0 -z-10" aria-hidden />}
           <div className="cms-anim__aurora" aria-hidden><span /><span /><span /></div>
           <div className="cms-anim__grid" aria-hidden />
+          {floatingProducts.length > 0 && (
+            <div className="cms-anim__products" aria-label="Produits disponibles à la location">
+              {floatingProducts.map((product, index) => {
+                const photo = product.product_images[0];
+                return (
+                  <Link key={product.id} href={`/produits/${product.slug}`} className={`cms-anim__product cms-anim__product--${index + 1}`}>
+                    <span className="cms-anim__product-image">
+                      {photo ? <Image src={photo.url} alt={product.name} fill sizes="(min-width: 1024px) 18vw, 34vw" className="object-contain" /> : <PackageCheck aria-hidden />}
+                    </span>
+                    <span className="cms-anim__product-info">
+                      <span className="cms-anim__product-name">{product.name}</span>
+                      <span className="cms-anim__product-price">{product.daily_price_cents > 0 ? <>{formatEuros(product.daily_price_cents).replace(/,00(?=\s*€)/, "")} <small>/ jour</small></> : "Sur devis"}</span>
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
           <div className={cn("cms-anim__content mx-auto flex w-full flex-1 flex-col gap-12 px-4 py-20 sm:px-6 sm:py-28", centered ? "max-w-5xl items-center justify-center text-center" : "max-w-6xl text-left", v === "bottom" ? "justify-end" : "justify-center", framed && "lg:flex-row lg:items-center lg:gap-16")}>
             <div className={cn("flex flex-col", centered ? "items-center" : "items-start", framed && "lg:flex-1", v === "card" && "w-full rounded-[2rem] border border-white/10 bg-black/30 px-6 py-12 shadow-[0_30px_80px_rgba(0,0,0,0.45)] backdrop-blur-md sm:px-14 sm:py-16")}>
               {block.eyebrow && <p className="cms-anim__in cms-anim__eyebrow text-brass mb-5 flex items-center gap-3 text-xs font-semibold tracking-[0.2em] uppercase" style={delay(0)}><span className="bg-brass h-px w-8" aria-hidden />{block.eyebrow}{centered && <span className="bg-brass h-px w-8" aria-hidden />}</p>}
