@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Bold, Heading2, Italic, List, ListOrdered, Underline } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { sanitizeProductHtml } from "@/lib/sanitize-html";
@@ -21,10 +21,14 @@ export function RichTextEditor({ value, onChange, onBlur, invalid }: {
   invalid?: boolean;
 }) {
   const editor = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = editor.current;
+    if (element && element.innerHTML !== sanitizeProductHtml(value)) element.innerHTML = sanitizeProductHtml(value);
+  }, [value]);
   const run = (command: string, argument?: string) => {
     editor.current?.focus();
     document.execCommand(command, false, argument);
-    onChange(editor.current?.innerHTML ?? "");
+    onChange(sanitizeProductHtml(editor.current?.innerHTML ?? ""));
   };
 
   return (
@@ -45,12 +49,11 @@ export function RichTextEditor({ value, onChange, onBlur, invalid }: {
         contentEditable
         suppressContentEditableWarning
         role="textbox"
-        aria-label="Description enrichie du produit"
+        aria-label="Texte enrichi"
         aria-multiline="true"
-        data-placeholder="Rédigez la description du produit…"
+        data-placeholder="Rédigez votre texte…"
         className="product-rich-editor min-h-44 px-3 py-3 text-sm outline-none [&_p]:my-2 [&_h2]:my-3 [&_h2]:text-lg [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_a]:text-brass-deep [&_a]:underline"
-        dangerouslySetInnerHTML={{ __html: sanitizeProductHtml(value) }}
-        onInput={(event) => onChange(event.currentTarget.innerHTML)}
+        onInput={(event) => onChange(sanitizeProductHtml(event.currentTarget.innerHTML))}
         onBlur={onBlur}
       />
     </div>

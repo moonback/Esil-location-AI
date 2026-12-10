@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Block, CmsImage } from "@/lib/cms/schema";
+import { RichText } from "@/components/cms/rich-text";
 
 type Slide = { image: CmsImage; title: string; text: string; cta_label: string; cta_href: string };
 type Variant = Extract<Block, { type: "slider" }>["variant"];
@@ -53,7 +54,7 @@ export function CmsSlider({ slides, autoplay, interval, variant = "overlay" }: {
         <div className="flex flex-col items-start justify-center p-8 sm:p-12">
           <div key={active} className="cms-slide-in">
             {slide.title && <h3 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{slide.title}</h3>}
-            {slide.text && <p className={`mt-5 text-base leading-7 sm:text-lg ${dark ? "text-paper/75" : "text-muted-foreground"}`}>{slide.text}</p>}
+            {slide.text && <RichText source={slide.text} className={`mt-5 text-base leading-7 sm:text-lg ${dark ? "text-paper/75" : "text-muted-foreground"}`} />}
             {slide.cta_label && slide.cta_href && <Link href={slide.cta_href} className={`mt-7 inline-flex min-h-11 items-center rounded-full px-6 py-3 text-sm font-semibold transition-colors ${dark ? "bg-brass text-ink hover:bg-white" : "bg-ink text-paper hover:bg-brass hover:text-ink"}`}>{slide.cta_label}</Link>}
           </div>
           {controls(dark, false)}
@@ -73,7 +74,7 @@ export function CmsSlider({ slides, autoplay, interval, variant = "overlay" }: {
       <div className={`absolute inset-0 -z-10 ${centered ? "bg-black/55" : "bg-gradient-to-r from-black/80 via-black/45 to-black/10"}`} aria-hidden />
       <div key={fading ? active : undefined} className={`flex min-h-[25rem] flex-col justify-center p-8 pb-20 sm:min-h-[32rem] sm:p-14 ${fading ? "cms-slide-in" : ""} ${centered ? "mx-auto max-w-3xl items-center text-center" : "max-w-3xl items-start"}`}>
         {slide.title && <h3 className="text-3xl font-semibold tracking-tight text-balance sm:text-5xl">{slide.title}</h3>}
-        {slide.text && <p className="mt-5 max-w-2xl text-base leading-7 text-white/90 sm:text-lg">{slide.text}</p>}
+        {slide.text && <RichText source={slide.text} className="mt-5 max-w-2xl text-base leading-7 text-white/90 sm:text-lg" />}
         {slide.cta_label && slide.cta_href && <Link href={slide.cta_href} className="mt-7 inline-flex min-h-11 items-center rounded-full bg-brass px-6 py-3 text-sm font-semibold text-ink transition-colors hover:bg-white">{slide.cta_label}</Link>}
       </div>
       {variant !== "thumbs" && controls(true)}

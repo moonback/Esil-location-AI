@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { RichTextEditor } from "@/components/admin/rich-text-editor";
 import { cn } from "@/lib/utils";
 import { BLOCK_LABELS, emptyBlock, FEATURE_ICONS, type Block, type BlockType, type CmsImage, type PageContent } from "@/lib/cms/schema";
 import { AiBlockDialog } from "./ai-block-dialog";
@@ -34,7 +35,7 @@ export type EditorOptions = {
   themes: string[];
 };
 
-const RICH_HINT = "Ligne vide = nouveau paragraphe · « ## » titre · « - » liste · **gras** · [texte](/lien)";
+const RICH_HINT = "Utilisez la barre d’outils pour mettre en gras, italique, souligner, ajouter un titre, des listes ou un lien.";
 const link = (prefix: string, what: string): FieldDef[] => [
   { key: `${prefix}_label`, label: `Texte du ${what}`, kind: "text" },
   { key: `${prefix}_href`, label: `Lien du ${what}`, kind: "href" },
@@ -51,7 +52,7 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     ...display,
     { key: "eyebrow", label: "Surtitre", kind: "text" },
     { key: "title", label: "Titre", kind: "text", hint: "Entourez un mot d'astérisques (*mot*) pour l'afficher en doré." },
-    { key: "text", label: "Texte", kind: "textarea" },
+    { key: "text", label: "Texte", kind: "richtext" },
     { key: "media_mode", label: "Type de média du bandeau", kind: "select", options: [["image", "Image de fond"], ["carousel", "Images du carrousel"], ["video", "Vidéo MP4"]] },
     { key: "image", label: "Image de fond", kind: "optionalImage", when: (b) => !b.media_mode || b.media_mode === "image" },
     { key: "images", label: "Images du carrousel (10 maximum)", kind: "images", when: (b) => b.media_mode === "carousel" },
@@ -101,7 +102,7 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "variant", label: "Présentation", kind: "select", options: [["dark", "Fond sombre centré"], ["light", "Fond clair centré"], ["band", "Bande compacte (texte + bouton)"], ["card", "Carte sombre flottante"], ["gold", "Fond doré"], ["split", "Grand titre + texte à droite"], ["outline", "Encadré à coins dorés"], ["minimal", "Épuré (lien souligné)"]] },
     ...display,
     { key: "title", label: "Titre", kind: "text" },
-    { key: "text", label: "Texte", kind: "textarea" },
+    { key: "text", label: "Texte", kind: "richtext" },
     ...link("cta", "bouton"),
   ],
   faq: [
@@ -120,7 +121,7 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
   ],
   featuredProducts: [
     { key: "title", label: "Titre de section", kind: "text" },
-    { key: "text", label: "Texte d’introduction", kind: "textarea" },
+    { key: "text", label: "Texte d’introduction", kind: "richtext" },
     { key: "product_ids", label: "Produits phares (dans l'ordre d'affichage)", kind: "products" },
     { key: "variant", label: "Présentation", kind: "select", options: [["grid", "Grille de cartes"], ["carousel", "Carrousel horizontal"], ["spotlight", "Produit vedette + sélection"], ["duo", "Deux grandes colonnes"], ["compact", "Grille compacte (5 colonnes)"], ["bento", "Mosaïque (premier produit en grand)"], ["staggered", "Grille en escalier"], ["dark", "Grille sur panneau sombre"]] },
     { key: "columns", label: "Colonnes (grille)", kind: "select", options: [["2", "2 colonnes"], ["3", "3 colonnes"], ["4", "4 colonnes"]], when: (b) => b.variant === "grid" },
@@ -141,7 +142,7 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
   beforeAfter: [
     { key: "variant", label: "Présentation", kind: "select", options: [["side", "Côte à côte"], ["compare", "Comparateur à glisser"]] },
     { key: "title", label: "Titre", kind: "text" },
-    { key: "text", label: "Introduction", kind: "textarea" },
+    { key: "text", label: "Introduction", kind: "richtext" },
     { key: "before_image", label: "Photo avant", kind: "optionalImage" },
     { key: "before_caption", label: "Légende avant", kind: "text" },
     { key: "after_image", label: "Photo après", kind: "optionalImage" },
@@ -152,7 +153,7 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
   thematic: [
     { key: "variant", label: "Présentation", kind: "select", options: [["grid", "Grille"], ["carousel", "Carrousel horizontal"], ["duo", "Deux grandes colonnes"], ["compact", "Grille compacte (5 colonnes)"], ["bento", "Mosaïque (premier produit en grand)"], ["staggered", "Grille en escalier"], ["dark", "Grille sur panneau sombre"]] },
     { key: "title", label: "Titre", kind: "text" },
-    { key: "text", label: "Introduction", kind: "textarea" },
+    { key: "text", label: "Introduction", kind: "richtext" },
     { key: "product_ids", label: "Produits de la sélection", kind: "products" },
     { key: "cta_label", label: "Texte du bouton", kind: "text" },
     { key: "cta_href", label: "Lien du bouton", kind: "href" },
@@ -160,13 +161,13 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
   process: [
     { key: "variant", label: "Présentation", kind: "select", options: [["cards", "Cartes sur fond sombre"], ["timeline", "Frise verticale (fond clair)"], ["bento", "Mosaïque (premier élément en grand)"], ["numbered", "Grands numéros"], ["split", "Titre fixe + liste"], ["glow", "Cartes lumineuses (fond sombre)"], ["minimal", "Icônes centrées épurées"]] },
     { key: "title", label: "Titre", kind: "text" },
-    { key: "text", label: "Introduction", kind: "textarea" },
+    { key: "text", label: "Introduction", kind: "richtext" },
     { key: "items", label: "Étapes", kind: "items" },
   ],
   services: [
     { key: "variant", label: "Présentation", kind: "select", options: [["cards", "Cartes"], ["list", "Liste à icônes sur deux colonnes"], ["bento", "Mosaïque (premier élément en grand)"], ["numbered", "Grands numéros"], ["split", "Titre fixe + liste"], ["glow", "Cartes lumineuses (fond sombre)"], ["minimal", "Icônes centrées épurées"]] },
     { key: "title", label: "Titre", kind: "text" },
-    { key: "text", label: "Introduction", kind: "textarea" },
+    { key: "text", label: "Introduction", kind: "richtext" },
     { key: "items", label: "Services", kind: "items" },
     { key: "cta_label", label: "Texte du bouton", kind: "text" },
     { key: "cta_href", label: "Lien du bouton", kind: "href" },
@@ -179,20 +180,20 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
   delivery: [
     { key: "variant", label: "Présentation", kind: "select", options: [["map", "Carte + liste des secteurs"], ["compact", "Compacte (secteurs en pastilles)"]] },
     { key: "title", label: "Titre", kind: "text" },
-    { key: "text", label: "Introduction", kind: "textarea" },
+    { key: "text", label: "Introduction", kind: "richtext" },
     { key: "areas", label: "Villes et départements desservis", kind: "deliveryAreas", hint: "Chaque ville est placée automatiquement sur la carte. Indiquez le département (ex. 78) pour éviter les homonymes." },
     { key: "map_zoom", label: "Cadrage de la carte", kind: "select", options: [["auto", "Zoom sur vos secteurs"], ["france", "Toute la France"]], when: (b) => b.variant !== "compact" && !b.map },
     { key: "radius_km", label: "Rayon de livraison (km)", kind: "number", hint: "Cercle tracé autour de la première ville de la liste. 0 = aucun cercle.", when: (b) => b.variant !== "compact" && !b.map },
     { key: "map", label: "Image à la place de la carte (facultatif)", kind: "optionalImage", hint: "Laissez vide pour afficher la carte automatique de vos secteurs.", when: (b) => b.variant !== "compact" },
     { key: "map_caption", label: "Légende de la carte", kind: "text", when: (b) => b.variant !== "compact" },
-    { key: "conditions", label: "Conditions de livraison", kind: "textarea" },
+    { key: "conditions", label: "Conditions de livraison", kind: "richtext" },
     { key: "cta_label", label: "Texte du bouton", kind: "text" },
     { key: "cta_href", label: "Lien du bouton", kind: "href" },
   ],
   packages: [
     { key: "variant", label: "Présentation", kind: "select", options: [["cards", "Cartes"], ["featured", "Formule du milieu mise en avant"], ["rows", "Formules en lignes"], ["dark", "Cartes sombres"], ["first", "Première formule mise en avant"], ["outline", "Cartes à bordure dorée"], ["duo", "Deux colonnes"], ["carousel", "Carrousel horizontal"]] },
     { key: "title", label: "Titre", kind: "text" },
-    { key: "text", label: "Introduction", kind: "textarea" },
+    { key: "text", label: "Introduction", kind: "richtext" },
     { key: "packages", label: "Formules", kind: "packages" },
     { key: "cta_label", label: "Texte des boutons", kind: "text" },
     { key: "cta_href", label: "Lien des boutons", kind: "href" },
@@ -209,7 +210,7 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "text_size", label: "Taille du texte", kind: "select", options: [["s", "Petite"], ["m", "Normale"], ["l", "Grande"]] },
     { key: "eyebrow", label: "Surtitre", kind: "text" },
     { key: "title", label: "Titre", kind: "text", hint: "Entourez un mot d'astérisques (*mot*) pour l'afficher en doré animé." },
-    { key: "text", label: "Texte", kind: "textarea" },
+    { key: "text", label: "Texte", kind: "richtext" },
     { key: "image", label: "Image (facultative)", kind: "optionalImage", hint: "En fond, ou encadrée à droite en présentation « Texte + image ». Sans image ni vidéo, un fond sombre aux reflets dorés animés s'affiche." },
     { key: "video", label: "Vidéo MP4 de fond (facultative)", kind: "optionalVideo", hint: "Lue en boucle, sans le son. Elle remplace l’image de fond (l’image reste encadrée en « Texte + image »). Visez un fichier léger (moins de 10 Mo)." },
     { key: "overlay_style", label: "Style de l’overlay", kind: "select", options: [["auto", "Automatique (selon la présentation)"], ["flat", "Voile sombre uniforme"], ["gold", "Dégradé sombre et doré"], ["light", "Vignettage léger"]], when: (b) => !!b.video || !!b.image },
@@ -224,7 +225,7 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     ...display,
     { key: "eyebrow", label: "Surtitre", kind: "text" },
     { key: "title", label: "Titre", kind: "text", hint: "« {nom} » affiche le nom de l’assistant ; entourez un mot d'astérisques (*mot*) pour l'afficher en doré animé." },
-    { key: "text", label: "Texte", kind: "textarea" },
+    { key: "text", label: "Texte", kind: "richtext" },
     { key: "image", label: "Image / portrait de l’assistant", kind: "optionalImage", hint: "Idéalement carrée. Sans image, une icône d’assistant s’affiche." },
     { key: "image_side", label: "Position de l’image", kind: "select", options: [["left", "À gauche"], ["right", "À droite"]], when: (b) => b.variant !== "centered" },
     { key: "items", label: "Ce que l’assistant sait faire (6 maximum)", kind: "items", hint: "En « Aperçu de discussion », chaque élément s’affiche comme un message de l’assistant." },
@@ -234,9 +235,9 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "variant", label: "Présentation", kind: "select", options: [["split", "Infos + carte côte à côte"], ["cards", "Trois cartes (adresse, horaires, étapes)"], ["timeline", "Frise verticale animée"], ["ticket", "Bon de retrait (ticket)"], ["spotlight", "Projecteur sur fond sombre"], ["mapcard", "Grande carte + fiche flottante"], ["bento", "Mosaïque (adresse, horaires, carte, étapes)"], ["editorial", "Éditoriale épurée"]] },
     ...display,
     { key: "title", label: "Titre", kind: "text" },
-    { key: "text", label: "Introduction", kind: "textarea" },
+    { key: "text", label: "Introduction", kind: "richtext" },
     { key: "address", label: "Adresse de retrait", kind: "textarea", hint: "Adresse complète (ex. 12 rue de la Paroisse, 78000 Versailles) : elle est placée sur la carte et sert au lien « Itinéraire »." },
-    { key: "access", label: "Informations d’accès", kind: "textarea", hint: "Facultatif : parking, quai de chargement, code d’accès…" },
+    { key: "access", label: "Informations d’accès", kind: "richtext", hint: "Facultatif : parking, quai de chargement, code d’accès…" },
     { key: "show_map", label: "Carte", kind: "select", options: [["true", "Afficher la carte"], ["false", "Masquer la carte"]], when: (b) => ["split", "mapcard", "bento"].includes(String(b.variant)) },
     { key: "hours", label: "Horaires de retrait", kind: "hours" },
     { key: "items", label: "Comment ça marche (étapes)", kind: "items" },
@@ -244,7 +245,7 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
   ],
   youtube: [
     { key: "title", label: "Titre", kind: "text" },
-    { key: "text", label: "Introduction", kind: "textarea" },
+    { key: "text", label: "Introduction", kind: "richtext" },
     { key: "url", label: "Lien de la vidéo YouTube", kind: "text", hint: "Copiez l’adresse de la vidéo, ex. https://www.youtube.com/watch?v=… ou https://youtu.be/…" },
     { key: "caption", label: "Légende", kind: "text" },
     { key: "variant", label: "Présentation", kind: "select", options: [["classic", "Classique centrée"], ["wide", "Grande largeur"], ["split", "Vidéo + texte côte à côte"], ["dark", "Cinéma (fond sombre)"], ["framed", "Encadrée (cadre doré)"], ["short", "Format vertical (Shorts) + texte"]] },
@@ -454,7 +455,7 @@ function BlockFields({ block, onChange, errors, opts }: { block: Loose; onChange
                     </div>
                     <ImageField label="Image" value={slide.image} nullable={false} onChange={(image) => updateSlide(i, { image })} media={opts.media} error={errors(`${f.key}.${i}.image`)} />
                     <Input aria-label={`Titre de la diapositive ${i + 1}`} placeholder="Titre" value={slide.title} onChange={(e) => updateSlide(i, { title: e.target.value })} />
-                    <Textarea aria-label={`Texte de la diapositive ${i + 1}`} placeholder="Texte de présentation" value={slide.text} onChange={(e) => updateSlide(i, { text: e.target.value })} />
+                    <RichTextEditor value={slide.text} onChange={(text) => updateSlide(i, { text })} onBlur={() => undefined} />
                     <div className="grid gap-2 sm:grid-cols-2">
                       <Input aria-label="Texte du bouton" placeholder="Texte du bouton (facultatif)" value={slide.cta_label} onChange={(e) => updateSlide(i, { cta_label: e.target.value })} />
                       <Input aria-label="Lien du bouton" placeholder="Lien du bouton" value={slide.cta_href} onChange={(e) => updateSlide(i, { cta_href: e.target.value })} />
@@ -478,7 +479,7 @@ function BlockFields({ block, onChange, errors, opts }: { block: Loose; onChange
                     <div key={i} className="bg-muted/40 grid items-center gap-2 rounded-lg border p-2 sm:grid-cols-[2.25rem_1fr_2fr_8rem_auto]">
                       <span className="bg-ink text-brass hidden size-9 place-items-center rounded-lg sm:grid" aria-hidden><ItemIcon className="size-4" /></span>
                       <Input aria-label={`Élément ${i + 1} : titre`} placeholder="Titre" value={it.title} onChange={(e) => setItem(i, { title: e.target.value })} aria-invalid={!!errors(`${f.key}.${i}.title`)} className="bg-white" />
-                      <Input aria-label={`Élément ${i + 1} : texte`} placeholder="Texte" value={it.text} onChange={(e) => setItem(i, { text: e.target.value })} className="bg-white" />
+                      <div className="sm:col-span-2"><RichTextEditor value={it.text} onChange={(text) => setItem(i, { text })} onBlur={() => undefined} /></div>
                       <select aria-label={`Élément ${i + 1} : icône`} value={it.icon} onChange={(e) => setItem(i, { icon: e.target.value })} className={selectCls}>
                         {FEATURE_ICONS.map((icon) => <option key={icon} value={icon}>{icon}</option>)}
                       </select>
@@ -566,7 +567,7 @@ function BlockFields({ block, onChange, errors, opts }: { block: Loose; onChange
                         <Button type="button" variant="ghost" size="icon-sm" aria-label={"Supprimer la formule " + (i + 1)} onClick={() => set(f.key, packages.filter((_, j) => j !== i))}><Trash2 /></Button>
                       </div>
                       <Input aria-label={"Nom de la formule " + (i + 1)} placeholder="Nom (ex. Formule Mariage)" value={item.name} onChange={(e) => updatePackage(i, { name: e.target.value })} />
-                      <Textarea rows={2} aria-label={"Description de la formule " + (i + 1)} placeholder="Description" value={item.description} onChange={(e) => updatePackage(i, { description: e.target.value })} />
+                      <RichTextEditor value={item.description} onChange={(description) => updatePackage(i, { description })} onBlur={() => undefined} />
                       <Input aria-label={"Prix indicatif de la formule " + (i + 1)} placeholder="Prix indicatif (facultatif, ex. À partir de 250 €)" value={item.indicative_price} onChange={(e) => updatePackage(i, { indicative_price: e.target.value })} />
                       <div className="space-y-2">
                         <p className="text-xs font-medium text-muted-foreground">Produits inclus</p>
@@ -600,7 +601,7 @@ function BlockFields({ block, onChange, errors, opts }: { block: Loose; onChange
           }
           case "textarea":
           case "richtext":
-            return <Field key={f.key} label={f.label} hint={f.hint} error={err} className={wide}><Textarea rows={f.kind === "richtext" ? 8 : 3} value={String(value ?? "")} onChange={(e) => set(f.key, e.target.value)} /></Field>;
+            return <Field key={f.key} label={f.label} hint={f.hint} error={err} className={wide}>{f.kind === "richtext" ? <RichTextEditor value={String(value ?? "")} onChange={(v) => set(f.key, v)} onBlur={() => undefined} invalid={!!err} /> : <Textarea rows={3} value={String(value ?? "")} onChange={(e) => set(f.key, e.target.value)} />}</Field>;
           case "number":
             return <Field key={f.key} label={f.label} hint={f.hint} error={err}><Input type="number" min={f.key === "interval" ? 3 : f.key === "overlay_opacity" || f.key === "radius_km" ? 0 : 1} max={f.key === "interval" ? 12 : f.key === "overlay_opacity" ? 100 : f.key === "radius_km" ? 500 : 24} value={Number(value ?? (f.key === "overlay_opacity" ? 100 : f.key === "radius_km" ? 0 : 1))} onChange={(e) => set(f.key, Number(e.target.value))} /></Field>;
           default:
