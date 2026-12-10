@@ -18,6 +18,7 @@ import { DeliveryMap } from "@/components/cms/delivery-map";
 import { kmToUnits, project } from "@/lib/cms/france-map";
 import { geocodeAddress, geocodeTown } from "@/lib/data/geo";
 import { OpenAssistantButton } from "@/components/cms/open-assistant-button";
+import { HolidayDecor } from "@/components/site/holiday-decor";
 import { getEricSettings } from "@/lib/eric/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -1955,12 +1956,31 @@ export function FaqList({ items, variant = "panel" }: { items: { id: string; que
 }
 
 /** Renders a page's blocks, adding an h1 from `title` when the page does not open with a hero. */
+function getHolidaySeason() {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Paris",
+    month: "2-digit",
+    day: "2-digit",
+    year: "numeric",
+  }).formatToParts(new Date());
+  const month = Number(parts.find((part) => part.type === "month")?.value);
+  const day = Number(parts.find((part) => part.type === "day")?.value);
+  const year = Number(parts.find((part) => part.type === "year")?.value);
+  return {
+    active: (month === 12 && day >= 10) || (month === 1 && day <= 5),
+    newYear: month === 12 ? year + 1 : year,
+  };
+}
+
+/** Renders CMS-managed page blocks and decorates the homepage during the holiday season. */
 export function Blocks({ blocks, title, home = false }: { blocks: Block[]; title?: string; home?: boolean }) {
   const visible = blocks.filter((b) => !b.hidden);
+  const holiday = home ? getHolidaySeason() : null;
   // Hero and animated blocks render their own h1 when they open the page.
   const needsTitle = !!title && visible[0]?.type !== "hero" && visible[0]?.type !== "animated";
   return (
     <div className={home ? "cms-home" : undefined}>
+      {holiday?.active && <HolidayDecor newYear={holiday.newYear} />}
       {needsTitle && <h1 className="mx-auto max-w-7xl px-4 pt-12 text-4xl sm:px-6 sm:text-5xl">{title}</h1>}
       {visible.map((block, i) => {
         const view = <BlockView key={block.id} block={block} first={i === 0 && !needsTitle} home={home} />;
