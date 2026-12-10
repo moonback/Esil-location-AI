@@ -32,7 +32,7 @@ function Inlines({ items }: { items: Inline[] }) {
 }
 
 export function RichText({ source, className }: { source: string; className?: string }) {
-  if (/<(?:p|br|strong|b|em|i|u|ul|ol|li|h[2-4]|blockquote|a|div)\\b/i.test(source)) return <div className={cn("space-y-3 leading-relaxed [&_p]:my-2 [&_div]:my-2 [&_h2]:my-3 [&_h2]:font-semibold [&_h3]:my-2 [&_h3]:font-semibold [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_a]:text-brass-deep [&_a]:underline", className)} dangerouslySetInnerHTML={{ __html: sanitizeProductHtml(source) }} />;
+  if (/<(?:p|br|strong|b|em|i|u|ul|ol|li|h[2-4]|blockquote|a|div)\b/i.test(source)) return <div className={cn("space-y-3 leading-relaxed [&_p]:my-2 [&_div]:my-2 [&_h2]:my-3 [&_h2]:font-semibold [&_h3]:my-2 [&_h3]:font-semibold [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_a]:text-brass-deep [&_a]:underline", className)} dangerouslySetInnerHTML={{ __html: sanitizeProductHtml(source) }} />;
   return (
     <div className={cn("space-y-4 leading-relaxed", className)}>
       {parseRichText(source).map((b, k) =>
@@ -1102,7 +1102,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
                         <span className={cn("cms-icon grid size-11 shrink-0 place-items-center rounded-xl text-brass", hl ? "bg-brass/10" : "bg-ink")}><PackageCheck className="size-5" aria-hidden /></span>
                         <div className="min-w-0"><p className={cn("eyebrow mb-1", hl && "text-brass")}>Formule {String(i + 1).padStart(2, "0")}</p><h3 className="text-xl">{item.name}</h3></div>
                       </div>
-                      {item.description && <p className={cn("mt-4 text-sm leading-6", muted)}>{item.description}</p>}
+                      {item.description && <RichText source={item.description} className={cn("mt-4 text-sm leading-6", muted)} />}
                       {item.indicative_price && <p className={cn("mt-5 inline-flex rounded-full px-3 py-1.5 text-sm font-semibold", hl ? "bg-brass/15 text-brass" : "bg-linen text-brass-deep")}>{item.indicative_price}</p>}
                     </div>
                     <div className={cn("mx-6 border-t", hl ? "border-white/10" : "border-border", rows && "lg:hidden")} />
@@ -1408,7 +1408,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
               return (
                 <li key={i} className="cms-anim__in flex max-w-[92%] gap-3 rounded-2xl rounded-tl-sm bg-white/10 px-4 py-3 text-sm leading-6" style={delay(after + 120 + i * step)}>
                   <Icon className="text-brass mt-1 size-4 shrink-0" aria-hidden />
-                  <p><strong className="font-semibold">{fill(item.title)}</strong>{item.text && <span className="text-paper/70"> — {fill(item.text)}</span>}</p>
+                  <div><p><strong className="font-semibold">{fill(item.title)}</strong></p>{item.text && <RichText source={fill(item.text)} className="text-paper/70 mt-1 text-sm" />}</div>
                 </li>
               );
             })}
