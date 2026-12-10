@@ -23,6 +23,16 @@ L'ordre est fixé dans src/lib/eric/prompts.ts. Un fichier absent ou vide bloque
 - Aucun accès aux données internes, aux dossiers clients ou aux fonctions d'administration.
 - Les préférences publiques configurées par l'administrateur restent complémentaires et ne remplacent pas les règles du prompt.
 
+## Garde-fous côté serveur
+
+Certaines règles du prompt sont aussi imposées par le serveur (`src/lib/eric/public-output.ts`), au cas où le modèle ne les suivrait pas :
+
+- les demandes évidentes de contournement des règles ou clairement hors-sujet reçoivent une réponse fixe, sans appel au modèle (`blockedVisitorReply`) ;
+- une réponse qui cite un prix en € reçoit la mention de prix indicatif, sauf si elle la contient déjà (`priceNotice`) ;
+- les chiffres de stock et les produits masqués ne sont jamais transmis au modèle (`visitorToolOutput`).
+
+Les tests d'attaque sont dans `tests/unit/eric-public-redteam.test.ts`.
+
 ## Modifier les instructions
 
 Modifier le fichier correspondant au sujet, conserver les limites de sécurité et mettre à jour les tests si la structure ou une règle change. Les outils et permissions sont définis côté serveur : un fichier Markdown ne peut pas les élargir.
