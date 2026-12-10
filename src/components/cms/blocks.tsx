@@ -7,6 +7,7 @@ import { CategoryIcon } from "@/components/product/category-icon";
 import { ProductCard } from "@/components/product/product-card";
 import { youtubeId, type Block, type CmsImage } from "@/lib/cms/schema";
 import { parseRichText, type Inline } from "@/lib/cms/rich-text";
+import { sanitizeProductHtml } from "@/lib/sanitize-html";
 import { getCategoryTree, getProductSelection, getProductsByIds, type CatalogProduct } from "@/lib/data/catalog";
 import { getFaq, getTestimonials } from "@/lib/data/cms";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,7 @@ function Inlines({ items }: { items: Inline[] }) {
 }
 
 export function RichText({ source, className }: { source: string; className?: string }) {
+  if (/<(?:p|br|strong|b|em|i|u|ul|ol|li|h[2-4]|blockquote|a|div)\\b/i.test(source)) return <div className={cn("space-y-3 leading-relaxed [&_p]:my-2 [&_div]:my-2 [&_h2]:my-3 [&_h2]:font-semibold [&_h3]:my-2 [&_h3]:font-semibold [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_a]:text-brass-deep [&_a]:underline", className)} dangerouslySetInnerHTML={{ __html: sanitizeProductHtml(source) }} />;
   return (
     <div className={cn("space-y-4 leading-relaxed", className)}>
       {parseRichText(source).map((b, k) =>
@@ -79,7 +81,7 @@ function SectionHead({ id, title, text, link, eyebrow, center }: { id: string; t
         {title && <h2 id={id} className="text-[1.8rem] tracking-[-0.03em] text-balance sm:text-4xl">{title}</h2>}
         {link?.label && link.href && <Link href={link.href} className="hover:text-brass-deep group/link inline-flex min-h-11 items-center gap-1 text-sm font-medium transition-colors">{link.label} <ArrowRight className="size-4 transition-transform duration-200 group-hover/link:translate-x-0.5" aria-hidden /></Link>}
       </div>
-      {text && <p className={cn("text-muted-foreground mt-4 max-w-3xl leading-7 text-pretty", center && "mx-auto")}>{text}</p>}
+      {text && <RichText source={text} className={cn("text-muted-foreground mt-4 max-w-3xl leading-7 text-pretty", center && "mx-auto")} />}
     </div>
   );
 }
@@ -144,7 +146,7 @@ function ItemsSection({ variant, anchor, titleId, title, text, items, cta }: { v
           {items.map((item, i) => (
             <li key={i} className="cms-icon-host flex gap-5 py-6">
               <span className="cms-icon bg-linen text-brass-deep grid size-11 shrink-0 place-items-center rounded-xl">{glyph(item, "size-5")}</span>
-              <div><h3 className="font-sans text-lg font-semibold">{item.title}</h3>{item.text && <p className="text-muted-foreground mt-1 text-sm leading-6">{item.text}</p>}</div>
+              <div><h3 className="font-sans text-lg font-semibold">{item.title}</h3>{item.text && <RichText source={item.text} className="text-muted-foreground mt-1 text-sm leading-6" />}</div>
             </li>
           ))}
         </ul>
@@ -162,7 +164,7 @@ function ItemsSection({ variant, anchor, titleId, title, text, items, cta }: { v
               <li key={i} className="cms-icon-host hover:border-brass/40 relative h-full overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-6 transition-colors duration-300 before:pointer-events-none before:absolute before:inset-0 before:bg-[radial-gradient(circle_at_50%_0%,color-mix(in_srgb,var(--brass)_24%,transparent),transparent_70%)] before:opacity-0 before:transition-opacity before:duration-500 [@media(hover:hover)]:hover:before:opacity-100">
                 <span className="cms-icon bg-brass/10 text-brass relative grid size-11 place-items-center rounded-xl">{glyph(item, "size-5")}</span>
                 <h3 className="relative mt-5 font-sans text-lg font-semibold">{item.title}</h3>
-                {item.text && <p className="text-paper/70 relative mt-2 text-sm leading-6">{item.text}</p>}
+                {item.text && <RichText source={item.text} className="text-paper/70 relative mt-2 text-sm leading-6" />}
               </li>
             ))}
           </ul>
@@ -183,7 +185,7 @@ function ItemsSection({ variant, anchor, titleId, title, text, items, cta }: { v
               <li key={i} className={cn("h-full p-6 sm:p-7", i === 0 ? "cms-cta bg-ink text-paper cms-icon-host rounded-2xl sm:col-span-2 lg:row-span-2 lg:flex lg:flex-col lg:justify-end lg:p-10" : "surface-panel cms-lift")}>
                 <span className={cn("cms-icon grid place-items-center rounded-xl", i === 0 ? "bg-brass/15 text-brass size-14" : "bg-ink text-brass size-11")}>{glyph(item, i === 0 ? "size-6" : "size-5")}</span>
                 <h3 className={cn("mt-5 font-sans font-semibold", i === 0 ? "text-2xl sm:text-3xl" : "text-lg")}>{item.title}</h3>
-                {item.text && <p className={cn("mt-2 leading-6", i === 0 ? "text-paper/75 max-w-xl text-base" : "text-muted-foreground text-sm")}>{item.text}</p>}
+                {item.text && <RichText source={item.text} className={cn("mt-2 leading-6", i === 0 ? "text-paper/75 max-w-xl text-base" : "text-muted-foreground text-sm")} />}
               </li>
             ))}
           </ul>
@@ -202,7 +204,7 @@ function ItemsSection({ variant, anchor, titleId, title, text, items, cta }: { v
               <span className="bg-brass absolute -top-px left-0 h-0.5 w-10 transition-[width] duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] [@media(hover:hover)]:group-hover:w-full" aria-hidden />
               <span className="text-brass/60 group-hover:text-brass-deep font-serif text-5xl leading-none tabular-nums transition-colors duration-300" aria-hidden>{num(i)}</span>
               <h3 className="mt-4 font-sans text-lg font-semibold">{item.title}</h3>
-              {item.text && <p className="text-muted-foreground mt-2 text-sm leading-6">{item.text}</p>}
+              {item.text && <RichText source={item.text} className="text-muted-foreground mt-2 text-sm leading-6" />}
             </li>
           ))}
         </ol>
@@ -219,7 +221,7 @@ function ItemsSection({ variant, anchor, titleId, title, text, items, cta }: { v
           <li key={i} className="cms-icon-host px-6">
             <span className="cms-icon border-brass/40 text-brass-deep mx-auto grid size-14 place-items-center rounded-full border">{glyph(item, "size-6")}</span>
             <h3 className="mt-5 font-sans text-base font-semibold">{item.title}</h3>
-            {item.text && <p className="text-muted-foreground mx-auto mt-2 max-w-xs text-sm leading-6">{item.text}</p>}
+            {item.text && <RichText source={item.text} className="text-muted-foreground mx-auto mt-2 max-w-xs text-sm leading-6" />}
           </li>
         ))}
       </ul>
@@ -251,7 +253,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
             <div className={cn("cms-hero__content mx-auto flex max-w-5xl flex-col items-center px-4 text-center sm:px-6", home ? "py-16 sm:py-20" : "py-20 sm:py-28")}>
               {block.eyebrow && <Eyebrow className="cms-hero__eyebrow justify-center">{block.eyebrow}</Eyebrow>}
               <Heading className="cms-hero__title text-[2.6rem] leading-[1.02] tracking-[-0.045em] text-balance sm:text-7xl"><Highlight text={block.title} /></Heading>
-              {block.text && <p className="cms-hero__text text-muted-foreground mt-6 max-w-2xl text-base leading-8 sm:text-lg">{block.text}</p>}
+              {block.text && <RichText source={block.text} className="cms-hero__text text-muted-foreground mt-6 max-w-2xl text-base leading-8 sm:text-lg" />}
               {actions}
             </div>
             {(heroImages.length > 0 || heroVideo) && (
@@ -272,7 +274,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
               <div className="cms-hero__content">
                 {block.eyebrow && <p className="cms-hero__eyebrow text-brass mb-4 flex items-center gap-3 text-sm"><span className="bg-brass h-px w-8" aria-hidden /> {block.eyebrow}</p>}
                 <Heading className="cms-hero__title text-[2.4rem] leading-[1.04] tracking-[-0.035em] text-balance sm:text-6xl"><Highlight text={block.title} /></Heading>
-                {block.text && <p className="cms-hero__text text-paper/80 mt-6 max-w-xl text-base leading-8 sm:text-lg">{block.text}</p>}
+                {block.text && <RichText source={block.text} className="cms-hero__text text-paper/80 mt-6 max-w-xl text-base leading-8 sm:text-lg" />}
                 {actions}
               </div>
               {(heroImages.length > 0 || heroVideo) && (
@@ -290,7 +292,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
         <>
           {block.eyebrow && <p className="cms-hero__eyebrow text-brass mb-4 flex items-center gap-3 text-sm"><span className="bg-brass h-px w-8" aria-hidden /> {block.eyebrow}{centered && <span className="bg-brass h-px w-8" aria-hidden />}</p>}
           {first ? <h1 className="cms-hero__title max-w-3xl text-[2.7rem] leading-[1.02] tracking-[-0.04em] sm:text-7xl"><Highlight text={block.title} /></h1> : <h2 className="cms-hero__title max-w-3xl text-[2.4rem] leading-[1.04] tracking-[-0.035em] sm:text-6xl"><Highlight text={block.title} /></h2>}
-          {block.text && <p className="cms-hero__text text-paper/80 mt-6 max-w-2xl text-base leading-8 sm:text-lg">{block.text}</p>}
+          {block.text && <RichText source={block.text} className="cms-hero__text text-paper/80 mt-6 max-w-2xl text-base leading-8 sm:text-lg" />}
           {actions}
         </>
       );
@@ -568,7 +570,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
             <div className="cms-reveal cms-cta bg-ink text-paper relative isolate overflow-hidden rounded-3xl px-6 py-14 text-center shadow-[0_30px_80px_rgba(27,24,18,0.25)] sm:px-14 sm:py-20">
               <div className="cms-anim__aurora" aria-hidden><span /><span /><span /></div>
               <h2 id={titleId} className="mx-auto max-w-3xl text-3xl tracking-[-0.03em] text-balance sm:text-5xl">{block.title}</h2>
-              {block.text && <p className="text-paper/75 mx-auto mt-5 max-w-2xl text-lg leading-8 text-pretty">{block.text}</p>}
+              {block.text && <RichText source={block.text} className="text-paper/75 mx-auto mt-5 max-w-2xl text-lg leading-8 text-pretty" />}
               {ctaLink && <Button asChild size="lg" className="mt-9"><Link className="cms-anim__cta" href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button>}
             </div>
           </section>
@@ -580,7 +582,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
             <span className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-white/20 blur-3xl" aria-hidden />
             <div className="cms-reveal relative mx-auto max-w-3xl px-4 text-center sm:px-6">
               <h2 id={titleId} className="text-3xl tracking-[-0.03em] text-balance sm:text-5xl">{block.title}</h2>
-              {block.text && <p className="text-ink/75 mx-auto mt-5 max-w-2xl text-lg leading-8 text-pretty">{block.text}</p>}
+              {block.text && <RichText source={block.text} className="text-ink/75 mx-auto mt-5 max-w-2xl text-lg leading-8 text-pretty" />}
               {ctaLink && <Button asChild size="lg" className="bg-ink text-paper hover:bg-ink/90 mt-9"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button>}
             </div>
           </section>
@@ -592,7 +594,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
             <div className="cms-reveal mx-auto grid max-w-7xl items-end gap-8 px-4 sm:px-6 lg:grid-cols-2 lg:gap-16">
               <h2 id={titleId} className="text-4xl leading-[1.05] tracking-[-0.04em] text-balance sm:text-6xl">{block.title}</h2>
               <div className="border-brass lg:border-l lg:pl-10">
-                {block.text && <p className="text-muted-foreground text-lg leading-8 text-pretty">{block.text}</p>}
+                {block.text && <RichText source={block.text} className="text-muted-foreground text-lg leading-8 text-pretty" />}
                 {ctaLink && <Button asChild size="lg" className="mt-7"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button>}
               </div>
             </div>
@@ -610,7 +612,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
               <span className={cn(corner, "bottom-0 left-0 border-b-2 border-l-2")} aria-hidden />
               <span className={cn(corner, "right-0 bottom-0 border-r-2 border-b-2")} aria-hidden />
               <h2 id={titleId} className="text-3xl tracking-[-0.03em] text-balance sm:text-4xl">{block.title}</h2>
-              {block.text && <p className="text-muted-foreground mx-auto mt-4 max-w-2xl leading-7 text-pretty">{block.text}</p>}
+              {block.text && <RichText source={block.text} className="text-muted-foreground mx-auto mt-4 max-w-2xl leading-7 text-pretty" />}
               {ctaLink && <Button asChild size="lg" variant="outline" className="mt-8"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button>}
             </div>
           </section>
@@ -620,7 +622,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
         return (
           <section id={anchor} aria-labelledby={titleId} className="cms-reveal mx-auto max-w-3xl scroll-mt-20 px-4 py-14 text-center sm:px-6">
             <h2 id={titleId} className="text-2xl tracking-[-0.03em] text-balance sm:text-3xl">{block.title}</h2>
-            {block.text && <p className="text-muted-foreground mt-3 leading-7 text-pretty">{block.text}</p>}
+            {block.text && <RichText source={block.text} className="text-muted-foreground mt-3 leading-7 text-pretty" />}
             {/* Text link whose gold underline grows from the left on hover. */}
             {ctaLink && <Link href={block.cta_href} className="group text-brass-deep relative mt-6 inline-flex min-h-11 items-center gap-1.5 font-semibold">{block.cta_label}<ArrowRight className="size-4 transition-transform duration-200 [@media(hover:hover)]:group-hover:translate-x-1" aria-hidden /><span className="bg-brass absolute inset-x-0 bottom-1.5 h-px origin-left scale-x-30 transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-focus-visible:scale-x-100 [@media(hover:hover)]:group-hover:scale-x-100" aria-hidden /></Link>}
           </section>
@@ -633,7 +635,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
             <div className="cms-reveal mx-auto flex max-w-7xl flex-col gap-6 px-4 sm:px-6 md:flex-row md:items-center md:justify-between">
               <div className="min-w-0">
                 <h2 id={titleId} className="text-2xl tracking-[-0.03em] text-balance sm:text-3xl">{block.title}</h2>
-                {block.text && <p className="text-paper/70 mt-2 max-w-2xl leading-7 text-pretty">{block.text}</p>}
+                {block.text && <RichText source={block.text} className="text-paper/70 mt-2 max-w-2xl leading-7 text-pretty" />}
               </div>
               {block.cta_label && block.cta_href && <Button asChild size="lg" className="w-fit shrink-0"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button>}
             </div>
@@ -646,7 +648,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
             <div className="cms-reveal mx-auto max-w-3xl px-4 text-center sm:px-6">
               <span className="bg-brass mx-auto mb-6 block h-px w-12" aria-hidden />
               <h2 id={titleId} className="text-3xl tracking-[-0.03em] text-balance sm:text-5xl">{block.title}</h2>
-              {block.text && <p className="text-muted-foreground mx-auto mt-5 max-w-2xl text-lg leading-8 text-pretty">{block.text}</p>}
+              {block.text && <RichText source={block.text} className="text-muted-foreground mx-auto mt-5 max-w-2xl text-lg leading-8 text-pretty" />}
               {block.cta_label && block.cta_href && <Button asChild size="lg" className="mt-9"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button>}
             </div>
           </section>
@@ -658,7 +660,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
           <span className="via-brass/50 absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent" aria-hidden />
           <div className="cms-reveal mx-auto max-w-3xl px-4 text-center sm:px-6">
             <h2 id={titleId} className="text-3xl tracking-[-0.03em] text-balance sm:text-5xl">{block.title}</h2>
-            {block.text && <p className="text-paper/75 mx-auto mt-5 max-w-2xl text-lg leading-8 text-pretty">{block.text}</p>}
+            {block.text && <RichText source={block.text} className="text-paper/75 mx-auto mt-5 max-w-2xl text-lg leading-8 text-pretty" />}
             {block.cta_label && block.cta_href && <Button asChild size="lg" className="mt-9"><Link className="cms-anim__cta" href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button>}
           </div>
         </section>
@@ -991,7 +993,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
                   <li key={i} className={cn("relative text-center", home && "px-3")}>
                     <span className="bg-brass text-ink ring-ink relative mx-auto grid size-10 place-items-center rounded-full font-bold ring-8" aria-hidden>{i + 1}</span>
                     <h3 className="mt-4 font-sans text-base font-semibold">{step.title}</h3>
-                    {step.text && <p className="text-paper/70 mt-1 text-sm">{step.text}</p>}
+                    {step.text && <RichText source={step.text} className="text-paper/70 mt-1 text-sm" />}
                   </li>
                 ))}
               </ol>
@@ -1030,7 +1032,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
               <ul className="cms-reveal flex flex-wrap justify-center gap-2">
                 {block.areas.map((area, i) => <li key={i} className="border-border bg-card inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm"><MapPin className="text-brass-deep size-4 shrink-0" aria-hidden /><span className="font-medium">{area.city}</span>{area.department && <span className="text-muted-foreground">· {area.department}</span>}</li>)}
               </ul>
-              {block.conditions && <p className="text-muted-foreground mx-auto mt-8 max-w-2xl text-sm leading-6">{block.conditions}</p>}
+              {block.conditions && <RichText source={block.conditions} className="text-muted-foreground mx-auto mt-8 max-w-2xl text-sm leading-6" />}
               {block.cta_label && block.cta_href && <Button asChild size="lg" className="mt-8"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button>}
             </div>
           </section>
@@ -1056,7 +1058,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
                 <ul className="mt-6 grid gap-2 sm:grid-cols-2">
                   {block.areas.map((area, i) => <li key={i} className="flex min-w-0 items-start gap-3 rounded-xl bg-muted/70 p-3"><MapPin className="mt-0.5 size-4 shrink-0 text-brass-deep" aria-hidden /><span className="min-w-0 text-sm"><strong className="block">{area.city}</strong>{area.department && <span className="text-muted-foreground">{area.department}</span>}</span></li>)}
                 </ul>
-                {block.conditions && <p className="text-muted-foreground mt-5 border-t border-border pt-4 text-sm leading-6">{block.conditions}</p>}
+                {block.conditions && <RichText source={block.conditions} className="text-muted-foreground mt-5 border-t border-border pt-4 text-sm leading-6" />}
                 {block.cta_label && block.cta_href && <Button asChild size="lg" className="mt-6 w-fit"><Link href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button>}
               </div>
             </div>
@@ -1223,7 +1225,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
                       <div className="pt-0.5">
                         <p className="text-brass-deep text-xs font-semibold tracking-[0.2em]">ÉTAPE {String(i + 1).padStart(2, "0")}</p>
                         <h3 className="mt-1 font-sans text-lg font-semibold">{item.title}</h3>
-                        {item.text && <p className="text-muted-foreground mt-1 text-sm leading-6">{item.text}</p>}
+                        {item.text && <RichText source={item.text} className="text-muted-foreground mt-1 text-sm leading-6" />}
                       </div>
                     </li>
                   );
@@ -1238,7 +1240,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <div className="cms-reveal">
               {block.title && <h2 id={titleId} className="text-center text-3xl tracking-[-0.03em] text-balance sm:text-4xl">{block.title}</h2>}
-              {block.text && <p className="text-paper/70 mx-auto mt-4 max-w-2xl text-center leading-7 text-pretty">{block.text}</p>}
+              {block.text && <RichText source={block.text} className="text-paper/70 mx-auto mt-4 max-w-2xl text-center leading-7 text-pretty" />}
             </div>
             <ol className="cms-stagger mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {block.items.map((item, i) => {
@@ -1247,7 +1249,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
                   <span className="text-brass/10 pointer-events-none absolute -right-2 -bottom-6 font-serif text-8xl leading-none font-bold tabular-nums select-none" aria-hidden>{i + 1}</span>
                   <div className="flex items-center justify-between"><span className="text-brass text-xs font-semibold tracking-[0.2em]">ÉTAPE {String(i + 1).padStart(2, "0")}</span><span className="cms-icon bg-brass/10 text-brass grid size-9 place-items-center rounded-lg"><Icon className="size-4" aria-hidden /></span></div>
                   <h3 className="relative mt-5 font-sans text-lg font-semibold">{item.title}</h3>
-                  {item.text && <p className="text-paper/70 relative mt-2 text-sm leading-6">{item.text}</p>}
+                  {item.text && <RichText source={item.text} className="text-paper/70 relative mt-2 text-sm leading-6" />}
                 </li>;
               })}
             </ol>
@@ -1267,13 +1269,13 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
                 if (block.variant === "list") {
                   return <li key={i} className="cms-reveal flex items-start gap-4">
                     <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-ink text-brass"><Icon className="size-5" aria-hidden /></span>
-                    <div><h3 className="font-sans text-lg font-semibold">{item.title}</h3>{item.text && <p className="text-muted-foreground mt-1 text-sm leading-6">{item.text}</p>}</div>
+                    <div><h3 className="font-sans text-lg font-semibold">{item.title}</h3>{item.text && <RichText source={item.text} className="text-muted-foreground mt-1 text-sm leading-6" />}</div>
                   </li>;
                 }
                 return <li key={i} className="surface-panel cms-lift cms-reveal h-full p-6 sm:p-7">
                   <span className="cms-icon grid size-11 place-items-center rounded-xl bg-ink text-brass shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--brass)_30%,transparent)]"><Icon className="size-5" aria-hidden /></span>
                   <h3 className="mt-4 font-sans text-lg font-semibold">{item.title}</h3>
-                  {item.text && <p className="text-muted-foreground mt-2 text-sm leading-6">{item.text}</p>}
+                  {item.text && <RichText source={item.text} className="text-muted-foreground mt-2 text-sm leading-6" />}
                 </li>;
               })}
             </ul>
@@ -1312,7 +1314,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
                 l: "text-[2.6rem] sm:text-7xl lg:text-8xl",
                 xl: "text-5xl sm:text-8xl lg:text-9xl",
               }[block.title_size === "auto" ? (v === "bottom" ? "xl" : framed || v === "card" ? "m" : "l") : block.title_size])}><AnimatedTitle text={block.title} /></Heading>
-              {block.text && <p className={cn("cms-anim__in text-paper/75 mt-6 max-w-2xl text-pretty", { s: "text-sm leading-7 sm:text-base", m: "text-base leading-8 sm:text-lg", l: "text-lg leading-8 sm:text-xl sm:leading-9" }[block.text_size])} style={delay(after)}><span className="cms-anim__float inline-block" style={{ "--i": 3 } as CSSProperties}>{block.text}</span></p>}
+              {block.text && <RichText source={block.text} className={cn("cms-anim__in text-paper/75 mt-6 max-w-2xl text-pretty", { s: "text-sm leading-7 sm:text-base", m: "text-base leading-8 sm:text-lg", l: "text-lg leading-8 sm:text-xl sm:leading-9" }[block.text_size])} />}
               {block.cta_label && block.cta_href && <div className="cms-anim__in mt-10" style={delay(after + 150)}><Button asChild size="lg"><Link className="cms-hero__button cms-anim__cta" href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button></div>}
             </div>
             {framed && block.image && (
@@ -1366,7 +1368,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
         <>
           {block.eyebrow && <p className={cn("cms-anim__in cms-anim__eyebrow mb-5 flex items-center justify-center gap-3 text-xs font-semibold tracking-[0.2em] uppercase", light ? "text-brass-deep" : "text-brass", !centered && "lg:justify-start")} style={delay(0)}><span className="bg-brass h-px w-8" aria-hidden />{fill(block.eyebrow)}</p>}
           <Heading id={titleId} className="cms-anim__title text-[2.2rem] leading-[1.1] tracking-[-0.04em] text-balance sm:text-5xl lg:text-6xl"><AnimatedTitle text={title} /></Heading>
-          {block.text && <p className={cn("cms-anim__in mx-auto mt-6 max-w-2xl leading-8 text-pretty sm:text-lg", light ? "text-muted-foreground" : "text-paper/75", !centered && "lg:mx-0")} style={delay(after)}>{fill(block.text)}</p>}
+          {block.text && <RichText source={fill(block.text)} className={cn("cms-anim__in mx-auto mt-6 max-w-2xl leading-8 text-pretty sm:text-lg", light ? "text-muted-foreground" : "text-paper/75", !centered && "lg:mx-0")} />}
         </>
       );
       const portrait = (
@@ -1384,7 +1386,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
             return (
               <li key={i} className={cn("cms-anim__in flex gap-3 rounded-2xl border p-4", light ? "border-ink/10 bg-white shadow-sm" : "border-white/10 bg-white/[0.04]")} style={delay(after + 120 + i * step)}>
                 <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", light ? "bg-ink text-brass" : "bg-brass/10 text-brass")}><Icon className="size-4" aria-hidden /></span>
-                <div><p className="font-sans font-semibold">{fill(item.title)}</p>{item.text && <p className={cn("mt-0.5 text-sm leading-6", light ? "text-muted-foreground" : "text-paper/65")}>{fill(item.text)}</p>}</div>
+                <div><p className="font-sans font-semibold">{fill(item.title)}</p>{item.text && <RichText source={fill(item.text)} className={cn("mt-0.5 text-sm leading-6", light ? "text-muted-foreground" : "text-paper/65")} />}</div>
               </li>
             );
           })}
@@ -1477,7 +1479,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
               {(block.title || block.text) && (
                 <div className={cn("cms-reveal", short && "max-w-xl")}>
                   {block.title && <h2 id={titleId} className="text-3xl tracking-[-0.03em] text-balance sm:text-4xl">{block.title}</h2>}
-                  {block.text && <p className="text-muted-foreground mt-5 leading-7 text-pretty">{block.text}</p>}
+                  {block.text && <RichText source={block.text} className="text-muted-foreground mt-5 leading-7 text-pretty" />}
                 </div>
               )}
             </div>
@@ -1493,7 +1495,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
               {(block.title || block.text) && (
                 <div className="cms-reveal mb-10 text-center">
                   {block.title && <h2 id={titleId} className="text-3xl tracking-[-0.03em] text-balance sm:text-4xl">{block.title}</h2>}
-                  {block.text && <p className="text-paper/70 mx-auto mt-4 max-w-2xl leading-7 text-pretty">{block.text}</p>}
+                  {block.text && <RichText source={block.text} className="text-paper/70 mx-auto mt-4 max-w-2xl leading-7 text-pretty" />}
                 </div>
               )}
               <figure className="cms-reveal">{player("aspect-video ring-1 ring-brass/30 shadow-[0_30px_80px_rgba(0,0,0,0.45)]")}{caption}</figure>
@@ -1543,7 +1545,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
         <div>
           {heading(MapPin, "Adresse de retrait")}
           <address className="mt-4 text-base leading-7 font-medium whitespace-pre-line not-italic">{block.address}</address>
-          {block.access && <p className="text-muted-foreground mt-2 text-sm leading-6 whitespace-pre-line">{block.access}</p>}
+          {block.access && <RichText source={block.access} className="text-muted-foreground mt-2 text-sm leading-6" />}
           <Button asChild variant="outline" size="sm" className="mt-5">{route}</Button>
         </div>
       );
@@ -1562,12 +1564,12 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
             {block.items.map((item, i) => {
               const Icon = ICONS[item.icon];
               return cards ? (
-                <li key={i} className="flex gap-3"><span className="bg-ink text-brass grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold" aria-hidden>{i + 1}</span><div><p className="text-sm font-semibold">{item.title}</p>{item.text && <p className="text-muted-foreground text-sm leading-6">{item.text}</p>}</div></li>
+                <li key={i} className="flex gap-3"><span className="bg-ink text-brass grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold" aria-hidden>{i + 1}</span><div><p className="text-sm font-semibold">{item.title}</p>{item.text && <RichText source={item.text} className="text-muted-foreground text-sm leading-6" />}</div></li>
               ) : (
                 <li key={i} className="surface-panel cms-lift cms-reveal relative h-full p-6">
                   <div className="flex items-center justify-between"><span className="text-brass-deep text-xs font-semibold tracking-[0.2em]">ÉTAPE {String(i + 1).padStart(2, "0")}</span><span className="bg-ink text-brass grid size-9 place-items-center rounded-lg"><Icon className="size-4" aria-hidden /></span></div>
                   <h4 className="mt-4 font-sans text-base font-semibold">{item.title}</h4>
-                  {item.text && <p className="text-muted-foreground mt-1.5 text-sm leading-6">{item.text}</p>}
+                  {item.text && <RichText source={item.text} className="text-muted-foreground mt-1.5 text-sm leading-6" />}
                 </li>
               );
             })}
@@ -1583,7 +1585,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
             <li key={i} className="relative text-center">
               <span className="border-brass bg-linen text-brass-deep relative mx-auto grid size-10 place-items-center rounded-full border font-serif text-lg" aria-hidden>{i + 1}</span>
               <h3 className="mt-4 font-sans text-base font-semibold">{item.title}</h3>
-              {item.text && <p className="text-muted-foreground mt-1.5 text-sm leading-6">{item.text}</p>}
+              {item.text && <RichText source={item.text} className="text-muted-foreground mt-1.5 text-sm leading-6" />}
             </li>
           ))}
         </ol>
@@ -1609,7 +1611,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
                         <div className="surface-panel cms-lift p-6">
                           <span className="text-brass-deep text-xs font-semibold tracking-[0.2em]">ÉTAPE {String(i + 1).padStart(2, "0")}</span>
                           <h3 className="mt-2 font-sans text-lg font-semibold">{item.title}</h3>
-                          {item.text && <p className="text-muted-foreground mt-1.5 text-sm leading-6">{item.text}</p>}
+                          {item.text && <RichText source={item.text} className="text-muted-foreground mt-1.5 text-sm leading-6" />}
                         </div>
                       </li>
                     );
@@ -1679,7 +1681,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
                   <div className="mt-10">
                     <p className="text-brass text-xs font-semibold tracking-[0.2em] uppercase">Adresse de retrait</p>
                     <address className="mt-3 font-serif text-2xl leading-snug whitespace-pre-line not-italic sm:text-3xl">{block.address}</address>
-                    {block.access && <p className="text-paper/65 mt-3 text-sm leading-6 whitespace-pre-line">{block.access}</p>}
+                    {block.access && <RichText source={block.access} className="text-paper/65 mt-3 text-sm leading-6" />}
                     <Button asChild variant="light" size="sm" className="mt-6">{route}</Button>
                   </div>
                 </div>
@@ -1691,7 +1693,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
                     <div key={i} className="surface-panel cms-lift p-6">
                       <div className="flex items-center justify-between"><span className="text-brass-deep font-serif text-3xl">{String(i + 1).padStart(2, "0")}</span><span className="bg-ink text-brass grid size-9 place-items-center rounded-lg" aria-hidden><Icon className="size-4" /></span></div>
                       <h3 className="mt-4 font-sans text-base font-semibold">{item.title}</h3>
-                      {item.text && <p className="text-muted-foreground mt-1.5 text-sm leading-6">{item.text}</p>}
+                      {item.text && <RichText source={item.text} className="text-muted-foreground mt-1.5 text-sm leading-6" />}
                     </div>
                   );
                 })}
@@ -1716,13 +1718,13 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
               <div className="cms-reveal lg:sticky lg:top-24 lg:self-start">
                 <Eyebrow>Retrait au dépôt</Eyebrow>
                 <div>{block.title && <h2 id={titleId} className="text-[2rem] leading-[1.08] tracking-[-0.035em] text-balance sm:text-5xl">{block.title}</h2>}</div>
-                {block.text && <p className="text-muted-foreground mt-5 leading-7 text-pretty">{block.text}</p>}
+                {block.text && <RichText source={block.text} className="text-muted-foreground mt-5 leading-7 text-pretty" />}
               </div>
               <div className="cms-stagger border-ink/10 border-b">
                 {row("Adresse", <><address className="font-serif text-xl leading-snug whitespace-pre-line not-italic sm:text-2xl">{block.address}</address><a href={directions} target="_blank" rel="noopener noreferrer" className="text-brass-deep mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline">Itinéraire <Navigation className="size-4" aria-hidden /><span className="sr-only"> (ouvre Google Maps dans un nouvel onglet)</span></a></>)}
-                {block.access && row("Accès", <p className="text-muted-foreground leading-7 whitespace-pre-line">{block.access}</p>)}
+                {block.access && row("Accès", <RichText source={block.access} className="text-muted-foreground leading-7" />)}
                 {block.hours.length > 0 && row("Horaires", <dl className="grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">{block.hours.map((h, i) => <div key={i} className="flex justify-between gap-4"><dt className="font-medium">{h.days}</dt><dd className={cn("tabular-nums", /ferm/i.test(h.time) && "text-muted-foreground")}>{h.time}</dd></div>)}</dl>)}
-                {block.items.length > 0 && row("Déroulement", <ol className="space-y-4">{block.items.map((item, i) => <li key={i} className="flex gap-4"><span className="text-brass font-serif text-2xl leading-none" aria-hidden>{i + 1}</span><div><p className="font-semibold">{item.title}</p>{item.text && <p className="text-muted-foreground mt-1 text-sm leading-6">{item.text}</p>}</div></li>)}</ol>)}
+                {block.items.length > 0 && row("Déroulement", <ol className="space-y-4">{block.items.map((item, i) => <li key={i} className="flex gap-4"><span className="text-brass font-serif text-2xl leading-none" aria-hidden>{i + 1}</span><div><p className="font-semibold">{item.title}</p>{item.text && <RichText source={item.text} className="text-muted-foreground mt-1 text-sm leading-6" />}</div></li>)}</ol>)}
               </div>
             </div>
             <div className="mx-auto max-w-6xl px-4 sm:px-6">{cta}</div>
@@ -1739,10 +1741,10 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
               <span className="cms-anim__cta bg-brass text-ink mx-auto mb-8 grid size-14 place-items-center rounded-full" aria-hidden><MapPin className="size-6" /></span>
               <div>
                 {block.title && <h2 id={titleId} className="text-[1.8rem] tracking-[-0.03em] text-balance sm:text-5xl">{block.title}</h2>}
-                {block.text && <p className="text-paper/70 mx-auto mt-4 max-w-2xl leading-7 text-pretty">{block.text}</p>}
+                {block.text && <RichText source={block.text} className="text-paper/70 mx-auto mt-4 max-w-2xl leading-7 text-pretty" />}
               </div>
               <address className="mt-10 font-serif text-2xl leading-snug whitespace-pre-line not-italic sm:text-4xl">{block.address}</address>
-              {block.access && <p className="text-paper/60 mx-auto mt-3 max-w-xl text-sm leading-6 whitespace-pre-line">{block.access}</p>}
+              {block.access && <RichText source={block.access} className="text-paper/60 mx-auto mt-3 max-w-xl text-sm leading-6" />}
               <Button asChild variant="light" size="sm" className="mt-6">{route}</Button>
               {block.hours.length > 0 && (
                 <dl className="mt-10 flex flex-wrap justify-center gap-3 text-sm">
@@ -1756,7 +1758,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
                   <li key={i} className="cms-lift rounded-2xl border border-white/10 bg-white/[0.04] p-6 text-left">
                     <span className="text-brass font-serif text-3xl" aria-hidden>{String(i + 1).padStart(2, "0")}</span>
                     <h3 className="mt-3 font-sans text-base font-semibold">{item.title}</h3>
-                    {item.text && <p className="text-paper/65 mt-1.5 text-sm leading-6">{item.text}</p>}
+                    {item.text && <RichText source={item.text} className="text-paper/65 mt-1.5 text-sm leading-6" />}
                   </li>
                 ))}
               </ol>
