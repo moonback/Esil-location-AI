@@ -27,8 +27,9 @@ export function MobileMenu({ items, signedIn, isAdmin, companyName, logoUrl }: {
           <Menu className="size-5" />
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="w-[min(22rem,88vw)] overflow-y-auto border-r-0 bg-paper p-0">
-        <SheetHeader className="border-b border-border px-6 py-5 text-left">
+      <SheetContent side="left" className="w-[min(22rem,88vw)] overflow-y-auto border-r-0 bg-paper p-0 [&>[data-slot=sheet-close]]:top-6 [&>[data-slot=sheet-close]]:right-4 [&>[data-slot=sheet-close]]:text-paper [&>[data-slot=sheet-close]]:hover:bg-white/10 [&>[data-slot=sheet-close]]:hover:text-paper">
+        {/* Dark band: the logo is drawn for the dark site header and vanishes on paper. */}
+        <SheetHeader className="bg-ink px-6 py-5 text-left">
           <SheetTitle className="flex items-center gap-3 text-lg">
             <Link href="/" onClick={close} aria-label={companyName + ", accueil"} className="flex min-h-10 items-center">
               {logoUrl ? <Image src={logoUrl} alt={"Logo " + companyName} width={144} height={48} className="h-10 w-36 object-contain object-left" /> : companyName}

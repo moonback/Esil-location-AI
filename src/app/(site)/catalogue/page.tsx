@@ -222,7 +222,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Se
                 <Button asChild variant="outline" className="mt-6"><Link href="/catalogue">Voir tout le catalogue</Link></Button>
               </div>
             ) : (
-              <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
                 {result.products.map((product, i) => <ProductCard key={product.id} product={product} priority={i < 3} />)}
               </div>
             )}

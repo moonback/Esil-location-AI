@@ -37,9 +37,9 @@ export function ProductCard({ product, priority = false }: { product: CatalogPro
           <ArrowUpRight className="size-4" aria-hidden />
         </span>
       </Link>
-      <div className="flex flex-1 flex-col gap-2.5 p-4 sm:p-5">
+      <div className="flex flex-1 flex-col gap-2 p-3 sm:gap-2.5 sm:p-5">
         {product.categories && <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-[#8a806f]">{product.categories.name}</p>}
-        <h3 className="font-sans text-[0.98rem] font-semibold leading-snug tracking-[-0.015em] text-[#211f1a]">
+        <h3 className="font-sans text-sm sm:text-[0.98rem] font-semibold leading-snug tracking-[-0.015em] text-[#211f1a]">
           <Link href={href} className="transition-colors hover:text-[#806126]">{product.name}</Link>
         </h3>
         <div className="mt-1 flex items-baseline gap-1.5">
@@ -53,10 +53,10 @@ export function ProductCard({ product, priority = false }: { product: CatalogPro
           )}
         </div>
         <p className="flex items-center gap-2 text-xs text-[#777166]">
-          <span className={product.stock_quantity > 0 ? "size-1.5 rounded-full bg-emerald-600" : "size-1.5 rounded-full bg-[#b49a68]"} />
-          {product.stock_quantity > 0 ? "Stock disponible — confirmation au devis" : "Disponibilité à confirmer"}
+          <span className={product.stock_quantity > 0 ? "size-1.5 shrink-0 rounded-full bg-emerald-600" : "size-1.5 shrink-0 rounded-full bg-[#b49a68]"} />
+          {product.stock_quantity > 0 ? <span>Stock disponible<span className="hidden sm:inline"> — confirmation au devis</span></span> : "Disponibilité à confirmer"}
         </p>
-        <div className="mt-auto flex flex-wrap gap-2 border-t border-[#eee9df] pt-4">
+        <div className="mt-auto flex flex-wrap gap-2 border-t border-[#eee9df] pt-3 sm:pt-4">
           {product.daily_price_cents > 0 ? (
             <QuickAdd
               product={{
@@ -74,7 +74,8 @@ export function ProductCard({ product, priority = false }: { product: CatalogPro
               <Link href={`${href}#product-cta`}>Demander un devis</Link>
             </Button>
           )}
-          <Button asChild variant="outline" size="sm" className="rounded-full border-[#ded7ca] px-4 text-xs hover:border-[#bda36d] hover:bg-[#f7f3e9]">
+          {/* Hidden in the 2-column phone grid: image and title already link to the product. */}
+          <Button asChild variant="outline" size="sm" className="hidden rounded-full sm:inline-flex border-[#ded7ca] px-4 text-xs hover:border-[#bda36d] hover:bg-[#f7f3e9]">
             <Link href={href}>Découvrir</Link>
           </Button>
         </div>
