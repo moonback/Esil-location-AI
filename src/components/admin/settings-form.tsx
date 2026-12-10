@@ -226,6 +226,26 @@ export function SettingsForm({ defaults, logoUrl }: { defaults: Values; logoUrl:
                 <Input maxLength={200} placeholder="Fermeture annuelle du 1er au 15 août" {...r("announcement_text")} />
               </Field>
               <Field label="Lien" optional className="sm:col-span-2" hint="Exemple : /catalogue ou https://…" error={e.announcement_link?.message}><Input inputMode="url" autoCapitalize="none" autoCorrect="off" {...r("announcement_link")} /></Field>
+              <Field label="Présentation du bandeau" className="sm:col-span-2" hint="Choisissez le style affiché en haut de toutes les pages.">
+                <select {...r("announcement_variant")} className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm">
+                  <option value="classic">1 — Classique · Doré</option>
+                  <option value="elegant">2 — Élégant · Sombre et doré</option>
+                  <option value="promo">3 — Promotion · Rouge profond</option>
+                  <option value="info">4 — Information · Clair et discret</option>
+                  <option value="gradient">5 — Dégradé · Moderne</option>
+                </select>
+              </Field>
+              <div className="sm:col-span-2 space-y-2">
+                <p className="text-xs font-medium text-[#4b463d]">Aperçu des cinq présentations</p>
+                {(["classic", "elegant", "promo", "info", "gradient"] as const).map((key) => {
+                  const labels = { classic: "Classique", elegant: "Élégant", promo: "Promotion", info: "Information", gradient: "Dégradé" };
+                  const styles = { classic: "bg-[#c7a45b] text-[#17140e]", elegant: "bg-[#17140e] text-[#f8f3e8] border border-[#c7a45b]/50", promo: "bg-[#7d2d26] text-white", info: "bg-[#f1f5f9] text-[#24364b] border border-[#d8e2ec]", gradient: "bg-gradient-to-r from-[#17140e] via-[#806334] to-[#17140e] text-white" };
+                  return <div key={key} className={`rounded-lg px-4 py-3 text-center text-sm font-medium ${styles[key]} ${form.watch("announcement_variant") === key ? "ring-2 ring-[#c7a45b] ring-offset-2" : ""}`}>
+                    <span className="mr-2 text-[0.65rem] uppercase tracking-wider opacity-70">{labels[key]}</span>
+                    {form.watch("announcement_text") || "Votre message apparaitra ici"}
+                  </div>;
+                })}
+              </div>
               <Field label="Début" optional error={e.announcement_starts_on?.message}><Input type="date" {...r("announcement_starts_on")} /></Field>
               <Field label="Fin (incluse)" optional error={e.announcement_ends_on?.message}><Input type="date" {...r("announcement_ends_on")} /></Field>
             </Group>
