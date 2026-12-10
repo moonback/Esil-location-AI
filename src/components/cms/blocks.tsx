@@ -1294,7 +1294,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
                 l: "text-[2.6rem] sm:text-7xl lg:text-8xl",
                 xl: "text-5xl sm:text-8xl lg:text-9xl",
               }[block.title_size === "auto" ? (v === "bottom" ? "xl" : framed || v === "card" ? "m" : "l") : block.title_size])}><AnimatedTitle text={block.title} /></Heading>
-              {block.text && <RichText source={block.text} className={cn("cms-anim__in text-paper/75 mt-6 max-w-2xl text-pretty", { s: "text-sm leading-7 sm:text-base", m: "text-base leading-8 sm:text-lg", l: "text-lg leading-8 sm:text-xl sm:leading-9" }[block.text_size])} style={delay(after)} />}}
+              {block.text && <RichText source={block.text} className={cn("cms-anim__in text-paper/75 mt-6 max-w-2xl text-pretty", { s: "text-sm leading-7 sm:text-base", m: "text-base leading-8 sm:text-lg", l: "text-lg leading-8 sm:text-xl sm:leading-9" }[block.text_size])} style={delay(after)} />}
               {block.cta_label && block.cta_href && <div className="cms-anim__in mt-10" style={delay(after + 150)}><Button asChild size="lg"><Link className="cms-hero__button cms-anim__cta" href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button></div>}
             </div>
             {framed && block.image && (
