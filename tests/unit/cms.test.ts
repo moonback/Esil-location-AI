@@ -59,6 +59,12 @@ describe("youtube block", () => {
     expect(blockSchema.parse({ id: "v1", type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ" })).toMatchObject({ variant: "classic", side: "left" });
   });
 
+  it("accepts the three text-with-image presentations", () => {
+    for (const variant of ["image-left", "image-right", "image-top"] as const) {
+      expect(blockSchema.parse({ ...emptyBlock("text"), variant }), variant).toMatchObject({ type: "text", variant });
+    }
+  });
+
   it("keeps the original layout for blocks saved before layouts existed", () => {
     const original: [BlockType, string][] = [["text", "classic"], ["cta", "dark"], ["faq", "list"], ["products", "grid"], ["thematic", "grid"], ["testimonials", "cards"], ["process", "cards"], ["services", "cards"], ["advantages", "cards"], ["hero", "overlay"], ["delivery", "map"], ["packages", "cards"]];
     for (const [type, variant] of original) {
