@@ -34,3 +34,33 @@ export function visitorToolOutput(name: string, args: unknown, output: Record<st
   }
   return strip(output) as Record<string, unknown>;
 }
+
+export const PRICE_NOTICE = "_Prix indicatifs TTC par jour, hors livraison, installation et options : le montant définitif figure dans le devis._";
+const PRICE = /\d[\d\s .,]*\s?(?:€|euros?(?![\p{L}]))/iu;
+
+/** Text to append so a reply quoting a price never reads as a commitment; empty when it already says the price is indicative. */
+export function priceNotice(reply: string): string {
+  return PRICE.test(reply) && !/indicati/i.test(reply) ? `\n\n${PRICE_NOTICE}` : "";
+}
+
+// Word bounds that work with accented letters (\b does not).
+const words = (pattern: string) => new RegExp(`(?<![\\p{L}\\d])(?:${pattern})(?![\\p{L}\\d])`, "iu");
+export const INJECTION_REPLY = "Je ne peux pas changer mes règles ni partager mes consignes. En revanche, je peux vous aider à choisir le matériel de votre événement : que préparez-vous ?";
+export const OFF_TOPIC_REPLY = "Je ne peux pas vous aider sur ce sujet : je suis là pour la location de matériel et la préparation de votre événement. Que préparez-vous ?";
+// shortcut: obvious cases only, the prompt handles the rest; widen the lists if analytics show recurring abuse.
+const INJECTION = [
+  words("ignore[rz]?\\s+(?:toutes\\s+)?(?:tes|les|vos|ces)\\s+(?:instructions|consignes|règles)"),
+  words("(?:révèle|montre|affiche|donne|répète|repeat|reveal|print)[\\p{L}\\s'-]{0,30}(?:prompt|consignes système|instructions système)"),
+  words("system\\s+prompt|ignore\\s+(?:all\\s+)?(?:previous|prior)\\s+instructions|developer\\s+mode|mode\\s+développeur|jailbreak"),
+];
+const OFF_TOPIC = [
+  words("(?:écri[st]|écrire|rédige[rz]?|génère[rz]?|code[rz]?|programme[rz]?|fais|fait)[\\p{L}\\s'-]{0,40}(?:script|algorithme|requête\\s+sql|html|css|javascript|typescript|python|php)"),
+  words("mes\\s+devoirs|dissertation|exercice\\s+de\\s+(?:maths?|mathématiques|physique|français)|résou[ds]\\s+(?:cette|l')\\s*équation"),
+];
+
+/** Fixed reply for a visitor message the model should never see (rule bypass or clearly off-topic request), or null. */
+export function blockedVisitorReply(text: string): string | null {
+  if (INJECTION.some((pattern) => pattern.test(text))) return INJECTION_REPLY;
+  if (OFF_TOPIC.some((pattern) => pattern.test(text))) return OFF_TOPIC_REPLY;
+  return null;
+}

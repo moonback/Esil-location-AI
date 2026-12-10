@@ -7,7 +7,7 @@ import { ericPublicPromptVersion, logEricPublicEvents, type EricPublicEvent } fr
 import { buildEricPublicInstructions, getEricSettings } from "@/lib/eric/server";
 import { eventNotesSchema, type EventBrief } from "@/lib/eric/event-brief";
 import { runEricTool } from "@/lib/eric/tools";
-import { visitorToolOutput } from "@/lib/eric/public-output";
+import { blockedVisitorReply, priceNotice, visitorToolOutput } from "@/lib/eric/public-output";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -90,9 +90,15 @@ export async function POST(request: Request) {
       let cartPeriod: { startDate: string; endDate: string } | null = null;
       const eventNotes: EventBrief = {};
       const cartItems: { productId: string; slug: string; name: string; imageUrl: string | null; dailyPriceCents: number; quantity: number; stock: number; degressive?: boolean }[] = [];
+      // Obvious rule-bypass or off-topic requests get a fixed answer and never reach the model.
+      const blocked = blockedVisitorReply(userText);
+      if (blocked) {
+        reply = blocked;
+        emit({ type: "delta", text: blocked });
+      }
       try {
         // Same bound as the admin chat: 4 steps often ended in tool calls with no answer.
-        for (let step = 0; step < MAX_STEPS; step++) {
+        for (let step = 0; !blocked && step < MAX_STEPS; step++) {
           // Last step: no more tools, the model must answer with what it found (otherwise the turn could end with no text at all).
           const result = await chat.step((text) => {
             reply += text;
@@ -134,6 +140,12 @@ export async function POST(request: Request) {
           }
           chat.addResults(outputs);
           if (reply && !reply.endsWith("\n")) reply += "\n\n";
+        }
+        // A quoted price must never read as a commitment, whatever the model wrote.
+        const notice = priceNotice(reply);
+        if (notice) {
+          reply = `${reply.trimEnd()}${notice}`;
+          emit({ type: "delta", text: notice });
         }
         // The question is part of the text so the history sent back to the model (and the transcript) stays readable.
         reply = question ? `${reply.trim()}\n\n**${question.question}**`.trim() : reply.trim() || "Je n'ai pas pu conclure. Pouvez-vous préciser votre demande ?";
