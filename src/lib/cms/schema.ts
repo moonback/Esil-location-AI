@@ -169,7 +169,7 @@ export const blockSchema = z.discriminatedUnion("type", [
     text: str(10_000),
     packages: z.array(z.object({
       name: z.string().trim().min(1).max(100),
-      description: str(10_000),
+      description: str(300),
       product_ids: z.array(z.uuid()).max(24).default([]),
       indicative_price: str(80),
     })).min(1, "Ajoutez au moins une formule.").max(12),
