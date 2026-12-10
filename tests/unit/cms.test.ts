@@ -32,6 +32,20 @@ describe("delivery map", () => {
   });
 });
 
+describe("product showcase block", () => {
+  it("supports ten distinct presentations and a single selected catalogue product", () => {
+    const variants = ["split", "reverse", "immersive", "editorial", "frame", "floating", "poster", "minimal", "orbit", "banner"] as const;
+    for (const variant of variants) {
+      expect(blockSchema.parse({ ...emptyBlock("productShowcase"), product_id: "00000000-0000-4000-8000-000000000001", variant })).toMatchObject({ type: "productShowcase", variant, effect: "auto" });
+    }
+  });
+
+  it("allows an unconfigured product while editing and rejects invalid product ids", () => {
+    expect(blockSchema.parse(emptyBlock("productShowcase"))).toMatchObject({ product_id: "", variant: "split" });
+    expect(blockSchema.safeParse({ ...emptyBlock("productShowcase"), product_id: "not-a-uuid" }).success).toBe(false);
+  });
+});
+
 describe("pickup block", () => {
   it("needs an address, then keeps the seeded hours and steps", () => {
     expect(blockSchema.safeParse(emptyBlock("pickup")).success).toBe(false);

@@ -24,7 +24,7 @@ import { MediaPicker, type MediaItem } from "./media-picker";
 import { VideoPicker, type VideoItem } from "./video-picker";
 
 type Loose = Record<string, unknown>;
-type Kind = "text" | "textarea" | "richtext" | "href" | "number" | "select" | "image" | "optionalImage" | "optionalVideo" | "images" | "slides" | "items" | "products" | "category" | "theme" | "deliveryAreas" | "packages" | "hours";
+type Kind = "text" | "textarea" | "richtext" | "href" | "number" | "select" | "image" | "optionalImage" | "optionalVideo" | "images" | "slides" | "items" | "products" | "product" | "category" | "theme" | "deliveryAreas" | "packages" | "hours";
 type FieldDef = { key: string; label: string; kind: Kind; options?: [string, string][]; hint?: string; when?: (b: Loose) => boolean };
 
 export type EditorOptions = {
@@ -118,6 +118,16 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "product_ids", label: "Produits (dans l'ordre d'affichage)", kind: "products", when: (b) => b.source === "manual" },
     { key: "limit", label: "Nombre maximum", kind: "number" },
     ...link("link", "lien"),
+  ],
+  productShowcase: [
+    { key: "variant", label: "Présentation", kind: "select", options: [["split", "01 · Éditorial côte à côte"], ["reverse", "02 · Image à gauche"], ["immersive", "03 · Immersif plein cadre"], ["editorial", "04 · Typographie éditoriale"], ["frame", "05 · Cadre décalé"], ["floating", "06 · Carte flottante vitrée"], ["poster", "07 · Affiche panoramique"], ["minimal", "08 · Minimaliste"], ["orbit", "09 · Scène orbitale"], ["banner", "10 · Bandeau horizontal"]] },
+    ...display,
+    { key: "eyebrow", label: "Surtitre", kind: "text" },
+    { key: "title", label: "Titre de présentation", kind: "text" },
+    { key: "text", label: "Texte de présentation", kind: "richtext", hint: RICH_HINT },
+    { key: "product_id", label: "Produit à mettre en avant", kind: "product" },
+    { key: "cta_label", label: "Texte du bouton", kind: "text" },
+    { key: "cta_href", label: "Lien personnalisé (facultatif)", kind: "href", hint: "Laissez vide pour utiliser automatiquement la fiche du produit." },
   ],
   featuredProducts: [
     { key: "title", label: "Titre de section", kind: "text" },
@@ -266,6 +276,7 @@ const BLOCK_META: Record<BlockType, { icon: LucideIcon; hint: string }> = {
   cta: { icon: Megaphone, hint: "Bandeau sombre avec un bouton d'action." },
   faq: { icon: MessageCircleQuestion, hint: "Questions fréquentes d'un thème." },
   products: { icon: ShoppingBag, hint: "Produits mis en avant, d'une catégorie ou choisis." },
+  productShowcase: { icon: Star, hint: "Met en valeur un produit unique avec dix présentations visuelles." },
   featuredProducts: { icon: Star, hint: "Sélection manuelle de produits phares avec plusieurs présentations." },
   categories: { icon: LayoutGrid, hint: "Vignettes, cartes, carrousel, mosaïque ou bandeau des catégories." },
   features: { icon: ListOrdered, hint: "Étapes numérotées ou engagements avec icônes." },
@@ -488,6 +499,19 @@ function BlockFields({ block, onChange, errors, opts }: { block: Loose; onChange
                   );
                 })}
                 <Button type="button" variant="outline" size="sm" onClick={() => set(f.key, [...items, { title: "", text: "", icon: "check" }])}><Plus /> Ajouter un élément</Button>
+                {err && <p className="text-destructive text-sm">{err}</p>}
+              </fieldset>
+            );
+          }
+          case "product": {
+            const selected = (value as string) ?? "";
+            return (
+              <fieldset key={f.key} className={`${wide} space-y-2`}>
+                <legend className="text-sm font-medium">{f.label}</legend>
+                <select aria-label={f.label} value={selected} onChange={(event) => set(f.key, event.target.value)} className={selectCls}>
+                  <option value="">+ Choisir un produit…</option>
+                  {opts.products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}
+                </select>
                 {err && <p className="text-destructive text-sm">{err}</p>}
               </fieldset>
             );

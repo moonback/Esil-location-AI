@@ -5,6 +5,7 @@ import { ArrowRight, Bot, CalendarDays, Check, Clock, Headset, MapPin, MessagesS
 import { Button } from "@/components/ui/button";
 import { CategoryIcon } from "@/components/product/category-icon";
 import { ProductCard } from "@/components/product/product-card";
+import { ProductShowcase } from "@/components/cms/product-showcase";
 import { youtubeId, type Block, type CmsImage } from "@/lib/cms/schema";
 import { getCategoryTree, getProductSelection, getProductsByIds, type CatalogProduct } from "@/lib/data/catalog";
 import { getFaq, getTestimonials } from "@/lib/data/cms";
@@ -724,6 +725,12 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
           <ProductList products={products} variant={block.variant} />
         </section>
       );
+    }
+
+    case "productShowcase": {
+      const product = block.product_id ? (await getProductsByIds([block.product_id]))[0] : undefined;
+      if (!product) return null;
+      return <ProductShowcase block={block} product={product} anchor={anchor} titleId={titleId} />;
     }
 
     case "featuredProducts": {
