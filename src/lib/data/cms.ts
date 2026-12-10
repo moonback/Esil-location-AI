@@ -69,5 +69,5 @@ export function activeAnnouncement(s: CompanySettings) {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date()); // YYYY-MM-DD
   if (s.announcement_starts_on && today < s.announcement_starts_on) return null;
   if (s.announcement_ends_on && today > s.announcement_ends_on) return null;
-  return { text: s.announcement_text, link: s.announcement_link };
+  return { text: s.announcement_text, link: s.announcement_link, variant: s.announcement_variant ?? "classic" };
 }
