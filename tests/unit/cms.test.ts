@@ -115,8 +115,12 @@ describe("rich text", () => {
   });
   it("accepts rich HTML in block text and nested item descriptions", () => {
     const html = '<p>Texte <strong>enrichi</strong> avec <em>italique</em>.</p>';
-    expect(blockSchema.parse({ ...emptyBlock("cta"), text: html }).text).toBe(html);
-    expect(blockSchema.parse({ ...emptyBlock("features"), items: [{ title: "Étape", text: html, icon: "check" }] }).items[0].text).toBe(html);
+    const cta = blockSchema.parse({ ...emptyBlock("cta"), text: html });
+    if (cta.type !== "cta") throw new Error("cta expected");
+    expect(cta.text).toBe(html);
+    const features = blockSchema.parse({ ...emptyBlock("features"), items: [{ title: "Étape", text: html, icon: "check" }] });
+    if (features.type !== "features") throw new Error("features expected");
+    expect(features.items[0].text).toBe(html);
   });
   it("splits paragraphs, headings and lists", () => {
     const blocks = parseRichText("## Titre\n\nLigne 1\nLigne 2\n\n- un\n- deux");
