@@ -31,10 +31,10 @@ function Inlines({ items }: { items: Inline[] }) {
   );
 }
 
-export function RichText({ source, className }: { source: string; className?: string }) {
-  if (/<(?:p|br|strong|b|em|i|u|ul|ol|li|h[2-4]|blockquote|a|div)\b/i.test(source)) return <div className={cn("space-y-3 leading-relaxed [&_p]:my-2 [&_div]:my-2 [&_h2]:my-3 [&_h2]:font-semibold [&_h3]:my-2 [&_h3]:font-semibold [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_a]:text-brass-deep [&_a]:underline", className)} dangerouslySetInnerHTML={{ __html: sanitizeProductHtml(source) }} />;
+export function RichText({ source, className, style }: { source: string; className?: string; style?: CSSProperties }) {
+  if (/<(?:p|br|strong|b|em|i|u|ul|ol|li|h[2-4]|blockquote|a|div)\b/i.test(source)) return <div style={style} className={cn("space-y-3 leading-relaxed [&_p]:my-2 [&_div]:my-2 [&_h2]:my-3 [&_h2]:font-semibold [&_h3]:my-2 [&_h3]:font-semibold [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_a]:text-brass-deep [&_a]:underline", className)} dangerouslySetInnerHTML={{ __html: sanitizeProductHtml(source) }} />;
   return (
-    <div className={cn("space-y-4 leading-relaxed", className)}>
+    <div style={style} className={cn("space-y-4 leading-relaxed", className)}>
       {parseRichText(source).map((b, k) =>
         b.kind === "h" ? <h3 key={k} className="text-foreground pt-2 font-sans text-lg font-semibold"><Inlines items={b.inlines} /></h3>
         : b.kind === "ul" ? <ul key={k} className="list-disc space-y-1 pl-5">{b.items.map((it, j) => <li key={j}><Inlines items={it} /></li>)}</ul>
@@ -1314,7 +1314,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
                 l: "text-[2.6rem] sm:text-7xl lg:text-8xl",
                 xl: "text-5xl sm:text-8xl lg:text-9xl",
               }[block.title_size === "auto" ? (v === "bottom" ? "xl" : framed || v === "card" ? "m" : "l") : block.title_size])}><AnimatedTitle text={block.title} /></Heading>
-              {block.text && <RichText source={block.text} className={cn("cms-anim__in text-paper/75 mt-6 max-w-2xl text-pretty", { s: "text-sm leading-7 sm:text-base", m: "text-base leading-8 sm:text-lg", l: "text-lg leading-8 sm:text-xl sm:leading-9" }[block.text_size])} />}
+              {block.text && <RichText source={block.text} className={cn("cms-anim__in text-paper/75 mt-6 max-w-2xl text-pretty", { s: "text-sm leading-7 sm:text-base", m: "text-base leading-8 sm:text-lg", l: "text-lg leading-8 sm:text-xl sm:leading-9" }[block.text_size])} style={delay(after)} />}}
               {block.cta_label && block.cta_href && <div className="cms-anim__in mt-10" style={delay(after + 150)}><Button asChild size="lg"><Link className="cms-hero__button cms-anim__cta" href={block.cta_href}>{block.cta_label} <ArrowRight /></Link></Button></div>}
             </div>
             {framed && block.image && (
@@ -1368,7 +1368,7 @@ async function BlockView({ block, first, home }: { block: Block; first: boolean;
         <>
           {block.eyebrow && <p className={cn("cms-anim__in cms-anim__eyebrow mb-5 flex items-center justify-center gap-3 text-xs font-semibold tracking-[0.2em] uppercase", light ? "text-brass-deep" : "text-brass", !centered && "lg:justify-start")} style={delay(0)}><span className="bg-brass h-px w-8" aria-hidden />{fill(block.eyebrow)}</p>}
           <Heading id={titleId} className="cms-anim__title text-[2.2rem] leading-[1.1] tracking-[-0.04em] text-balance sm:text-5xl lg:text-6xl"><AnimatedTitle text={title} /></Heading>
-          {block.text && <RichText source={fill(block.text)} className={cn("cms-anim__in mx-auto mt-6 max-w-2xl leading-8 text-pretty sm:text-lg", light ? "text-muted-foreground" : "text-paper/75", !centered && "lg:mx-0")} />}
+          {block.text && <RichText source={fill(block.text)} className={cn("cms-anim__in mx-auto mt-6 max-w-2xl leading-8 text-pretty sm:text-lg", light ? "text-muted-foreground" : "text-paper/75", !centered && "lg:mx-0")} style={delay(after)} />}
         </>
       );
       const portrait = (
