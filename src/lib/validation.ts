@@ -247,6 +247,7 @@ export const settingsSchema = z.object({
   quote_footer: optionalText(500),
   admin_notification_email: z.union([z.literal(""), emailField]),
   announcement_text: optionalText(200),
+  announcement_variant: z.enum(["classic", "elegant", "promo", "info", "gradient"]),
   announcement_link: z.string().trim().max(300).refine((v) => v === "" || isSafeHref(v), "Lien invalide : commencez par / ou https://."),
   announcement_starts_on: z.union([z.literal(""), isoDateField]),
   announcement_ends_on: z.union([z.literal(""), isoDateField]),
