@@ -18,6 +18,13 @@ export function Emblem({ className }: { className?: string }) {
   );
 }
 
+/** True between December 10 and January 5 (inclusive), when the Christmas logo is shown. */
+export function isChristmasLogoPeriod(date = new Date()) {
+  const month = date.getMonth();
+  const day = date.getDate();
+  return (month === 11 && day >= 10) || (month === 0 && day <= 5);
+}
+
 /** Animated vector recreation of the ESIL-LOCATIONS brand mark. */
 export function EsilAnimatedLogo({ className, tone = "paper" }: { className?: string; tone?: "ink" | "paper" }) {
   const uid = useId().replace(/:/g, "");
@@ -172,7 +179,18 @@ export async function Logo({
     return (
       <Link href="/" aria-label={`${companyName}, accueil`} className={cn("group inline-flex min-w-0 items-center", className)}>
         <span className="relative block aspect-[380/72] w-[clamp(7.5rem,38vw,10.5rem)] shrink-0 sm:w-[187px]">
-          <EsilAnimatedLogo tone={tone} />
+          {isChristmasLogoPeriod() ? (
+            <Image
+              src="/logo-noel.png"
+              alt="ESIL-LOCATIONS — Location de matériel événementiel"
+              fill
+              sizes="(max-width: 640px) 38vw, 200px"
+              className="object-contain select-none transition-transform duration-300 ease-out group-hover:scale-[1.015]"
+              priority
+            />
+          ) : (
+            <EsilAnimatedLogo tone={tone} />
+          )}
         </span>
       </Link>
     );
