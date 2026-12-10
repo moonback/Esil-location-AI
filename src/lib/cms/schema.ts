@@ -58,7 +58,7 @@ export const blockSchema = z.discriminatedUnion("type", [
     type: z.literal("hero"), variant: z.enum(["overlay", "centered", "split", "bottom", "minimal", "reverse", "boxed", "glass"]).default("overlay"),
     eyebrow: str(80),
     title: z.string().trim().min(1, "Le titre est requis.").max(160),
-    text: str(400),
+    text: str(10_000),
     media_mode: z.enum(["image", "carousel", "video"]).default("image"),
     image: imageSchema.nullable().default(null),
     images: z.array(imageSchema).max(10, "10 images maximum.").default([]),
@@ -93,13 +93,13 @@ export const blockSchema = z.discriminatedUnion("type", [
     slides: z.array(z.object({
       image: imageSchema,
       title: str(160),
-      text: str(400),
+      text: str(10_000),
       cta_label: str(60),
       cta_href: href,
     })).min(1, "Ajoutez au moins une diapositive.").max(12),
   }),
   z.object({ ...base, type: z.literal("gallery"), variant: z.enum(["bento", "grid", "strip", "masonry", "polaroid", "duo", "spotlight", "film"]).default("bento"), title: str(160), images: z.array(imageSchema).min(1, "Ajoutez au moins une image.").max(24) }),
-  z.object({ ...base, ...display, type: z.literal("cta"), variant: z.enum(["dark", "light", "band", "card", "gold", "split", "outline", "minimal"]).default("dark"), title: z.string().trim().min(1, "Le titre est requis.").max(160), text: str(400), cta_label: str(60), cta_href: href }),
+  z.object({ ...base, ...display, type: z.literal("cta"), variant: z.enum(["dark", "light", "band", "card", "gold", "split", "outline", "minimal"]).default("dark"), title: z.string().trim().min(1, "Le titre est requis.").max(160), text: str(10_000), cta_label: str(60), cta_href: href }),
   z.object({ ...base, type: z.literal("faq"), variant: z.enum(["list", "split", "cards", "columns", "dark", "boxed", "numbered"]).default("list"), title: str(160), theme: str(80) }),
   z.object({
     ...base,
@@ -116,7 +116,7 @@ export const blockSchema = z.discriminatedUnion("type", [
     ...base,
     type: z.literal("featuredProducts"),
     title: str(160),
-    text: str(500),
+    text: str(10_000),
     product_ids: z.array(z.uuid()).max(12).default([]),
     variant: z.enum(["grid", "carousel", "spotlight", "duo", "compact", "bento", "staggered", "dark"]).default("grid"),
     columns: z.coerce.number().int().min(2).max(4).default(4),
@@ -138,27 +138,27 @@ export const blockSchema = z.discriminatedUnion("type", [
     title: str(160),
     variant: z.enum(["steps", "icons", "bento", "numbered", "split", "glow", "minimal"]).default("icons"),
     items: z
-      .array(z.object({ title: z.string().trim().min(1, "Titre requis.").max(100), text: str(300), icon: z.enum(FEATURE_ICONS).default("check") }))
+      .array(z.object({ title: z.string().trim().min(1, "Titre requis.").max(100), text: str(10_000), icon: z.enum(FEATURE_ICONS).default("check") }))
       .min(1, "Ajoutez au moins un élément.")
       .max(12),
   }),
-  z.object({ ...base, type: z.literal("beforeAfter"), variant: z.enum(["side", "compare"]).default("side"), title: str(160), text: str(500), before_image: imageSchema.nullable().default(null), after_image: imageSchema.nullable().default(null), before_caption: str(120), after_caption: str(120), cta_label: str(60), cta_href: href }),
-  z.object({ ...base, type: z.literal("thematic"), variant: z.enum(["grid", "carousel", "duo", "compact", "bento", "staggered", "dark"]).default("grid"), title: str(160), text: str(500), product_ids: z.array(z.uuid()).max(12).default([]), cta_label: str(60), cta_href: href }),
-  z.object({ ...base, type: z.literal("process"), variant: z.enum(["cards", "timeline", "bento", "numbered", "split", "glow", "minimal"]).default("cards"), title: str(160), text: str(500), items: z.array(z.object({ title: z.string().trim().min(1).max(100), text: str(300), icon: z.enum(FEATURE_ICONS).default("check") })).min(2, "Ajoutez au moins deux étapes.").max(8) }),
-  z.object({ ...base, type: z.literal("services"), variant: z.enum(["cards", "list", "bento", "numbered", "split", "glow", "minimal"]).default("cards"), title: str(160), text: str(500), items: z.array(z.object({ title: z.string().trim().min(1).max(100), text: str(300), icon: z.enum(FEATURE_ICONS).default("sparkles") })).min(1, "Ajoutez au moins un service.").max(8), cta_label: str(60), cta_href: href }),
+  z.object({ ...base, type: z.literal("beforeAfter"), variant: z.enum(["side", "compare"]).default("side"), title: str(160), text: str(10_000), before_image: imageSchema.nullable().default(null), after_image: imageSchema.nullable().default(null), before_caption: str(120), after_caption: str(120), cta_label: str(60), cta_href: href }),
+  z.object({ ...base, type: z.literal("thematic"), variant: z.enum(["grid", "carousel", "duo", "compact", "bento", "staggered", "dark"]).default("grid"), title: str(160), text: str(10_000), product_ids: z.array(z.uuid()).max(12).default([]), cta_label: str(60), cta_href: href }),
+  z.object({ ...base, type: z.literal("process"), variant: z.enum(["cards", "timeline", "bento", "numbered", "split", "glow", "minimal"]).default("cards"), title: str(160), text: str(10_000), items: z.array(z.object({ title: z.string().trim().min(1).max(100), text: str(10_000), icon: z.enum(FEATURE_ICONS).default("check") })).min(2, "Ajoutez au moins deux étapes.").max(8) }),
+  z.object({ ...base, type: z.literal("services"), variant: z.enum(["cards", "list", "bento", "numbered", "split", "glow", "minimal"]).default("cards"), title: str(160), text: str(10_000), items: z.array(z.object({ title: z.string().trim().min(1).max(100), text: str(10_000), icon: z.enum(FEATURE_ICONS).default("sparkles") })).min(1, "Ajoutez au moins un service.").max(8), cta_label: str(60), cta_href: href }),
   z.object({ ...base, type: z.literal("testimonials"), variant: z.enum(["cards", "quotes", "spotlight", "masonry", "carousel", "bubbles", "rating"]).default("cards"), title: str(160), limit: z.coerce.number().int().min(1).max(12).default(3) }),
   z.object({
     ...base,
     type: z.literal("delivery"), variant: z.enum(["map", "compact"]).default("map"),
     title: str(160),
-    text: str(500),
+    text: str(10_000),
     map: imageSchema.nullable().default(null),
     map_caption: str(120),
     // Drawn map: framed on the areas ("auto") or the whole of France; optional delivery radius around the first area.
     map_zoom: z.enum(["auto", "france"]).default("auto"),
     radius_km: z.coerce.number().int().min(0, "Rayon entre 0 et 500 km.").max(500, "Rayon entre 0 et 500 km.").default(0),
     areas: z.array(z.object({ city: z.string().trim().min(1).max(100), department: str(100) })).min(1, "Ajoutez au moins une zone desservie.").max(30),
-    conditions: str(1000),
+    conditions: str(10_000),
     cta_label: str(60),
     cta_href: href,
   }),
@@ -166,10 +166,10 @@ export const blockSchema = z.discriminatedUnion("type", [
     ...base,
     type: z.literal("packages"), variant: z.enum(["cards", "featured", "rows", "dark", "first", "outline", "duo", "carousel"]).default("cards"),
     title: str(160),
-    text: str(500),
+    text: str(10_000),
     packages: z.array(z.object({
       name: z.string().trim().min(1).max(100),
-      description: str(300),
+      description: str(10_000),
       product_ids: z.array(z.uuid()).max(24).default([]),
       indicative_price: str(80),
     })).min(1, "Ajoutez au moins une formule.").max(12),
@@ -182,7 +182,7 @@ export const blockSchema = z.discriminatedUnion("type", [
     title: str(160),
     items: z.array(z.object({
       title: z.string().trim().min(1).max(100),
-      text: str(300),
+      text: str(10_000),
       icon: z.enum(FEATURE_ICONS).default("check"),
     })).min(1, "Ajoutez au moins un avantage.").max(12),
   }),
@@ -196,7 +196,7 @@ export const blockSchema = z.discriminatedUnion("type", [
     text_size: z.enum(["s", "m", "l"]).default("m"),
     eyebrow: str(80),
     title: z.string().trim().min(1, "Le titre est requis.").max(160),
-    text: str(400),
+    text: str(10_000),
     image: imageSchema.nullable().default(null),
     // A looping MP4 background takes the place of the background image.
     video: videoSchema.nullable().default(null),
@@ -217,17 +217,17 @@ export const blockSchema = z.discriminatedUnion("type", [
     eyebrow: str(80),
     // "{nom}" is replaced by the assistant's name (Eric settings) in the title, text and button.
     title: z.string().trim().min(1, "Le titre est requis.").max(160),
-    text: str(500),
+    text: str(10_000),
     image: imageSchema.nullable().default(null),
     image_side: z.enum(["left", "right"]).default("left"),
-    items: z.array(z.object({ title: z.string().trim().min(1, "Titre requis.").max(100), text: str(300), icon: z.enum(FEATURE_ICONS).default("sparkles") })).max(6).default([]),
+    items: z.array(z.object({ title: z.string().trim().min(1, "Titre requis.").max(100), text: str(10_000), icon: z.enum(FEATURE_ICONS).default("sparkles") })).max(6).default([]),
     cta_label: str(60),
   }),
   z.object({
     ...base,
     type: z.literal("youtube"),
     title: str(160),
-    text: str(500),
+    text: str(10_000),
     url: z.string().trim().max(300).refine((v) => youtubeId(v) !== null, "Collez un lien YouTube valide (youtube.com/watch?v=… ou youtu.be/…)."),
     caption: str(300),
     variant: z.enum(["classic", "wide", "split", "dark", "framed", "short"]).default("classic"),
@@ -240,14 +240,14 @@ export const blockSchema = z.discriminatedUnion("type", [
     ...display,
     variant: z.enum(["split", "cards", "timeline", "ticket", "spotlight", "mapcard", "bento", "editorial"]).default("split"),
     title: str(160),
-    text: str(500),
+    text: str(10_000),
     address: z.string().trim().min(1, "L’adresse de retrait est requise.").max(300),
     // Parking, loading bay, door code…: shown under the address.
-    access: str(500),
+    access: str(10_000),
     show_map: z.union([z.boolean(), z.enum(["true", "false"]).transform((v) => v === "true")]).default(true),
     hours: z.array(z.object({ days: z.string().trim().min(1, "Jours requis.").max(60), time: str(80) })).max(10).default([]),
     // "Comment ça marche": steps of a pickup.
-    items: z.array(z.object({ title: z.string().trim().min(1, "Titre requis.").max(100), text: str(300), icon: z.enum(FEATURE_ICONS).default("check") })).max(8).default([]),
+    items: z.array(z.object({ title: z.string().trim().min(1, "Titre requis.").max(100), text: str(10_000), icon: z.enum(FEATURE_ICONS).default("check") })).max(8).default([]),
     cta_label: str(60),
     cta_href: href,
   }),
@@ -257,7 +257,7 @@ export type BlockType = Block["type"];
 
 export const contentSchema = z.object({
   title: z.string().trim().min(1, "Le titre est requis.").max(160),
-  description: str(300),
+  description: str(10_000),
   // Optional (default ""): snapshots published before these fields existed still parse.
   /** <title> for search engines; empty = the editorial title. The H1 always stays `title`. */
   seo_title: str(70),
