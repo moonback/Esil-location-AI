@@ -35,7 +35,7 @@ export type EditorOptions = {
   themes: string[];
 };
 
-const RICH_HINT = "Ligne vide = nouveau paragraphe · « ## » titre · « - » liste · **gras** · [texte](/lien)";
+const RICH_HINT = "Utilisez la barre d’outils pour mettre en gras, italique, souligner, ajouter un titre, des listes ou un lien.";
 const link = (prefix: string, what: string): FieldDef[] => [
   { key: `${prefix}_label`, label: `Texte du ${what}`, kind: "text" },
   { key: `${prefix}_href`, label: `Lien du ${what}`, kind: "href" },
