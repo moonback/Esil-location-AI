@@ -73,7 +73,7 @@ export const blockSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     ...base,
-    type: z.literal("text"), variant: z.enum(["classic", "centered", "highlight"]).default("classic"),
+    type: z.literal("text"), variant: z.enum(["classic", "centered", "highlight", "image-left", "image-right", "image-top"]).default("classic"),
     eyebrow: str(80),
     title: str(160),
     body: str(10_000),
