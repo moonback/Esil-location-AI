@@ -222,6 +222,7 @@ const FIELDS: Record<BlockType, FieldDef[]> = {
     { key: "title", label: "Titre", kind: "text", hint: "Entourez un mot d'astérisques (*mot*) pour l'afficher en doré animé." },
     { key: "text", label: "Texte", kind: "richtext" },
     { key: "image", label: "Image (facultative)", kind: "optionalImage", hint: "En fond, ou encadrée à droite en présentation « Texte + image ». Sans image ni vidéo, un fond sombre aux reflets dorés animés s'affiche." },
+    { key: "floating_product_ids", label: "Produits flottants (3 à 5)", kind: "products", hint: "Ajoutez jusqu'à 5 produits du catalogue. Leurs photos flottent dans la scène avec une bulle affichant le tarif par jour." },
     { key: "video", label: "Vidéo MP4 de fond (facultative)", kind: "optionalVideo", hint: "Lue en boucle, sans le son. Elle remplace l’image de fond (l’image reste encadrée en « Texte + image »). Visez un fichier léger (moins de 10 Mo)." },
     { key: "overlay_style", label: "Style de l’overlay", kind: "select", options: [["auto", "Automatique (selon la présentation)"], ["flat", "Voile sombre uniforme"], ["gold", "Dégradé sombre et doré"], ["light", "Vignettage léger"]], when: (b) => !!b.video || !!b.image },
     { key: "overlay_opacity", label: "Intensité de l’overlay (%)", kind: "number", hint: "0 % : aucun voile · 100 % : voile complet. Gardez assez de voile pour que le texte reste lisible.", when: (b) => !!b.video || !!b.image },
@@ -530,10 +531,13 @@ function BlockFields({ block, onChange, errors, opts }: { block: Loose; onChange
                     </li>
                   ))}
                 </ol>
-                <select aria-label="Ajouter un produit" value="" onChange={(e) => e.target.value && set(f.key, [...ids, e.target.value])} className={selectCls}>
-                  <option value="">+ Ajouter un produit…</option>
-                  {opts.products.filter((p) => !ids.includes(p.id)).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                </select>
+                {ids.length < (f.key === "floating_product_ids" ? 5 : 24) && (
+                  <select aria-label="Ajouter un produit" value="" onChange={(e) => e.target.value && set(f.key, [...ids, e.target.value])} className={selectCls}>
+                    <option value="">+ Ajouter un produit…</option>
+                    {opts.products.filter((p) => !ids.includes(p.id)).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  </select>
+                )}
+                {f.key === "floating_product_ids" && <p className="text-muted-foreground text-xs">{ids.length}/5 produits sélectionnés. Les prix proviennent du tarif journalier du catalogue.</p>}
                 {err && <p className="text-destructive text-sm">{err}</p>}
               </fieldset>
             );
