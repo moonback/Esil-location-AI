@@ -24,6 +24,28 @@ import { createClient } from "@/lib/supabase/server";
 
 const ICONS = { check: Check, shield: ShieldCheck, messages: MessagesSquare, truck: Truck, headset: Headset, star: Star, calendar: CalendarDays, sparkles: Sparkles };
 
+function Picture({ image, sizes, priority, className }: { image: CmsImage; sizes: string; priority?: boolean; className?: string }) {
+  return <Image src={image.url} alt={image.alt} fill sizes={sizes} priority={priority} className={cn("object-cover", className)} style={{ objectPosition: image.focus }} />;
+}
+
+/** "*mot*" in a hero title is shown in the brand gold. */
+function Highlight({ text }: { text: string }) {
+  return text.split(/\*([^*]+)\*/).map((part, i) => (i % 2 ? <span key={i} className="text-brass">{part}</span> : part));
+}
+
+/** Title split into words for a staggered entrance and a floating wave; "*mot*" words stay gold. */
+function AnimatedTitle({ text }: { text: string }) {
+  const tokens = text.split(/\*([^*]+)\*/).flatMap((part, p) => part.split(/(\s+)/).filter(Boolean).map((w) => ({ w, gold: p % 2 === 1 })));
+  let n = 0;
+  return tokens.map(({ w, gold }, k) =>
+    /^\s+$/.test(w) ? " " : (
+      <span key={k} className="cms-anim__word" style={{ "--i": n++ } as CSSProperties}>
+        <span className={cn("cms-anim__float", gold && "text-brass")}>{w}</span>
+      </span>
+    ),
+  );
+}
+
 /** Small gold label with a leading rule, shared by the hero and the section headings. */
 function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
   return <p className={cn("text-brass-deep mb-3 flex items-center gap-3 text-xs font-semibold tracking-[0.16em] uppercase", className)}><span className="cms-line bg-brass h-px w-8" aria-hidden />{children}</p>;
