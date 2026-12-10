@@ -2,33 +2,16 @@ import Link from "next/link";
 import { DurationGridProvider } from "@/components/cart/duration-grid";
 import { CompareBar } from "@/components/product/compare";
 import { FloatingContact } from "@/components/site/floating-contact";
-import { HolidayDecor } from "@/components/site/holiday-decor";
 import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader } from "@/components/site/header";
 import { activeAnnouncement } from "@/lib/data/cms";
 import { getSettings } from "@/lib/data/settings";
 import { publicEnv } from "@/lib/env";
 
-function getHolidaySeason() {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/Paris",
-    month: "2-digit",
-    day: "2-digit",
-    year: "numeric",
-  }).formatToParts(new Date());
-  const month = Number(parts.find((part) => part.type === "month")?.value);
-  const day = Number(parts.find((part) => part.type === "day")?.value);
-  const year = Number(parts.find((part) => part.type === "year")?.value);
-  return {
-    active: (month === 12 && day >= 10) || (month === 1 && day <= 5),
-    newYear: month === 12 ? year + 1 : year,
-  };
-}
 
 export default async function SiteLayout({ children }: LayoutProps<"/">) {
   const settings = await getSettings();
   const announcement = activeAnnouncement(settings);
-  const holiday = getHolidaySeason();
   const site = publicEnv.siteUrl;
   // Local SEO: business identity (NAP) + sitelinks search box, from Admin › Paramètres only.
   const jsonLd = [
@@ -78,7 +61,6 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
           {announcement.link ? <Link href={announcement.link} className="underline-offset-2 hover:underline">{announcement.text}</Link> : announcement.text}
         </aside>
       )}
-      {holiday.active ? <HolidayDecor newYear={holiday.newYear} /> : null}
       <SiteHeader />
       <main id="contenu" className="flex-1">
         {children}
