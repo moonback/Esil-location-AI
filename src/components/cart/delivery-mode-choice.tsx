@@ -21,7 +21,7 @@ export function DeliveryModeChoice({ compact = false }: { compact?: boolean }) {
             className={cn(
               "cursor-pointer rounded-xl border text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brass",
               compact ? "p-3" : "p-4",
-              deliveryMode === m.value ? "border-brass bg-[#f8f6f1]" : "border-[#e9e4da] hover:border-[#d8d0c0]",
+              deliveryMode === m.value ? "border-brass bg-linen" : "border-border hover:border-sand",
             )}
           >
             <input

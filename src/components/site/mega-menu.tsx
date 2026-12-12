@@ -31,15 +31,15 @@ function Columns({ item, close, className }: { item: NavItem; close: Close; clas
 
 function ProductCard({ p, close, large }: { p: NavItem["featured"][number]; close: Close; large?: boolean }) {
   return (
-    <Link href={p.href} onClick={close} className="group block overflow-hidden rounded-2xl border border-[#e9e4da] bg-[#fffefa] shadow-[0_3px_14px_rgba(27,24,18,0.035)] transition-[border-color,box-shadow] duration-200 hover:border-[#d8c69f] hover:shadow-[0_12px_30px_rgba(27,24,18,0.08)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#806126]">
-      <span className={cn("relative block overflow-hidden bg-[#f1eee8]", large ? "aspect-[4/5]" : "aspect-[5/4]")}>
+    <Link href={p.href} onClick={close} className="group block overflow-hidden rounded-2xl border border-border bg-paper shadow-[0_3px_14px_rgba(27,24,18,0.035)] transition-[border-color,box-shadow] duration-200 hover:border-brass/60 hover:shadow-[0_12px_30px_rgba(27,24,18,0.08)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-deep">
+      <span className={cn("relative block overflow-hidden bg-muted", large ? "aspect-[4/5]" : "aspect-[5/4]")}>
         {p.imageUrl && <Image src={p.imageUrl} alt="" fill sizes={large ? "300px" : "220px"} className="object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:group-hover:scale-[1.04]" />}
       </span>
       <span className="block p-3.5">
-        <span className="line-clamp-2 text-sm leading-snug font-semibold tracking-[-0.01em] text-[#211f1a] transition-colors group-hover:text-[#806126]">{p.name}</span>
+        <span className="line-clamp-2 text-sm leading-snug font-semibold tracking-[-0.01em] text-ink-soft transition-colors group-hover:text-brass-deep">{p.name}</span>
         <span className="mt-1.5 flex items-baseline gap-1">
-          <span className="text-sm font-semibold text-[#806126]">{formatEuros(p.dailyPriceCents)}</span>
-          <span className="text-[0.7rem] text-[#8a847a]">TTC / jour</span>
+          <span className="text-sm font-semibold text-brass-deep">{formatEuros(p.dailyPriceCents)}</span>
+          <span className="text-[0.7rem] text-taupe">TTC / jour</span>
         </span>
       </span>
     </Link>

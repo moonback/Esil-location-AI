@@ -143,7 +143,7 @@ export function EricButton({ showOnSite = false, name = "Eric", staff = false }:
       }}
       aria-expanded={open}
       aria-controls={open ? "eric-panel" : undefined}
-      className={cn("focus-visible:ring-brass flex h-10 shrink-0 items-center gap-2 rounded-full border px-3 text-sm font-medium transition-[background-color,border-color,transform] duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none", active || open ? "border-[#c7a45b]/60 bg-white/10 text-white" : "border-white/15 text-white/80 [@media(hover:hover)]:hover:bg-white/10 [@media(hover:hover)]:hover:text-white")}
+      className={cn("focus-visible:ring-brass flex h-10 shrink-0 items-center gap-2 rounded-full border px-3 text-sm font-medium transition-[background-color,border-color,transform] duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none", active || open ? "border-brass/60 bg-white/10 text-white" : "border-white/15 text-white/80 [@media(hover:hover)]:hover:bg-white/10 [@media(hover:hover)]:hover:text-white")}
       aria-label={active ? `Afficher l'appel en cours avec ${name}` : eric.status === "error" ? `${name} : l'appel a été interrompu, rouvrir` : `Ouvrir ${name}, l'assistant (vocal ou écrit)`}
     >
       <span className="relative">

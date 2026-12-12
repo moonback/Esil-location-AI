@@ -8,7 +8,8 @@ import { removeLogo, saveAppearanceTheme, uploadLogo } from "@/app/actions/admin
 import { Field } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { DEFAULT_THEME, FONT_PAIRS, contrastChecks, themeSchema, type Theme } from "@/lib/theme";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { COLOUR_PRESETS, DEFAULT_THEME, FONT_PAIRS, contrastChecks, themeSchema, type Theme } from "@/lib/theme";
 
 const COLOURS = [
   { key: "ink", label: "Fond sombre / texte" },
@@ -62,8 +63,45 @@ export function AppearanceForm({ defaults, logoUrl }: { defaults: Theme; logoUrl
       </section>
 
       <section className="rounded-lg border bg-white p-5">
-        <h2 className="font-semibold">Palette de couleurs</h2>
-        <p className="text-muted-foreground mt-1 text-sm">Les couleurs sont appliquées au site public après enregistrement.</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-semibold">Palette de couleurs</h2>
+            <p className="text-muted-foreground mt-1 text-sm">Les couleurs sont appliquées au site public après enregistrement.</p>
+          </div>
+          <Dialog>
+            <DialogTrigger asChild><Button type="button" variant="outline">Choisir une palette</Button></DialogTrigger>
+            <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+              <DialogHeader>
+                <DialogTitle>Palettes prêtes à l’emploi</DialogTitle>
+                <DialogDescription>Applique les 4 couleurs d’un coup. Vous pourrez encore les ajuster avant d’enregistrer.</DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {COLOUR_PRESETS.map(({ name, ...colours }) => {
+                  const active = COLOURS.every(({ key }) => theme[key] === colours[key]);
+                  return (
+                    <DialogClose asChild key={name}>
+                      <button type="button" aria-pressed={active} onClick={() => setTheme((current) => ({ ...current, ...colours }))} className="focus-visible:ring-ring rounded-xl border p-3 text-left transition-[border-color,transform] duration-150 ease-out hover:border-foreground/40 focus-visible:ring-2 focus-visible:outline-none active:scale-[0.98] motion-reduce:transform-none aria-pressed:border-foreground aria-pressed:ring-1 aria-pressed:ring-foreground">
+                        <div className="overflow-hidden rounded-lg border" style={{ backgroundColor: colours.background }}>
+                          <div className="flex items-center justify-between px-3 py-2" style={{ backgroundColor: colours.ink, color: "#fff" }}>
+                            <span className="text-xs font-semibold" style={{ color: colours.brass }}>ESIL</span>
+                            <span className="rounded px-2 py-0.5 text-[10px] font-medium" style={{ backgroundColor: colours.brass, color: colours.ink }}>Réserver</span>
+                          </div>
+                          <p className="px-3 py-2 text-xs" style={{ color: colours.ink }}>Texte <span style={{ color: colours.brass_deep }}>accent</span></p>
+                        </div>
+                        <div className="mt-3 flex items-center justify-between gap-2">
+                          <span className="text-sm font-medium">{name}{active && <span className="text-muted-foreground font-normal"> · actuelle</span>}</span>
+                          <span className="flex -space-x-1" aria-hidden>
+                            {COLOURS.map(({ key }) => <span key={key} className="size-4 rounded-full border border-white" style={{ backgroundColor: colours[key] }} />)}
+                          </span>
+                        </div>
+                      </button>
+                    </DialogClose>
+                  );
+                })}
+              </div>
+            </DialogContent>
+          </Dialog>
+        </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           {COLOURS.map(({ key, label }) => (
             <Field key={key} label={label}>

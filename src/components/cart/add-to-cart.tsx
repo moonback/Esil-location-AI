@@ -77,7 +77,7 @@ export function AddToCart({ product }: Props) {
         <FileText /> Demander un devis
       </Button>
       {cart.days && product.dailyPriceCents > 0 && estimate !== null && (
-        <div className="rounded-xl border border-[#e9e4da] bg-[#fffefa] p-4" aria-live="polite">
+        <div className="rounded-xl border border-border bg-paper p-4" aria-live="polite">
           <h2 className="text-sm font-semibold">Estimation de votre location</h2>
           <dl className="mt-3 space-y-2 text-sm">
             <div className="flex justify-between gap-3">

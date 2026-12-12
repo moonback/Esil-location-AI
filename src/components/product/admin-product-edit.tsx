@@ -24,7 +24,7 @@ export function AdminProductEdit({ product, categories, defaults, images }: {
       <DialogTrigger asChild>
         <Button type="button" variant="outline" size="sm"><Pencil /> Modifier le produit</Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto overscroll-contain bg-[#f7f4ee] sm:max-w-4xl sm:p-6">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto overscroll-contain bg-linen sm:max-w-4xl sm:p-6">
         <DialogHeader>
           <DialogTitle>Modifier « {defaults.name} »</DialogTitle>
           <DialogDescription>
@@ -32,7 +32,7 @@ export function AdminProductEdit({ product, categories, defaults, images }: {
             <Link href={`/admin/produits/${product.id}`} className="inline-flex items-center gap-1 underline underline-offset-2">Ouvrir dans l&apos;admin <ExternalLink className="size-3" /></Link>
           </DialogDescription>
         </DialogHeader>
-        <section aria-label="Images" className="rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-4 sm:p-6">
+        <section aria-label="Images" className="rounded-2xl border border-border bg-paper p-4 sm:p-6">
           <h3 className="mb-3 text-sm font-semibold">Images</h3>
           <ImageManager productId={product.id} productName={defaults.name} images={images} />
         </section>

@@ -28,7 +28,7 @@ export function StickyCta({ targetId, price }: { targetId: string; price: string
       inert={!visible}
       className={cn(
         // z-20 keeps the floating contact button (z-30, bottom-right) on top; pr-20 leaves it room.
-        "fixed inset-x-0 bottom-0 z-20 border-t border-[#e9e4da] bg-[#fffefa]/95 py-3 pr-20 pl-4 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] shadow-[0_-8px_28px_rgba(27,24,18,0.08)] backdrop-blur lg:hidden",
+        "fixed inset-x-0 bottom-0 z-20 border-t border-border bg-paper/95 py-3 pr-20 pl-4 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] shadow-[0_-8px_28px_rgba(27,24,18,0.08)] backdrop-blur lg:hidden",
         "transition-transform duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)] motion-reduce:transition-none",
         visible ? "translate-y-0" : "translate-y-full",
       )}

@@ -63,7 +63,7 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
 
   if (cart.items.length === 0) {
     return (
-      <div className="mt-10 max-w-xl rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-8 shadow-[0_8px_28px_rgba(27,24,18,0.04)] sm:p-10">
+      <div className="mt-10 max-w-xl rounded-2xl border border-border bg-paper p-8 shadow-[0_8px_28px_rgba(27,24,18,0.04)] sm:p-10">
         <h2 className="text-2xl">Votre panier est vide</h2>
         <p className="text-muted-foreground mt-2">Ajoutez d&apos;abord le matériel souhaité, puis revenez ici pour envoyer votre demande.</p>
         <Button asChild className="mt-6">
@@ -112,7 +112,7 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
 
   return (
     <div className="mt-8 grid gap-6 lg:grid-cols-[13rem_1fr] lg:gap-8">
-      <ol className="flex items-center gap-2 rounded-2xl border border-[#e9e4da] bg-[#f8f6f1] p-3 text-sm lg:flex-col lg:items-stretch lg:gap-4 lg:self-start lg:p-5" aria-label="Étapes">
+      <ol className="flex items-center gap-2 rounded-2xl border border-border bg-linen p-3 text-sm lg:flex-col lg:items-stretch lg:gap-4 lg:self-start lg:p-5" aria-label="Étapes">
         {STEPS.map((label, i) => {
           const content = (
             <>
@@ -144,7 +144,7 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
           if (step < STEPS.length - 1) next();
           else submit();
         }}
-        className="space-y-7 rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-5 shadow-[0_8px_30px_rgba(27,24,18,0.045)] sm:p-8"
+        className="space-y-7 rounded-2xl border border-border bg-paper p-5 shadow-[0_8px_30px_rgba(27,24,18,0.045)] sm:p-8"
       >
         <div>
           <p className="text-muted-foreground text-xs font-medium tracking-[0.14em] uppercase">Étape {step + 1} sur {STEPS.length}</p>
@@ -153,7 +153,7 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
 
         {step === 0 && (
           <>
-            <ul className="divide-y divide-[#eee9df] rounded-xl border border-[#e9e4da] px-4 text-sm">
+            <ul className="divide-y divide-muted rounded-xl border border-border px-4 text-sm">
               {cart.items.map((i) => (
                 <li key={i.productId} className="flex justify-between gap-4 py-3">
                   <span>{i.name} × {i.quantity}</span>
@@ -231,7 +231,7 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
               </Field>
             </div>
             {!pickup && (
-              <fieldset className="grid gap-4 rounded-xl border border-[#e9e4da] p-4 sm:p-5">
+              <fieldset className="grid gap-4 rounded-xl border border-border p-4 sm:p-5">
                 <legend className="px-1 text-sm font-medium">Accès au lieu de livraison <span className="text-muted-foreground font-normal">(facultatif)</span></legend>
                 <p className="text-muted-foreground -mt-1 text-sm">Certains matériels sont volumineux et ne passent pas partout. Ces informations nous aident à prévoir le bon véhicule, l&apos;équipe et le temps d&apos;installation.</p>
                 <div className="grid gap-5 sm:grid-cols-2">
@@ -314,7 +314,7 @@ export function QuoteRequestForm({ defaults, signedIn }: { defaults: Contact; si
           </div>
         )}
 
-        <div className="flex justify-between gap-3 border-t border-[#e9e4da] pt-6">
+        <div className="flex justify-between gap-3 border-t border-border pt-6">
           {step > 0 ? (
             <Button type="button" variant="ghost" onClick={() => setStep((s) => s - 1)} disabled={pending}>Retour</Button>
           ) : <span />}

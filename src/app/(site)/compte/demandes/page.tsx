@@ -18,7 +18,7 @@ export default async function MyRequestsPage() {
     .order("created_at", { ascending: false });
 
   return (
-    <section className="rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-5 shadow-[0_5px_22px_rgba(27,24,18,0.035)] sm:p-6">
+    <section className="rounded-2xl border border-border bg-paper p-5 shadow-[0_5px_22px_rgba(27,24,18,0.035)] sm:p-6">
       <h1 className="mb-6 text-3xl">Mes demandes de devis</h1>
       {!requests?.length ? (
         <p className="text-muted-foreground">Aucune demande pour le moment.</p>
@@ -26,7 +26,7 @@ export default async function MyRequestsPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-[#e9e4da] bg-[#f7f5ef] text-left text-[#756f64]">
+              <tr className="border-b border-border bg-linen text-left text-taupe">
                 <th className="whitespace-nowrap px-3 py-3.5 text-[0.65rem] font-semibold uppercase tracking-[0.1em]">Numéro</th>
                 <th className="py-2 font-medium">Événement</th>
                 <th className="py-2 font-medium">Période</th>
@@ -36,7 +36,7 @@ export default async function MyRequestsPage() {
             </thead>
             <tbody>
               {requests.map((r) => (
-                <tr key={r.id} className="border-b border-[#f0ece4] transition-colors hover:bg-[#faf8f3]">
+                <tr key={r.id} className="border-b border-linen transition-colors hover:bg-linen">
                   <td className="px-3 py-3.5"><Link href={`/compte/demandes/${r.id}`} className="font-medium underline-offset-4 hover:underline">{r.request_number}</Link></td>
                   <td className="py-3">{r.event_type}</td>
                   <td className="whitespace-nowrap px-3 py-3.5">{frDate(r.start_date)} → {frDate(r.end_date)}</td>

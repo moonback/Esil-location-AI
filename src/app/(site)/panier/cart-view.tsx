@@ -44,7 +44,7 @@ export function CartView() {
 
   if (cart.items.length === 0) {
     return (
-      <div className="max-w-xl rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-8 shadow-[0_8px_28px_rgba(27,24,18,0.04)] sm:p-10">
+      <div className="max-w-xl rounded-2xl border border-border bg-paper p-8 shadow-[0_8px_28px_rgba(27,24,18,0.04)] sm:p-10">
         <span className="bg-brass/12 text-brass-deep mb-5 grid size-12 place-items-center rounded-full">
           <ShoppingBag className="size-5" aria-hidden />
         </span>
@@ -65,8 +65,8 @@ export function CartView() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_22rem] lg:gap-8">
       <div className="min-w-0 space-y-6">
-      <section aria-labelledby="items-title" className="rounded-2xl border border-[#e9e4da] bg-[#fffefa] px-5 shadow-[0_6px_24px_rgba(27,24,18,0.035)] sm:px-7">
-        <div className="flex items-center justify-between gap-4 border-b border-[#e9e4da] py-4">
+      <section aria-labelledby="items-title" className="rounded-2xl border border-border bg-paper px-5 shadow-[0_6px_24px_rgba(27,24,18,0.035)] sm:px-7">
+        <div className="flex items-center justify-between gap-4 border-b border-border py-4">
           <h2 id="items-title" className="flex items-baseline gap-2 text-[1.35rem] tracking-[-0.02em]">
             Vos articles
             <span className="text-muted-foreground text-sm font-normal tracking-normal">
@@ -89,7 +89,7 @@ export function CartView() {
             </AlertDialogContent>
           </AlertDialog>
         </div>
-        <ul className="divide-y divide-[#e9e4da]">
+        <ul className="divide-y divide-border">
           {cart.items.map((item) => {
             const free = freeUnits(availability, item.productId);
             // Without dates the line total equals the unit price for a single unit: don't repeat it.
@@ -100,7 +100,7 @@ export function CartView() {
                   href={`/produits/${item.slug}`}
                   tabIndex={-1}
                   aria-hidden
-                  className="relative aspect-square overflow-hidden rounded-xl border border-[#e9e4da] bg-[#f1eee8]"
+                  className="relative aspect-square overflow-hidden rounded-xl border border-border bg-muted"
                 >
                   {item.imageUrl ? (
                     <Image src={item.imageUrl} alt="" fill sizes="104px" className="object-cover" />
@@ -154,18 +154,18 @@ export function CartView() {
         </ul>
       </section>
 
-      <section aria-labelledby="options-title" className="rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-6 shadow-[0_6px_24px_rgba(27,24,18,0.035)] sm:px-7">
+      <section aria-labelledby="options-title" className="rounded-2xl border border-border bg-paper p-6 shadow-[0_6px_24px_rgba(27,24,18,0.035)] sm:px-7">
         <h2 id="options-title" className="mb-5 text-[1.35rem] tracking-[-0.02em]">Votre location</h2>
         <div className="grid gap-6 md:grid-cols-2 md:gap-8">
           <PeriodFields idPrefix="cart-period" />
-          <div className="border-t border-[#e9e4da] pt-5 md:border-t-0 md:border-l md:pt-0 md:pl-8">
+          <div className="border-t border-border pt-5 md:border-t-0 md:border-l md:pt-0 md:pl-8">
             <DeliveryModeChoice compact />
           </div>
         </div>
       </section>
       </div>
 
-      <aside aria-labelledby="summary-title" className="space-y-5 rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-6 shadow-[0_8px_28px_rgba(27,24,18,0.045)] lg:sticky lg:top-24 lg:self-start">
+      <aside aria-labelledby="summary-title" className="space-y-5 rounded-2xl border border-border bg-paper p-6 shadow-[0_8px_28px_rgba(27,24,18,0.045)] lg:sticky lg:top-24 lg:self-start">
         <h2 id="summary-title" className="text-[1.35rem] tracking-[-0.02em]">Récapitulatif</h2>
         <dl className="space-y-2.5 text-sm">
           {cart.days && (

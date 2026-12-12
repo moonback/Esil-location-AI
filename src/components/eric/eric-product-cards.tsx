@@ -82,13 +82,13 @@ export function EricProductCards({ text, className, cart = false }: { text: stri
               type="button"
               onClick={() => { setSelected(product); setOpen(true); }}
               aria-label={`Voir ${product.name}`}
-              className="focus-visible:ring-brass group flex w-full flex-col overflow-hidden rounded-xl border bg-white text-left shadow-[0_4px_14px_-10px_rgba(0,0,0,0.3)] transition-[border-color,box-shadow,transform] duration-150 active:scale-[0.98] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none [@media(hover:hover)]:hover:border-[#c7a45b]/60 [@media(hover:hover)]:hover:shadow-[0_8px_22px_-12px_rgba(0,0,0,0.35)]"
+              className="focus-visible:ring-brass group flex w-full flex-col overflow-hidden rounded-xl border bg-white text-left shadow-[0_4px_14px_-10px_rgba(0,0,0,0.3)] transition-[border-color,box-shadow,transform] duration-150 active:scale-[0.98] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none [@media(hover:hover)]:hover:border-brass/60 [@media(hover:hover)]:hover:shadow-[0_8px_22px_-12px_rgba(0,0,0,0.35)]"
             >
               <span className="bg-muted relative flex aspect-[4/3] items-center justify-center overflow-hidden">
                 {product.images[0] ? <Image src={product.images[0].url} alt="" fill sizes="160px" className="object-cover" /> : <Package className="text-brass size-6" aria-hidden />}
               </span>
               <span className="flex flex-1 flex-col gap-1 p-2.5">
-                <span className="line-clamp-2 text-xs leading-4 font-medium text-[#25221d]">{product.name}</span>
+                <span className="line-clamp-2 text-xs leading-4 font-medium text-ink-soft">{product.name}</span>
                 <span className="text-brass-deep mt-auto text-xs tabular-nums">{euros(product.dailyPriceCents)} / jour</span>
               </span>
             </button>
@@ -122,7 +122,7 @@ function ProductPanel({ product }: { product: ProductPreview }) {
               onClick={() => setImage(index)}
               aria-label={`Photo ${index + 1}`}
               aria-pressed={index === image}
-              className={cn("focus-visible:ring-brass relative size-12 overflow-hidden rounded-md border-2 transition-[border-color] focus-visible:ring-2 focus-visible:outline-none", index === image ? "border-[#c7a45b]" : "border-transparent")}
+              className={cn("focus-visible:ring-brass relative size-12 overflow-hidden rounded-md border-2 transition-[border-color] focus-visible:ring-2 focus-visible:outline-none", index === image ? "border-brass" : "border-transparent")}
             >
               <Image src={img.url} alt="" fill sizes="48px" className="object-cover" />
             </button>

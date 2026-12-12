@@ -49,7 +49,7 @@ const REASSURANCE = [
   { icon: BadgeCheck, title: "Validation en ligne", text: "Vous acceptez le devis détaillé en un clic." },
 ];
 
-const CARD = "rounded-2xl border border-[#e9e4da] bg-[#fffefa] shadow-[0_8px_32px_rgba(27,24,18,0.045)]";
+const CARD = "rounded-2xl border border-border bg-paper shadow-[0_8px_32px_rgba(27,24,18,0.045)]";
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const product = await getProductBySlug((await params).slug);
@@ -180,7 +180,7 @@ export default async function ProductPage({ params }: { params: Params }) {
   );
   // `columns`: grid classes, since the block sits in a narrow sidebar in some layouts and full width in others.
   const reassurance = (columns: string) => (
-    <ul className={cn("mt-6 grid gap-3 rounded-xl bg-[#f6f2ea] p-4 text-sm", columns)}>
+    <ul className={cn("mt-6 grid gap-3 rounded-xl bg-linen p-4 text-sm", columns)}>
       {REASSURANCE.map(({ icon: Icon, title, text }) => (
         <li key={title} className="flex gap-3">
           <Icon className="text-brass-deep mt-0.5 size-5 shrink-0" aria-hidden />
@@ -193,7 +193,7 @@ export default async function ProductPage({ params }: { params: Params }) {
     </ul>
   );
   const tabs = (description || features.length > 0) && (
-    <div className="mt-8 rounded-2xl border border-[#e9e4da] bg-[#fffefa] px-5 shadow-[0_5px_22px_rgba(27,24,18,0.03)] sm:px-8">
+    <div className="mt-8 rounded-2xl border border-border bg-paper px-5 shadow-[0_5px_22px_rgba(27,24,18,0.03)] sm:px-8">
       <ProductTabs
         tabs={[
           ...(description ? [{ label: "Description", content: description }] : []),

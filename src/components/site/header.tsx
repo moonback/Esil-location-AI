@@ -44,8 +44,8 @@ export async function SiteHeader() {
         className={cn(
           "rounded-full font-semibold sm:ml-1",
           compact
-            ? "h-9 border border-[#c7a45b]/55 bg-transparent px-3.5 text-[#e2c98e] hover:bg-[#c7a45b] hover:text-[#17140e] sm:px-4"
-            : "h-10 border border-[#e2c98e]/40 bg-[#c7a45b] px-4 text-[#17140e] shadow-[0_3px_14px_rgba(199,164,91,0.16)] transition-all hover:-translate-y-0.5 hover:bg-[#d2b574] hover:shadow-[0_7px_20px_rgba(199,164,91,0.23)] motion-reduce:hover:translate-y-0 sm:px-5",
+            ? "h-9 border border-brass/55 bg-transparent px-3.5 text-brass/70 hover:bg-brass hover:text-ink sm:px-4"
+            : "h-10 border border-brass/40 bg-brass px-4 text-ink shadow-[0_3px_14px_rgba(199,164,91,0.16)] transition-all hover:-translate-y-0.5 hover:bg-brass/85 hover:shadow-[0_7px_20px_rgba(199,164,91,0.23)] motion-reduce:hover:translate-y-0 sm:px-5",
         )}
       >
         <Link href="/demande-de-devis">
@@ -58,19 +58,19 @@ export async function SiteHeader() {
   );
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/[0.05] bg-[#11100e]/95 text-[#fffefa] shadow-[0_8px_32px_rgba(0,0,0,0.16)] backdrop-blur-2xl">
+    <header className="sticky top-0 z-40 border-b border-white/[0.05] bg-ink/95 text-paper shadow-[0_8px_32px_rgba(0,0,0,0.16)] backdrop-blur-2xl">
       {showContact && (
         <div className="hidden border-b border-white/[0.06] bg-black/25 text-xs text-white/60 md:block">
           <div className="mx-auto flex h-8 max-w-[1480px] items-center justify-between gap-6 px-6 xl:px-9">
             <p className="truncate">Location de matériel événementiel{settings.city ? ` · ${settings.city}` : ""}</p>
             <div className="flex shrink-0 items-center gap-5">
               {settings.phone && (
-                <a href={`tel:${settings.phone.replace(/[^\d+]/g, "")}`} className="inline-flex items-center gap-1.5 transition-colors hover:text-[#e2c98e]">
+                <a href={`tel:${settings.phone.replace(/[^\d+]/g, "")}`} className="inline-flex items-center gap-1.5 transition-colors hover:text-brass/70">
                   <Phone className="size-3.5" aria-hidden /> {settings.phone}
                 </a>
               )}
               {settings.email && (
-                <a href={`mailto:${settings.email}`} className="inline-flex items-center gap-1.5 transition-colors hover:text-[#e2c98e]">
+                <a href={`mailto:${settings.email}`} className="inline-flex items-center gap-1.5 transition-colors hover:text-brass/70">
                   <Mail className="size-3.5" aria-hidden /> {settings.email}
                 </a>
               )}

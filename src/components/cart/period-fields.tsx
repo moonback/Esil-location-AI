@@ -36,7 +36,7 @@ export function PeriodFields({ idPrefix = "period" }: { idPrefix?: string }) {
   return (
     <fieldset className="space-y-3">
       <legend className="mb-1 text-sm font-semibold">Période de location</legend>
-      <div className="flex items-center justify-between rounded-xl border border-[#e9e4da] bg-[#fffefa] px-3 py-2">
+      <div className="flex items-center justify-between rounded-xl border border-border bg-paper px-3 py-2">
         <button type="button" disabled={first <= currentMonth} onClick={() => setMonth((value) => subMonths(value, 1))} className="rounded-lg p-2 hover:bg-muted disabled:cursor-not-allowed disabled:opacity-30" aria-label="Mois précédent">
           <ChevronLeft className="size-4" />
         </button>
@@ -66,9 +66,9 @@ export function PeriodFields({ idPrefix = "period" }: { idPrefix?: string }) {
               onClick={() => choose(date)}
               className={[
                 "mx-auto flex size-9 items-center justify-center rounded-full text-sm transition-colors",
-                disabled ? "cursor-not-allowed text-muted-foreground/35" : "hover:bg-[#eee7d8]",
-                inRange ? "bg-[#f1e7d2] text-[#5b4520]" : "",
-                isStart || isEnd ? "bg-[#9b793d] font-semibold text-white hover:bg-[#84652f]" : "",
+                disabled ? "cursor-not-allowed text-muted-foreground/35" : "hover:bg-muted",
+                inRange ? "bg-muted text-brass-deep" : "",
+                isStart || isEnd ? "bg-brass-deep font-semibold text-white hover:bg-brass-deep" : "",
               ].join(" ")}
             >
               {format(date, "d")}

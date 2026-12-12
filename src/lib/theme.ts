@@ -13,6 +13,20 @@ const hex = z.string().trim().toLowerCase().regex(/^#[0-9a-f]{6}$/, "Couleur au 
 
 export const DEFAULT_THEME = { ink: "#0f0e0c", brass: "#c9a24b", brass_deep: "#8a6a24", background: "#faf8f4", radius: 0.4, fonts: "classique" as FontPair };
 
+/** Ready-made palettes; every one passes contrastChecks (verified when added). */
+export const COLOUR_PRESETS = [
+  { name: "Laiton classique", ink: "#0f0e0c", brass: "#c9a24b", brass_deep: "#8a6a24", background: "#faf8f4" },
+  { name: "Bleu royal & soleil", ink: "#1e3a8a", brass: "#fbbf24", brass_deep: "#1d4ed8", background: "#f4f7ff" },
+  { name: "Émeraude & citron vert", ink: "#064e3b", brass: "#a3e635", brass_deep: "#047857", background: "#f0fbf4" },
+  { name: "Bordeaux & champagne", ink: "#7f1d1d", brass: "#fcd9a8", brass_deep: "#9f1239", background: "#fff7f2" },
+  { name: "Violet & rose", ink: "#4c1d95", brass: "#f9a8d4", brass_deep: "#7e22ce", background: "#faf5ff" },
+  { name: "Pétrole & abricot", ink: "#134e4a", brass: "#fdba74", brass_deep: "#0f766e", background: "#f0fbf9" },
+  { name: "Terracotta & pêche", ink: "#7c2d12", brass: "#fed7aa", brass_deep: "#b4401a", background: "#fff8f1" },
+  { name: "Marine & corail", ink: "#0c4a6e", brass: "#fda4af", brass_deep: "#be123c", background: "#f0f8ff" },
+  { name: "Chocolat & caramel", ink: "#3f2a1d", brass: "#e9b872", brass_deep: "#8a5a2b", background: "#fbf6ef" },
+  { name: "Noir & blanc", ink: "#111111", brass: "#e5e5e5", brass_deep: "#404040", background: "#ffffff" },
+] as const;
+
 /** WCAG relative luminance of a #rrggbb colour. */
 export function luminance(color: string) {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -161,6 +175,12 @@ export function mix(a: string, b: string, amount: number) {
 /** CSS custom properties for :root. Only validated values reach this string (hex colours, a number, a known font key). */
 export function themeCss(value: unknown) {
   const t = readTheme(value);
+  // Neutrals derive from the palette so surfaces follow it; amounts keep the default close to globals.css and taupe ≥ 4.5:1 on every surface.
+  const tint = (ink: number, brass: number) => mix(mix(t.background, t.ink, ink), t.brass, brass);
+  const paper = mix(t.background, WHITE, 0.6);
+  // Secondary text: the softest ink/background blend that still reads at 4.5:1 on the tinted surfaces (lighter inks need less background).
+  const taupe = [0.35, 0.3, 0.25, 0.2, 0.15, 0.1, 0.05, 0].map((a) => mix(t.ink, t.background, a)).find((c) => contrast(c, tint(0.035, 0.04)) >= 4.5 && contrast(c, tint(0.02, 0.05)) >= 4.5) ?? t.ink;
+  const neutrals = `--paper:${paper};--card:${paper};--popover:${paper};--linen:${tint(0.02, 0.05)};--muted:${tint(0.035, 0.04)};--border:${tint(0.06, 0.07)};--input:${tint(0.1, 0.08)};--sand:${tint(0.04, 0.18)};--taupe:${taupe}`;
   // ":root:root" outranks globals.css whatever the order of the two in <head>.
-  return `:root:root{--ink:${t.ink};--ink-soft:${mix(t.ink, WHITE, 0.07)};--brass:${t.brass};--brass-deep:${t.brass_deep};--background:${t.background};--radius:${t.radius}rem;--font-display:var(--font-${t.fonts}-display);--font-body:var(--font-${t.fonts}-body)}`;
+  return `:root:root{--ink:${t.ink};--ink-soft:${mix(t.ink, WHITE, 0.07)};--brass:${t.brass};--brass-deep:${t.brass_deep};--background:${t.background};${neutrals};--radius:${t.radius}rem;--font-display:var(--font-${t.fonts}-display);--font-body:var(--font-${t.fonts}-body)}`;
 }

@@ -11,7 +11,7 @@ export function ProductCard({ product, priority = false }: { product: CatalogPro
   const href = `/produits/${product.slug}`;
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#e9e4da] bg-[#fffefa] shadow-[0_3px_14px_rgba(27,24,18,0.035)] transition-[translate,border-color,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:-translate-y-1 hover:border-[#d8c69f] hover:shadow-[0_16px_38px_rgba(27,24,18,0.09)]">
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-paper shadow-[0_3px_14px_rgba(27,24,18,0.035)] transition-[translate,border-color,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:-translate-y-1 hover:border-brass/60 hover:shadow-[0_16px_38px_rgba(27,24,18,0.09)]">
       <Link href={href} className="relative block aspect-[5/4] overflow-hidden bg-[#ffffff]" tabIndex={-1} aria-hidden>
         {image ? (
           <Image
@@ -24,39 +24,39 @@ export function ProductCard({ product, priority = false }: { product: CatalogPro
           />
         ) : (
           <div className="absolute inset-0 grid place-items-center">
-            <ImageOff className="size-9 text-[#c8bdab]" />
+            <ImageOff className="size-9 text-sand" />
           </div>
         )}
         <span className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/15 to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
         {product.is_featured && (
-          <span className="absolute left-3 top-3 rounded-full border border-white/50 bg-[#fffefa]/95 px-3 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-[#806126] shadow-sm backdrop-blur">
+          <span className="absolute left-3 top-3 rounded-full border border-white/50 bg-paper/95 px-3 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-brass-deep shadow-sm backdrop-blur">
             Sélection
           </span>
         )}
-        <span className="absolute bottom-3 right-3 grid size-9 translate-y-2 place-items-center rounded-full bg-[#fffefa] text-[#17140e] opacity-0 shadow-lg transition-[opacity,translate] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:translate-y-0 group-hover:opacity-100">
+        <span className="absolute bottom-3 right-3 grid size-9 translate-y-2 place-items-center rounded-full bg-paper text-ink opacity-0 shadow-lg transition-[opacity,translate] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:translate-y-0 group-hover:opacity-100">
           <ArrowUpRight className="size-4" aria-hidden />
         </span>
       </Link>
       <div className="flex flex-1 flex-col gap-2 p-3 sm:gap-2.5 sm:p-5">
-        {product.categories && <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-[#8a806f]">{product.categories.name}</p>}
-        <h3 className="font-sans text-sm sm:text-[0.98rem] font-semibold leading-snug tracking-[-0.015em] text-[#211f1a]">
-          <Link href={href} className="transition-colors hover:text-[#806126]">{product.name}</Link>
+        {product.categories && <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-taupe">{product.categories.name}</p>}
+        <h3 className="font-sans text-sm sm:text-[0.98rem] font-semibold leading-snug tracking-[-0.015em] text-ink-soft">
+          <Link href={href} className="transition-colors hover:text-brass-deep">{product.name}</Link>
         </h3>
         <div className="mt-1 flex items-baseline gap-1.5">
           {product.daily_price_cents > 0 ? (
             <>
-              <span className="text-[1.08rem] font-semibold tracking-[-0.025em] text-[#806126]">{formatEuros(product.daily_price_cents).replace(/,00(?=\s*€)/, "")}</span>
-              <span className="text-xs text-[#8a847a]">TTC / jour</span>
+              <span className="text-[1.08rem] font-semibold tracking-[-0.025em] text-brass-deep">{formatEuros(product.daily_price_cents).replace(/,00(?=\s*€)/, "")}</span>
+              <span className="text-xs text-taupe">TTC / jour</span>
             </>
           ) : (
-            <span className="text-[1.08rem] font-semibold tracking-[-0.025em] text-[#806126]">Sur devis</span>
+            <span className="text-[1.08rem] font-semibold tracking-[-0.025em] text-brass-deep">Sur devis</span>
           )}
         </div>
-        <p className="flex items-center gap-2 text-xs text-[#777166]">
-          <span className={product.stock_quantity > 0 ? "size-1.5 shrink-0 rounded-full bg-emerald-600" : "size-1.5 shrink-0 rounded-full bg-[#b49a68]"} />
+        <p className="flex items-center gap-2 text-xs text-taupe">
+          <span className={product.stock_quantity > 0 ? "size-1.5 shrink-0 rounded-full bg-emerald-600" : "size-1.5 shrink-0 rounded-full bg-brass/80"} />
           {product.stock_quantity > 0 ? <span>Stock disponible<span className="hidden sm:inline"> — confirmation au devis</span></span> : "Disponibilité à confirmer"}
         </p>
-        <div className="mt-auto flex flex-wrap gap-2 border-t border-[#eee9df] pt-3 sm:pt-4">
+        <div className="mt-auto flex flex-wrap gap-2 border-t border-muted pt-3 sm:pt-4">
           {product.daily_price_cents > 0 ? (
             <QuickAdd
               product={{
@@ -75,7 +75,7 @@ export function ProductCard({ product, priority = false }: { product: CatalogPro
             </Button>
           )}
           {/* Hidden in the 2-column phone grid: image and title already link to the product. */}
-          <Button asChild variant="outline" size="sm" className="hidden rounded-full sm:inline-flex border-[#ded7ca] px-4 text-xs hover:border-[#bda36d] hover:bg-[#f7f3e9]">
+          <Button asChild variant="outline" size="sm" className="hidden rounded-full sm:inline-flex border-input px-4 text-xs hover:border-brass/80 hover:bg-linen">
             <Link href={href}>Découvrir</Link>
           </Button>
         </div>

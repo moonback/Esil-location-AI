@@ -61,7 +61,7 @@ export function ProductBundleBuilder({ product, products }: { product: CatalogPr
   }
 
   return (
-    <section aria-labelledby="bundle-title" className="mt-10 rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-5 shadow-[0_6px_24px_rgba(27,24,18,0.035)] sm:p-7">
+    <section aria-labelledby="bundle-title" className="mt-10 rounded-2xl border border-border bg-paper p-5 shadow-[0_6px_24px_rgba(27,24,18,0.035)] sm:p-7">
       <div className="max-w-2xl">
         <p className="text-brass-deep text-xs font-semibold tracking-[0.16em] uppercase">Composez votre sélection</p>
         <h2 id="bundle-title" className="mt-2 text-2xl tracking-[-0.03em]">Complétez votre location</h2>
@@ -79,8 +79,8 @@ export function ProductBundleBuilder({ product, products }: { product: CatalogPr
               key={item.id}
               className={[
                 "flex gap-3 rounded-xl border p-3 transition-colors",
-                checked ? "border-[#9b793d] bg-[#faf6ed]" : "border-[#e9e4da]",
-                unavailable ? "opacity-55" : "hover:border-[#c7b58f]",
+                checked ? "border-brass-deep bg-linen" : "border-border",
+                unavailable ? "opacity-55" : "hover:border-brass/60",
               ].join(" ")}
             >
               <input
@@ -94,10 +94,10 @@ export function ProductBundleBuilder({ product, products }: { product: CatalogPr
                     ? [...selectedIds, item.id]
                     : selectedIds.filter((id) => id !== item.id),
                 })}
-                className="mt-1 size-4 shrink-0 accent-[#9b793d]"
+                className="mt-1 size-4 shrink-0 accent-brass-deep"
                 aria-label={isMainProduct ? `${item.name}, produit principal du pack` : `Ajouter ${item.name} au pack`}
               />
-              <span className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-[#f1eee8]">
+              <span className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
                 {item.product_images[0]?.url ? (
                   <Image src={item.product_images[0].url} alt="" fill sizes="64px" className="object-cover" />
                 ) : null}
@@ -131,7 +131,7 @@ export function ProductBundleBuilder({ product, products }: { product: CatalogPr
         })}
       </div>
 
-      <div className="mt-6 flex flex-col gap-4 border-t border-[#e9e4da] pt-5 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mt-6 flex flex-col gap-4 border-t border-border pt-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-semibold">{selected.length} produit{selected.length > 1 ? "s" : ""} sélectionné{selected.length > 1 ? "s" : ""}</p>
           {selected.length > 0 && (

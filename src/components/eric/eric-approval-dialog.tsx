@@ -54,7 +54,7 @@ export function EricApprovalDialog({ proposalId, name, onClose, onDecision }: {
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !pending) onClose(); }}>
       <DialogContent className="gap-0 p-0 sm:max-w-lg" showCloseButton={!pending}>
-        <DialogHeader className="border-b border-[#efebe3] px-5 pt-5 pb-4">
+        <DialogHeader className="border-b border-muted px-5 pt-5 pb-4">
           <div className="flex items-start gap-3">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 ring-1 ring-amber-200"><ShieldCheck className="size-5 text-amber-800" aria-hidden /></span>
             <div className="min-w-0 pr-6">
@@ -83,7 +83,7 @@ export function EricApprovalDialog({ proposalId, name, onClose, onDecision }: {
           )}
         </div>
 
-        <DialogFooter className="m-0 flex-row justify-end gap-2 rounded-b-xl border-t border-[#efebe3] bg-[#faf8f3] px-5 py-3">
+        <DialogFooter className="m-0 flex-row justify-end gap-2 rounded-b-xl border-t border-muted bg-linen px-5 py-3">
           {actionable ? (
             <>
               <Button type="button" variant="outline" className="active:scale-[0.97]" disabled={pending} onClick={() => decide(false)}><X /> Refuser</Button>
