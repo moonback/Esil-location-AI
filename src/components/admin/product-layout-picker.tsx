@@ -54,7 +54,7 @@ export function ProductLayoutPicker({ current }: { current: ProductLayout }) {
   });
 
   return (
-    <Panel title="Page détail produit" description="Choisissez la présentation des fiches produit. Photos, prix, réservation, description et caractéristiques sont conservés dans chaque apparence.">
+    <Panel collapsible title="Page détail produit" description="Choisissez la présentation des fiches produit. Photos, prix, réservation, description et caractéristiques sont conservés dans chaque apparence.">
       <fieldset>
         <legend className="sr-only">Présentation de la page produit</legend>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">

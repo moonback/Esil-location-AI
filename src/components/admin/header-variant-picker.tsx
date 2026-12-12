@@ -51,7 +51,7 @@ export function HeaderVariantPicker({ current }: { current: HeaderVariant }) {
   });
 
   return (
-    <Panel title="En-tête du site" description="Choisissez la présentation de l’en-tête public. Le logo, la navigation, le panier et le bouton devis sont conservés dans chaque variante.">
+    <Panel collapsible title="En-tête du site" description="Choisissez la présentation de l’en-tête public. Le logo, la navigation, le panier et le bouton devis sont conservés dans chaque variante.">
       <fieldset>
         <legend className="sr-only">Présentation de l’en-tête</legend>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

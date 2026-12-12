@@ -110,6 +110,25 @@ export function readProductLayout(value: unknown): ProductLayout {
   return productLayoutSchema.catch("classique").parse(product);
 }
 
+/** Product card styles (catalogue, CMS product blocks), stored as `theme.card` and kept apart from themeSchema like `header`. */
+export const PRODUCT_CARDS = {
+  classique: { label: "Classique", description: "Carte encadrée avec catégorie, prix, disponibilité et boutons." },
+  compacte: { label: "Compacte", description: "Cartes plus petites, quatre par ligne sur grand écran, l’essentiel seulement." },
+  epuree: { label: "Épurée", description: "Sans cadre : la photo, le nom et le prix, pour un rendu magazine." },
+  liste: { label: "Liste", description: "Une ligne par produit, photo à gauche et informations à droite." },
+  grande: { label: "Mise en avant", description: "Grandes cartes, deux par ligne, photo large et titre plus visible." },
+  centree: { label: "Centrée", description: "Textes, prix et boutons centrés, coins très arrondis, style boutique." },
+  sombre: { label: "Sombre", description: "Carte sur fond sombre, prix en couleur d’accent, pour un rendu premium." },
+  vitrine: { label: "Vitrine", description: "Photo posée dans un écrin blanc sur une carte teintée, sans bordure." },
+} as const;
+export type ProductCardStyle = keyof typeof PRODUCT_CARDS;
+export const productCardSchema = z.enum(Object.keys(PRODUCT_CARDS) as [ProductCardStyle, ...ProductCardStyle[]]);
+
+export function readProductCard(value: unknown): ProductCardStyle {
+  const card = value && typeof value === "object" ? (value as { card?: unknown }).card : undefined;
+  return productCardSchema.catch("classique").parse(card);
+}
+
 /**
  * Seasonal themes, each stored under its own key of `theme` and kept apart from themeSchema like `header`.
  * Order = priority when several are active the same day. Default dates are MM-DD (end before start = crosses the year end).

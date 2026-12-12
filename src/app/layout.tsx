@@ -10,7 +10,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { publicEnv } from "@/lib/env";
-import { readTheme, themeCss } from "@/lib/theme";
+import { readProductCard, readTheme, themeCss } from "@/lib/theme";
 import "./globals.css";
 
 // Font pairs offered in Admin › Apparence (src/lib/theme.ts). next/font needs static declarations;
@@ -60,7 +60,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     getCurrentUser(),
   ]);
   return (
-    <html lang="fr" className={`${fontVariables} h-full`}>
+    // data-card: product card style from Admin › Apparence, read by ProductCard's `in-data-[card=…]` classes (no prop drilling through CMS blocks).
+    <html lang="fr" className={`${fontVariables} h-full`} data-card={readProductCard(settings.theme)}>
       <head>
         {/* Theme from Admin › Apparence: validated colours and numbers only (see themeCss). */}
         <style dangerouslySetInnerHTML={{ __html: themeCss(settings.theme) }} />

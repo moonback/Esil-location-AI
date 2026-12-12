@@ -10,7 +10,7 @@ import { toISODate } from "@/lib/pricing";
 import { notifyQuoteSent, notifyRentalConfirmed } from "@/lib/services/notifications";
 import { createClient } from "@/lib/supabase/server";
 import { validateImage } from "@/lib/uploads";
-import { HEADER_VARIANTS, PRODUCT_LAYOUTS, SEASONS, SEASON_KEYS, festiveSchema, headerVariantSchema, productLayoutSchema, readHeaderVariant, readProductLayout, seasonKeySchema, themeSchema } from "@/lib/theme";
+import { HEADER_VARIANTS, PRODUCT_CARDS, PRODUCT_LAYOUTS, SEASONS, SEASON_KEYS, festiveSchema, headerVariantSchema, productCardSchema, productLayoutSchema, readHeaderVariant, readProductCard, readProductLayout, seasonKeySchema, themeSchema } from "@/lib/theme";
 import { quoteSchema, rentalUpdateSchema, settingsSchema } from "@/lib/validation";
 import { Constants } from "@/types/database";
 
@@ -206,12 +206,12 @@ export async function saveAppearanceTheme(input: unknown): Promise<ActionResult>
   const { db } = await adminDb();
   const parsed = themeSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
-  // themeSchema strips `header`, `product` and the seasonal themes: carry them over (as stored, so unsaved seasons keep rolling defaults).
+  // themeSchema strips `header`, `product`, `card` and the seasonal themes: carry them over (as stored, so unsaved seasons keep rolling defaults).
   const { data: current, error: readError } = await db.from("company_settings").select("theme").eq("id", 1).single();
   if (readError) return fail(readError);
   const stored = current.theme && typeof current.theme === "object" && !Array.isArray(current.theme) ? current.theme : {};
   const seasons = Object.fromEntries(SEASON_KEYS.filter((s) => stored[s] !== undefined).map((s) => [s, stored[s]]));
-  const { error } = await db.from("company_settings").update({ theme: { ...parsed.data, header: readHeaderVariant(current.theme), product: readProductLayout(current.theme), ...seasons } }).eq("id", 1);
+  const { error } = await db.from("company_settings").update({ theme: { ...parsed.data, header: readHeaderVariant(current.theme), product: readProductLayout(current.theme), card: readProductCard(current.theme), ...seasons } }).eq("id", 1);
   if (error) return fail(error);
   revalidatePath("/", "layout");
   revalidatePath("/admin/apparence");
@@ -244,6 +244,20 @@ export async function saveProductLayout(input: unknown): Promise<ActionResult> {
   revalidatePath("/", "layout");
   revalidatePath("/admin/apparence");
   return { ok: true, data: undefined, message: `Présentation produit « ${PRODUCT_LAYOUTS[parsed.data].label} » appliquée.` };
+}
+
+export async function saveProductCard(input: unknown): Promise<ActionResult> {
+  const { db } = await adminDb();
+  const parsed = productCardSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const { data: current, error: readError } = await db.from("company_settings").select("theme").eq("id", 1).single();
+  if (readError) return fail(readError);
+  const theme = current.theme && typeof current.theme === "object" && !Array.isArray(current.theme) ? current.theme : {};
+  const { error } = await db.from("company_settings").update({ theme: { ...theme, card: parsed.data } }).eq("id", 1);
+  if (error) return fail(error);
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/apparence");
+  return { ok: true, data: undefined, message: `Cartes produit « ${PRODUCT_CARDS[parsed.data].label} » appliquées.` };
 }
 
 /** Saves one seasonal theme's (Christmas or New Year) switch and dates. */

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { removeLogo, saveAppearanceTheme, uploadLogo } from "@/app/actions/admin-ops";
 import { Field } from "@/components/forms/field";
+import { Panel } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -46,10 +47,8 @@ export function AppearanceForm({ defaults, logoUrl }: { defaults: Theme; logoUrl
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-5 shadow-[0_5px_22px_rgba(27,24,18,0.03)] sm:p-6">
-        <h2 className="font-semibold">Logo du site</h2>
-        <p className="text-muted-foreground mt-1 text-sm">Logo utilisé dans l’en-tête du site et sur les documents.</p>
-        <div className="mt-4 flex flex-wrap items-center gap-5">
+      <Panel collapsible title="Logo du site" description="Logo utilisé dans l’en-tête du site et sur les documents.">
+        <div className="flex flex-wrap items-center gap-5">
           <div className="bg-muted relative grid h-24 w-48 place-items-center overflow-hidden rounded-xl border border-border/70">
             {logoUrl ? <Image src={logoUrl} alt="Logo actuel" fill sizes="192px" className="object-contain p-2" /> : <span className="text-muted-foreground text-xs">Logo par défaut</span>}
           </div>
@@ -60,14 +59,10 @@ export function AppearanceForm({ defaults, logoUrl }: { defaults: Theme; logoUrl
           </div>
           <p className="text-muted-foreground w-full text-xs">PNG ou JPEG, 2 Mo maximum.</p>
         </div>
-      </section>
+      </Panel>
 
-      <section className="rounded-lg border bg-white p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="font-semibold">Palette de couleurs</h2>
-            <p className="text-muted-foreground mt-1 text-sm">Les couleurs sont appliquées au site public après enregistrement.</p>
-          </div>
+      <Panel collapsible title="Palette de couleurs" description="Les couleurs sont appliquées au site public après enregistrement.">
+        <div>
           <Dialog>
             <DialogTrigger asChild><Button type="button" variant="outline">Choisir une palette</Button></DialogTrigger>
             <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
@@ -119,11 +114,10 @@ export function AppearanceForm({ defaults, logoUrl }: { defaults: Theme; logoUrl
             </p>
           ))}
         </div>
-      </section>
+      </Panel>
 
-      <section className="rounded-lg border bg-white p-5">
-        <h2 className="font-semibold">Typographies et formes</h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      <Panel collapsible title="Typographies et formes" description="Association de polices et arrondi des éléments, avec un aperçu.">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Association typographique">
             <select value={theme.fonts} onChange={(event) => set("fonts", event.target.value as Theme["fonts"])} className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm">
               {Object.entries(FONT_PAIRS).map(([key, value]) => <option key={key} value={key}>{value}</option>)}
@@ -139,7 +133,7 @@ export function AppearanceForm({ defaults, logoUrl }: { defaults: Theme; logoUrl
           <p className="mt-1 text-sm" style={{ fontFamily: "var(--font-body)" }}>Un aperçu des couleurs, du contraste et des arrondis.</p>
           <button type="button" className="mt-4 px-4 py-2 text-sm font-medium" style={{ backgroundColor: theme.brass, color: theme.ink, borderRadius: `${theme.radius}rem` }}>Bouton principal</button>
         </div>
-      </section>
+      </Panel>
 
       {!validation.success && <p role="alert" className="text-destructive text-sm">{validation.error.issues[0]?.message ?? "Vérifiez les valeurs du thème."}</p>}
       <div className="flex flex-wrap gap-3">

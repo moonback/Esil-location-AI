@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -15,7 +16,29 @@ export function AdminHeader({ title, description, actions }: { title: string; de
   );
 }
 
-export function Panel({ id, title, description, children, className, actions }: { id?: string; title?: string; description?: string; children: ReactNode; className?: string; actions?: ReactNode }) {
+export function Panel({ id, title, description, children, className, actions, collapsible = false }: { id?: string; title?: string; description?: string; children: ReactNode; className?: string; actions?: ReactNode; collapsible?: boolean }) {
+  // collapsible: native <details>, closed by default; keyboard and screen readers get the toggle for free, no client JS.
+  if (collapsible) {
+    return (
+      <details id={id} className={cn("group/panel rounded-2xl border border-[#e9e4da] bg-[#fffefa] shadow-[0_5px_22px_rgba(27,24,18,0.035)]", className)}>
+        <summary className="flex cursor-pointer list-none items-start justify-between gap-3 rounded-2xl p-5 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#806126] sm:p-6 [&::-webkit-details-marker]:hidden">
+          <div className="min-w-0">
+            {title && <h2 className="font-sans text-[0.96rem] font-semibold tracking-[-0.01em] text-[#25221d]">{title}</h2>}
+            {description && <p className="mt-1.5 max-w-2xl text-xs leading-5 text-[#817a6e]">{description}</p>}
+          </div>
+          <span className="mt-0.5 flex shrink-0 items-center gap-1.5 text-xs font-medium text-[#806126]">
+            <span className="group-open/panel:hidden">Afficher</span>
+            <span className="hidden group-open/panel:inline">Réduire</span>
+            <ChevronDown aria-hidden className="size-4 transition-transform duration-200 ease-out group-open/panel:rotate-180 motion-reduce:transition-none" />
+          </span>
+        </summary>
+        <div className="border-t border-[#efebe3] p-5 sm:p-6">
+          {actions && <div className="mb-4 flex flex-wrap gap-2">{actions}</div>}
+          {children}
+        </div>
+      </details>
+    );
+  }
   return (
     <section id={id} className={cn("rounded-2xl border border-[#e9e4da] bg-[#fffefa] p-5 shadow-[0_5px_22px_rgba(27,24,18,0.035)] sm:p-6", className)}>
       {(title || description || actions) && (
