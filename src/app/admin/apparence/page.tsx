@@ -2,7 +2,8 @@ import { AppearanceForm } from "@/components/admin/appearance-form";
 import { AdminHeader } from "@/components/admin/ui";
 import { getSettings } from "@/lib/data/settings";
 import { HeaderVariantPicker } from "@/components/admin/header-variant-picker";
-import { readHeaderVariant, readTheme } from "@/lib/theme";
+import { ProductLayoutPicker } from "@/components/admin/product-layout-picker";
+import { readHeaderVariant, readProductLayout, readTheme } from "@/lib/theme";
 
 export const metadata = { title: "Apparence" };
 
@@ -13,6 +14,7 @@ export default async function AdminAppearancePage() {
       <AdminHeader title="Apparence" description="Personnalisez l’en-tête, le logo, les couleurs, les typographies et les formes du site." />
       <div className="space-y-6">
         <HeaderVariantPicker current={readHeaderVariant(settings.theme)} />
+        <ProductLayoutPicker current={readProductLayout(settings.theme)} />
         <AppearanceForm defaults={readTheme(settings.theme)} logoUrl={settings.logo_url} />
       </div>
     </>

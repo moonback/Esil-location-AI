@@ -80,6 +80,22 @@ export function readHeaderVariant(value: unknown): HeaderVariant {
   return headerVariantSchema.catch("classique").parse(header);
 }
 
+/** Product detail page layouts, stored as `theme.product` and kept apart from themeSchema like `header`. */
+export const PRODUCT_LAYOUTS = {
+  classique: { label: "Classique", description: "Photos à gauche, informations et réservation à droite, onglets dessous." },
+  inverse: { label: "Inversée", description: "Informations et réservation à gauche, photos à droite." },
+  galerie: { label: "Grande galerie", description: "Photos en grand sur toute la largeur, informations en dessous." },
+  epuree: { label: "Épurée", description: "Une seule colonne centrée, sans cadre, description affichée directement." },
+  detaillee: { label: "Détaillée", description: "Panneau de réservation qui reste visible au défilement, description sous les photos." },
+} as const;
+export type ProductLayout = keyof typeof PRODUCT_LAYOUTS;
+export const productLayoutSchema = z.enum(Object.keys(PRODUCT_LAYOUTS) as [ProductLayout, ...ProductLayout[]]);
+
+export function readProductLayout(value: unknown): ProductLayout {
+  const product = value && typeof value === "object" ? (value as { product?: unknown }).product : undefined;
+  return productLayoutSchema.catch("classique").parse(product);
+}
+
 /**
  * Seasonal themes, each stored under its own key of `theme` and kept apart from themeSchema like `header`.
  * Order = priority when several are active the same day. Default dates are MM-DD (end before start = crosses the year end).
